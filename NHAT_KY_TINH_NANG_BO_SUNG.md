@@ -546,3 +546,14 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Mỗi lượt điểm danh đồng thời là một lần kiểm tra sức khỏe hoạt động của Node; phát hiện sớm trễ khối, sai lệch thời gian và mất đồng bộ, nhưng tránh tạo quá nhiều request hoặc tin nhắn cảnh báo.
 - **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử. Ngưỡng định lượng để xác định trễ khối, trễ giờ và mất đồng bộ sẽ được xác định theo thông số mạng/đặc tả kỹ thuật, không tự đặt trong bản ghi này.
 
+## #035 — 2026-12-24: Phân cấp cảnh báo bất thường, không tự động loại Node
+
+- **Nội dung thống nhất:**
+  - Chia bất thường thành hai mức:
+    - **Cảnh báo:** Node vẫn phản hồi heartbeat hợp lệ nhưng có dấu hiệu trễ khối, lệch thời gian hoặc chậm/mất đồng bộ. Node tiếp tục hoạt động; hệ thống ghi bằng chứng và gửi cảnh báo.
+    - **Nghiêm trọng:** Không nhận được heartbeat hợp lệ, chữ ký không hợp lệ hoặc dữ liệu không thể xác minh. Gửi bằng chứng và cảnh báo ngay theo quy trình.
+  - Giới hạn gửi thông báo lặp 6 giờ cho cùng một Node và cùng một tình trạng bất thường; thông báo đầu tiên vẫn gửi ngay.
+  - Phát hiện bất thường không tự động loại Node khỏi vòng. Việc loại Node phải tuân theo cơ chế quản lý thành viên/tách vòng đã thống nhất riêng.
+- **Lý do:** Phân biệt tình trạng suy giảm chất lượng hoạt động với mất điểm danh thực sự; tránh loại nhầm Node và tránh spam thông báo.
+- **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử.
+
