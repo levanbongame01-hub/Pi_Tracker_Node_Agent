@@ -352,3 +352,14 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Giữ thời hạn 5 phút đã thống nhất tại #019.
   - Cụ thể hóa cách tách 56 thành 50 + 6 theo thứ tự đồng ý; 6 Agent chuyển sang vòng mới, 50 Agent còn lại ở vòng cũ.
   - Bổ sung quy tắc vòng mới 6 Agent có 94 vị trí trống và tiếp nhận Agent mới theo thứ tự đăng ký.
+
+## 2026-12-24 — Bản ghi #021: Duy trì vòng 6 Agent khi còn ít nhất 3 Agent hoạt động
+
+- **Hạng mục:** P2P Network, khả năng chịu lỗi và duy trì hoạt động của vòng mới hình thành.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Đối với vòng mới được hình thành ban đầu từ 6 Agent, việc một hoặc nhiều Agent mất kết nối không tự động kích hoạt thay thế thành viên hoặc làm thay đổi cấu trúc vòng.
+  - Vòng tiếp tục hoạt động bình thường theo giao thức hiện hành miễn là còn **ít nhất 3 Agent hoạt động** trong vòng.
+  - Các Agent mất kết nối được tạm thời bỏ qua trong vận hành; không vì sự vắng mặt của họ mà tự động đưa Agent khác vào thay thế.
+- **Lý do:** Giữ cơ chế đơn giản, tránh thay đổi thành viên vòng liên tục khi có sự cố mạng hoặc máy tính tạm thời offline; vẫn duy trì vòng khi còn đủ số Agent hoạt động tối thiểu do người dùng xác định.
+- **Trạng thái:** **Đã thống nhất ngưỡng duy trì tối thiểu 3 Agent hoạt động; cách xử lý khi số Agent hoạt động giảm xuống dưới 3, cũng như cơ chế Agent cũ quay lại, vẫn cần được thống nhất; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cho quy tắc tách vòng 56 → 50 + 6 và vòng mới có sức chứa 100 tại #016, #017, #018 và #020. Không thay đổi ngưỡng biểu quyết 1/3 hoặc thời hạn 5 phút tại #020.
