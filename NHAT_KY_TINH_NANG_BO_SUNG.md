@@ -176,3 +176,20 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Ưu tiên nền tảng Windows hiện đại, an toàn và có hỗ trợ chính thức, đồng thời không loại bỏ ngay người dùng Windows 10 nếu máy vẫn đáp ứng điều kiện kỹ thuật.
 - **Trạng thái:** **Đã thống nhất định hướng và tiêu chí mục tiêu ban đầu; chưa chốt ma trận phiên bản/build cuối cùng, chưa triển khai bộ kiểm tra, chưa kiểm thử.**
 - **Ghi chú:** Bản ghi này cụ thể hóa phạm vi hệ điều hành tại #009 và bổ sung tiêu chí môi trường cho yêu cầu cài đặt một lệnh PowerShell tại #008.
+
+
+## 2026-12-24 — Bản ghi #011: Cách ly tuyệt đối dữ liệu và vòng đời Docker của Pi Core Team
+
+- **Hạng mục:** Pi Node Adapter, tích hợp Pi Node local và an toàn dữ liệu Docker.
+- **Nội dung thay đổi / yêu cầu đã thống nhất:**
+  - Pi Node Agent phải hoạt động độc lập và không can thiệp vào dữ liệu, cấu hình, volume, container hoặc vòng đời Docker của Pi Core Team.
+  - Không mount, đọc, ghi, sao chép, di chuyển, đổi tên hoặc xóa thư mục/volume dữ liệu của Pi Node; không truy cập trực tiếp cơ sở dữ liệu PostgreSQL, tệp cấu hình nhạy cảm, biến môi trường chứa bí mật, node seed/private key hoặc thông tin xác thực.
+  - Không chạy lệnh docker exec vào container Pi Node; không dừng, khởi động lại, tạo lại, cập nhật, xóa container Pi Node; không chạy docker compose down, prune, migration hoặc lệnh quản trị tác động đến tài nguyên Pi Node.
+  - Không sửa Docker Compose, Docker network, port mapping, firewall hoặc cấu hình Pi Node hiện hữu. Agent chỉ được quản lý container, image, network và volume do chính Agent tạo, với tên và vùng lưu trữ riêng biệt.
+  - Nếu cần thu thập trạng thái Pi Node, chỉ nghiên cứu phương thức quan sát bên ngoài theo hướng chỉ đọc, chẳng hạn endpoint HTTP được người dùng chủ động bật và công khai trên loopback/local host, sau khi xác minh API, quyền truy cập và rủi ro. Không mặc định endpoint là an toàn hoặc được phép; không truy cập endpoint quản trị.
+  - Nếu không thể thu thập metric mà không cần quyền can thiệp nêu trên, Agent phải bỏ qua metric đó và giải thích rõ; không tìm cách lách giới hạn.
+  - Bộ cài đặt và cập nhật phải nhận diện, tránh trùng tên tài nguyên và không đụng chạm các container/volume/network hiện hữu của Pi Core Team. Gỡ Agent chỉ được xóa tài nguyên riêng của Agent sau khi xác nhận đúng danh tính tài nguyên; tuyệt đối không dùng lệnh dọn dẹp diện rộng.
+- **Lý do:** Bảo vệ dữ liệu Node, tránh làm gián đoạn Pi Node đang vận hành và duy trì ranh giới trách nhiệm rõ ràng giữa Agent độc lập với phần mềm/container do Pi Core Team cung cấp.
+- **Trạng thái:** **Đã thống nhất nguyên tắc không can thiệp; phương thức giám sát chỉ đọc vẫn cần khảo sát và xác minh trước khi thiết kế/triển khai.**
+- **Nguồn tham khảo kỹ thuật ban đầu:** README và hướng dẫn node-status của repository PiCoreTeam/pi-node-docker mô tả volume dữ liệu bền vững tại /opt/stellar, các dịch vụ Horizon/Core/PostgreSQL và cách đọc trạng thái từ bên trong container. Đây là tài liệu kỹ thuật tham khảo, không được hiểu là cấp quyền cho Agent truy cập các thành phần đó.
+- **Liên hệ:** Bản ghi này bổ sung ràng buộc bắt buộc cho các yêu cầu giám sát local tại #002 và kiến trúc Docker Agent độc lập tại #007; mọi thiết kế phải tuân thủ #004.
