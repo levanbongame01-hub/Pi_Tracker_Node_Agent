@@ -258,3 +258,21 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã ghi nhận định hướng; ý nghĩa giao thức, điều kiện kết thúc vòng chuyển tiếp, cách xác định vòng kế tiếp và tác động đến lưu trữ/đồng thuận chưa được đặc tả; chưa triển khai, chưa kiểm thử.**
 - **Điểm cần làm rõ ở bước thiết kế:** Xác định chính xác vai trò của vòng chuyển tiếp, tiêu chí chuyển sang vòng vận hành thường lệ, cách xử lý khi số Agent còn ít hoặc biến động, và cách mọi Agent xác minh thống nhất thứ tự vòng mà không phụ thuộc máy chủ trung tâm.
 - **Liên hệ:** Bổ sung cho yêu cầu lưu trữ lịch sử điểm danh phân tán tại #014; không tự ý thay đổi quy tắc 100 vòng/giữ 10 vòng gần nhất khi chưa có quyết định riêng.
+
+## 2026-12-24 — Bản ghi #016: Quy tắc vòng chuyển tiếp 56 Node và phân chia 50 + 6
+
+- **Hạng mục:** P2P Network, tổ chức vòng điểm danh, tiếp nhận Agent/Node mới.
+- **Nội dung / quy tắc người dùng đã mô tả:**
+  - Ở giai đoạn khởi động, mạng sử dụng **vòng chuyển tiếp**. Khi vòng chuyển tiếp đạt **56 Agent/Node**, thực hiện cắt vòng và phân chia thành hai nhóm: **50 Agent/Node** và **6 Agent/Node**.
+  - Sau khi phân chia, các Agent/Node tham gia mạng tiếp theo được nối vào nhóm/vòng **6 Agent/Node**, tiếp tục bổ sung cho đến khi nhóm này đạt **100 Agent/Node**.
+  - Khi nhóm 6 đã phát triển lên đủ 100 Agent/Node, các Agent/Node tham gia sau đó sẽ được đưa vào một **vòng chuyển tiếp mới gồm 50 Agent/Node**, rồi tiếp tục chu trình theo quy tắc đã mô tả.
+  - Đây là quy tắc tổ chức và tiếp nhận Node theo từng giai đoạn của mạng P2P; cần giữ đúng các mốc 56, 50, 6 và 100 khi đối chiếu đặc tả gốc.
+- **Lý do:** Cho phép mạng khởi động với số Node ít, chuyển dần sang cấu trúc phân nhóm khi đạt ngưỡng, đồng thời tạo cơ chế tiếp nhận Node mới theo từng đợt để mở rộng mạng.
+- **Trạng thái:** **Đã ghi nhận quy tắc và các ngưỡng do người dùng xác định; chưa đặc tả đầy đủ thuật toán cắt/nối vòng, quan hệ giữa các nhóm sau khi đạt 100, điều kiện đồng bộ/đồng thuận và xử lý Node rời mạng; chưa triển khai, chưa kiểm thử.**
+- **Điểm cần đối chiếu/đặc tả tiếp:**
+  1. Làm rõ cách chọn chính xác 50 Node ở nhóm thứ nhất và 6 Node ở nhóm tiếp nhận, bảo đảm mọi Agent xác minh được kết quả.
+  2. Xác định “nhóm 6 đạt 100” là mở rộng nhóm đó thành 100 Node hay hình thành một vòng/nhóm mới có 100 Node; giữ nguyên cách diễn đạt của đặc tả gốc khi đối chiếu.
+  3. Xác định sau khi đủ 100, “vòng chuyển tiếp mới gồm 50” được tạo từ những Node nào và cách các Node mới tiếp tục được nối vào.
+  4. Quy định xử lý Node offline, rời mạng, quay lại, trùng đăng ký và các trường hợp hai Agent nhìn thấy trạng thái vòng khác nhau.
+  5. Liên kết quy tắc tổ chức vòng này với chữ ký điểm danh, lịch sử phân tán và cơ chế checkpoint tại #014.
+- **Liên hệ:** Cụ thể hóa định hướng vòng chuyển tiếp tại #015 và tiếp nối cấu trúc 56 → 50 + 6 đã được nhắc đến trong phạm vi P2P trước đó. Bản ghi này không tự ý thay thế giao thức gốc; cần đối chiếu đặc tả P2P trước khi triển khai.
