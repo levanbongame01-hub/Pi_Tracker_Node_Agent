@@ -134,3 +134,19 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Bản ghi này **thay thế định hướng phân phối qua SoloHost tại #001**. #001 được giữ lại như lịch sử quyết định trước đây, không còn là mục tiêu triển khai hiện tại.
   - Các yêu cầu giám sát Pi Node local tại #002 vẫn là yêu cầu sản phẩm cần xem xét; phương thức thực hiện phải được thiết kế lại cho Docker độc lập và kiểm chứng trên máy tính thực tế.
   - Quyết định xây dựng lại từ đầu tại #003, nguyên tắc tuân thủ tại #004, loại bỏ Remote Desktop tại #005 và đối tượng người dùng tại #006 vẫn có hiệu lực.
+
+
+## 2026-12-24 — Bản ghi #008: Cài đặt Pi Node Agent bằng một lệnh PowerShell
+
+- **Hạng mục:** Trải nghiệm cài đặt và khởi chạy Docker Agent trên Windows.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Ưu tiên quy trình cài đặt đơn giản: người dùng chỉ cần sao chép một lệnh do dự án cung cấp, dán vào Windows PowerShell và chạy.
+  - Lệnh cài đặt sẽ đóng vai trò bootstrap: kiểm tra điều kiện hệ thống, kiểm tra Docker Desktop đã được cài đặt và đang hoạt động, sau đó tải cấu hình/image chính thức của Agent, tạo dữ liệu lưu trữ cần thiết và khởi chạy Agent.
+  - Nếu Docker Desktop chưa được cài đặt hoặc chưa chạy, trình cài đặt phải thông báo rõ ràng và hướng dẫn người dùng xử lý; không giả vờ cài đặt thành công hoặc tự ý cài phần mềm có quyền hệ thống nếu chưa có sự đồng ý rõ ràng.
+  - Cần phân biệt quy trình cài Docker Desktop lần đầu với quy trình cài đặt/cập nhật Pi Node Agent. Mục tiêu một lệnh áp dụng cho việc triển khai Agent khi máy đã đáp ứng điều kiện Docker; khả năng tự động hóa cài Docker Desktop sẽ được đánh giá riêng theo quyền, giấy phép và trải nghiệm Windows.
+  - Lệnh phải tải script/configuration từ nguồn phát hành chính thức của dự án qua kết nối HTTPS, kiểm tra lỗi và phiên bản; tránh yêu cầu người dùng sao chép nhiều lệnh hoặc chỉnh sửa thủ công file cấu hình.
+  - Cần có hướng dẫn gỡ cài đặt, cập nhật và bảo toàn dữ liệu/danh tính Agent; không xóa dữ liệu bền vững khi cập nhật hoặc khởi động lại.
+  - Không yêu cầu người dùng chạy PowerShell với quyền Administrator nếu không thực sự cần; nếu một bước bắt buộc quyền cao, phải giải thích rõ lý do và chỉ yêu cầu đúng phạm vi quyền tối thiểu.
+- **Lý do:** Đối tượng chính là người dùng phổ thông tự vận hành Pi Node trên máy tính cá nhân; quy trình cài đặt nhiều bước hoặc đòi hỏi kiến thức Docker sẽ tạo rào cản lớn cho việc mở rộng mạng lưới.
+- **Trạng thái:** **Đã thống nhất yêu cầu trải nghiệm một lệnh PowerShell; chưa thiết kế script bootstrap, chưa triển khai, chưa kiểm thử trên Windows thực tế.**
+- **Ghi chú:** Bản ghi này bổ sung yêu cầu trải nghiệm cài đặt cho định hướng Docker Agent độc lập tại #007; không thay đổi các nguyên tắc tuân thủ và bảo mật tại #004.
