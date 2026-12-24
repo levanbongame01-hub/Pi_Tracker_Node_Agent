@@ -317,7 +317,14 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Giao thức phải xử lý được trường hợp mất kết nối hoặc khởi động lại giữa các bước chuyển đổi, bảo đảm các Agent không tự hình thành hoặc duy trì các cấu trúc vòng mâu thuẫn (split-brain).
   - Mỗi lần cấu trúc vòng thay đổi cần gắn với **Ring Epoch** mới để nhận diện phiên bản cấu trúc, phát hiện thông tin thành viên cũ và ngăn việc áp dụng lại trạng thái chuyển đổi lỗi thời.
 - **Lý do:** Loại bỏ điểm quyết định đơn lẻ, tăng khả năng chịu lỗi và bảo đảm các Agent trong mạng P2P phi tập trung có thể xác minh thống nhất việc thay đổi cấu trúc vòng ngay cả khi một số Agent mất kết nối.
-- **Trạng thái:** **Đã thống nhất nguyên tắc đồng thuận phân tán; chưa chốt thuật toán đồng thuận, tập hợp Agent có quyền biểu quyết, ngưỡng chữ ký/phiếu xác nhận, timeout, quy tắc tiếp tục hoặc hủy phiên chuyển đổi; chưa triển khai, chưa kiểm thử.**
+- **Các quyết định đã thống nhất bổ sung:**
+  - **Tập hợp biểu quyết:** Danh sách Agent có quyền biểu quyết được xác định và khóa tại thời điểm bắt đầu phiên tách vòng. Agent tham gia sau không được tự động có quyền biểu quyết trong phiên đang diễn ra; Agent mất kết nối cũng không làm thay đổi mẫu số giữa phiên.
+  - **Ngưỡng đồng thuận:** Cần tối thiểu **2/3 tổng số Agent có quyền biểu quyết trong danh sách đã khóa**. Số phiếu tối thiểu được làm tròn lên theo công thức ceil(2N/3); với 56 Agent cần ít nhất 38 phiếu đồng ý. Không hạ mẫu số theo số Agent đang trực tuyến hoặc số phiếu đã gửi.
+  - **Thời hạn biểu quyết:** Mỗi phiên có thời hạn **5 phút**, tính từ thời điểm phiên được khởi tạo.
+  - **Tiếp tục sau gián đoạn:** Nếu Agent khởi động lại khi phiên vẫn còn hiệu lực, Agent có thể khôi phục phiên và xác minh lại các phiếu đã lưu; phiếu hợp lệ được giữ nguyên và không được tính trùng.
+  - **Hết thời hạn:** Nếu chưa đạt ngưỡng 2/3 sau 5 phút, phiên được đánh dấu hết hạn/hủy, không được công nhận tách vòng. Muốn thử lại phải tạo mã phiên mới và xác minh lại điều kiện cùng danh sách thành viên có quyền biểu quyết; phiếu của phiên cũ không được chuyển sang phiên mới.
+  - **Điều kiện hiệu lực:** Chỉ khi đạt ngưỡng trong thời hạn và các dữ liệu/chữ ký được xác minh hợp lệ thì quá trình mới được chuyển sang bước cam kết cấu trúc mới. Trước khi cam kết hợp lệ, các Agent tiếp tục coi cấu trúc cũ là cấu trúc có hiệu lực.
+- **Trạng thái:** **Đã thống nhất cơ chế đồng thuận phân tán, danh sách biểu quyết được khóa, ngưỡng 2/3 và thời hạn 5 phút; thuật toán đồng thuận cụ thể, cấu trúc thông điệp/chứng chỉ và kiểm chứng an toàn Byzantine vẫn cần đặc tả; chưa triển khai, chưa kiểm thử.**
 - **Các điểm cần đặc tả tiếp:**
   1. Xác định tập hợp thành viên có quyền tham gia biểu quyết cho từng lần tách vòng và cách xác định tập hợp này một cách xác minh được.
   2. Chọn thuật toán đồng thuận và ngưỡng xác nhận phù hợp với mô hình mạng, khả năng chịu lỗi Byzantine và điều kiện Agent offline; không tự mặc định một ngưỡng phần trăm khi chưa phân tích.
