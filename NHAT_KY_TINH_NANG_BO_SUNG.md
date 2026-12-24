@@ -466,3 +466,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Dùng một mốc kết thúc chung, mới nhất và có thể xác minh để các Agent xác định cùng một cửa sổ cắt, hạn chế sai lệch do mỗi Agent lưu lịch sử ở những khoảng thời gian khác nhau hoặc có đồng hồ máy không đồng bộ.
 - **Trạng thái:** **Đã thống nhất nguyên tắc xác định mốc thời gian; chưa đặc tả thuật toán xác định bản ghi mới nhất toàn mạng, cơ chế đồng thuận/xác minh mốc, checkpoint và đồng bộ cắt giữa các Agent; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung và làm rõ cách xác định ranh giới cắt tại #027. Giữ nguyên quy tắc 6 giờ – cắt 5 giờ – giữ 1 giờ; bản ghi này chỉ xác định cách chọn mốc kết thúc của cửa sổ thời gian.
+
+## 2026-12-24 — Bản ghi #029: Loại trừ vòng đã giải thể khi xác định mốc điểm danh mới nhất
+
+- **Hạng mục:** P2P Network, xác định mốc thời gian mới nhất để cắt lịch sử điểm danh phân tán.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Khi xác định bản ghi điểm danh mới nhất làm mốc kết thúc cửa sổ cắt theo #028, chỉ xét các Agent thuộc những vòng **đang hoạt động hợp lệ**.
+  - Agent/lịch sử thuộc một vòng đã được giải thể hợp lệ không được tham gia xác định mốc mới nhất, kể cả khi lịch sử của vòng đó có dấu thời gian muộn hơn các vòng đang hoạt động.
+  - Lịch sử của vòng đã giải thể vẫn phải được bảo tồn và có thể dùng để kiểm chứng/đối chiếu theo chính sách lưu trữ; việc loại trừ chỉ áp dụng cho việc chọn mốc thời gian mới nhất để cắt lịch sử hiện hành.
+  - Nếu Agent cũ tái gia nhập một vòng đang hoạt động hợp lệ, Agent đó được xem xét trở lại trong phạm vi tư cách thành viên và các bản ghi hợp lệ của vòng mới. Lịch sử thuộc vòng cũ đã giải thể không tự động trở thành lịch sử mới của vòng mới.
+  - Ví dụ: vòng A đã giải thể có bản ghi cuối lúc 10h; vòng B đang hoạt động có bản ghi mới nhất lúc 8h; vòng C đang hoạt động có bản ghi mới nhất lúc 9h. Mốc dùng để tính cửa sổ cắt là 9h, không phải 10h.
+- **Lý do:** Ngăn lịch sử của cấu trúc vòng đã mất hiệu lực làm đẩy sai mốc thời gian cắt dữ liệu của mạng đang hoạt động; đồng thời bảo toàn lịch sử cũ để kiểm chứng mà không nhầm lẫn giữa trạng thái lịch sử và trạng thái thành viên hiện hành.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; tiêu chí xác minh trạng thái vòng đang hoạt động, thời điểm hiệu lực giải thể và cách xử lý Agent tái gia nhập cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung điều kiện phạm vi cho cách chọn mốc mới nhất tại #028 và chính sách lưu trữ 6 giờ – cắt 5 giờ – giữ 1 giờ tại #027. Không xóa lịch sử vòng đã giải thể theo quy tắc tại #024–#025.
