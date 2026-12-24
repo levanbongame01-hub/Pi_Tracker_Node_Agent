@@ -227,3 +227,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Thể hiện đúng hai mục tiêu cốt lõi của sản phẩm: quan sát Pi Node local trong phạm vi cho phép và xây dựng mạng lưới Agent P2P điểm danh có khả năng mở rộng.
 - **Trạng thái:** **Đã thống nhất cấu trúc bốn khu vực; chưa thiết kế UI chi tiết, chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cách trình bày cho phạm vi metrics tại #012; tiếp tục tuân thủ ranh giới dữ liệu và Docker tại #011.
+
+## 2026-12-24 — Bản ghi #014: Lưu trữ lịch sử điểm danh phân tán giữa các Agent và xoay vòng dữ liệu
+
+- **Hạng mục:** P2P Network, xác thực điểm danh, lưu trữ lịch sử và tối ưu dung lượng.
+- **Nội dung / yêu cầu người dùng đã nêu:**
+  - Lịch sử điểm danh không được ghi và phụ thuộc vào máy chủ trung tâm làm nơi lưu trữ chính. Các Agent trong mạng P2P tự lưu trữ và trao đổi lịch sử điểm danh của nhau theo mô hình phân tán, lấy cảm hứng từ nguyên lý blockchain.
+  - Bản ghi điểm danh cần gắn với danh tính Agent và được ký bằng khóa bí mật tương ứng để các Agent khác có thể xác minh tính xác thực; không được giả mạo hoặc tự ý sửa lịch sử của Agent khác.
+  - Dữ liệu lịch sử cần có cơ chế liên kết/kiểm chứng tính toàn vẹn và trình tự, để có thể phát hiện bản ghi bị sửa đổi hoặc thiếu hụt.
+  - Áp dụng chu kỳ 100 vòng điểm danh: sau khi hoàn thành 100 vòng, hệ thống rút gọn phần dữ liệu chi tiết của 90 vòng cũ, chỉ giữ 10 vòng gần nhất ở dạng chi tiết; tiếp tục áp dụng chu kỳ tương tự cho các vòng tiếp theo nhằm hạn chế tăng dung lượng lưu trữ.
+  - Khi rút gọn dữ liệu cũ, cần nghiên cứu cơ chế checkpoint/tóm tắt mật mã để vẫn kiểm chứng được tính liên tục và toàn vẹn của lịch sử đã được rút gọn, thay vì xóa dấu vết kiểm chứng.
+- **Lý do:** Bảo đảm lịch sử điểm danh tiếp tục tồn tại và được xác minh trong mạng P2P mà không phụ thuộc máy chủ trung tâm; hạn chế dung lượng lưu trữ tăng không kiểm soát khi số Agent và số vòng điểm danh ngày càng lớn.
+- **Trạng thái:** **Đã ghi nhận yêu cầu kiến trúc; chưa chốt mô hình phân phối/lưu bản sao giữa các Agent, cấu trúc bản ghi/checkpoint, quy tắc xác minh và phục hồi; chưa triển khai, chưa kiểm thử.**
+- **Các điểm cần thiết kế tiếp:**
+  1. Xác định mỗi Agent lưu toàn bộ lịch sử của mạng hay chỉ lưu một phần lịch sử theo cơ chế phân phối dữ liệu.
+  2. Định nghĩa chính xác “100 vòng” là chu kỳ điểm danh nào, cách đánh số vòng và xử lý Agent offline/tham gia muộn.
+  3. Thiết kế cấu trúc bản ghi có chữ ký, sequence/round, định danh sự kiện và liên kết hash; quy tắc chống phát lại, trùng lặp và rollback.
+  4. Thiết kế checkpoint cho 90 vòng được rút gọn, cách các Agent xác minh checkpoint và cách khôi phục/đối chiếu khi các bản sao không đồng nhất.
+  5. Xác định chính sách sao chép, số bản sao tối thiểu, lựa chọn Agent lưu trữ và xử lý trường hợp Agent mất dữ liệu hoặc rời mạng.
+- **Liên hệ:** Bản ghi này cụ thể hóa yêu cầu P2P Network tại #013. Cần được đối chiếu với đặc tả P2P gốc và các giao thức hiện có trước khi chốt thiết kế; không tự ý thay thế hoặc làm thay đổi giao thức cũ khi chưa đối chiếu.
