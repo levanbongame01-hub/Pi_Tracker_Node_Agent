@@ -401,3 +401,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo toàn danh tính lâu dài của Agent trong mạng P2P, đồng thời bảo đảm việc sắp xếp thành viên của vòng chuyển tiếp phản ánh đúng thứ tự gia nhập sau khi giải thể.
 - **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cách ghi nhận thứ tự yêu cầu tái gia nhập một cách có thể xác minh và cách cấp vị trí trong vòng chuyển tiếp cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho quy trình giải thể và khởi động lại tại #022. Không thay đổi danh tính Agent, chữ ký bằng khóa riêng hoặc nguyên tắc Ring Epoch tại #019–#022.
+
+## 2026-12-24 — Bản ghi #024: Vòng đã giải thể mất hiệu lực vĩnh viễn
+
+- **Hạng mục:** P2P Network, hiệu lực vòng và xử lý Agent cũ quay lại sau giải thể.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Khi một vòng được giải thể hợp lệ, vòng đó **mất hiệu lực**.
+  - Vòng đã mất hiệu lực không được khôi phục hoặc tái hoạt động, kể cả khi các Agent thành viên cũ cùng khởi động lại hoặc kết nối trở lại.
+  - Agent cũ muốn tiếp tục tham gia mạng phải gia nhập lại vòng chuyển tiếp theo quy trình tái gia nhập đã thống nhất tại #023: giữ nguyên danh tính/cặp khóa, nhưng nhận vị trí thành viên mới theo thứ tự yêu cầu được giao thức xác minh.
+  - Không được dùng dữ liệu thành viên, vị trí hoặc trạng thái cũ để tự phục hồi vòng đã giải thể.
+- **Lý do:** Bảo đảm quyết định giải thể có hiệu lực dứt khoát, tránh tái xuất hiện cấu trúc vòng cũ và ngăn trạng thái split-brain khi các Agent cũ thức dậy ở những thời điểm khác nhau.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế kỹ thuật đánh dấu vòng hết hiệu lực, lan truyền/xác minh quyết định giải thể và từ chối mọi thông điệp phục hồi thuộc Ring ID/Ring Epoch cũ cần được đặc tả; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Cụ thể hóa quy trình sau giải thể tại #022 và quy tắc tái gia nhập tại #023.
