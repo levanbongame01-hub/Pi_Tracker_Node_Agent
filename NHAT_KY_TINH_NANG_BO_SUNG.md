@@ -413,3 +413,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo đảm quyết định giải thể có hiệu lực dứt khoát, tránh tái xuất hiện cấu trúc vòng cũ và ngăn trạng thái split-brain khi các Agent cũ thức dậy ở những thời điểm khác nhau.
 - **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế kỹ thuật đánh dấu vòng hết hiệu lực, lan truyền/xác minh quyết định giải thể và từ chối mọi thông điệp phục hồi thuộc Ring ID/Ring Epoch cũ cần được đặc tả; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Cụ thể hóa quy trình sau giải thể tại #022 và quy tắc tái gia nhập tại #023.
+
+
+## 2026-12-24 — Bản ghi #025: Lịch sử điểm danh không bị xóa khi vòng giải thể
+
+- **Hạng mục:** P2P Network, bảo toàn và lưu trữ lịch sử điểm danh phân tán.
+- **Nội dung / quy tắc người dùng đã làm rõ và thống nhất:**
+  - Việc một vòng bị giải thể **không phải là lý do để xóa lịch sử điểm danh** của vòng đó. Lịch sử đã ghi nhận vẫn được giữ lại sau khi cấu trúc vòng mất hiệu lực.
+  - Lịch sử điểm danh vẫn tuân theo chính sách lưu trữ theo chu kỳ đã thống nhất tại **#014**: sau mỗi 100 vòng điểm danh, xóa 90 vòng điểm danh cũ nhất và giữ lại 10 vòng gần nhất ở dạng chi tiết.
+  - Vì vậy, lịch sử của vòng đã giải thể chỉ được loại bỏ khi đến lượt theo chính sách lưu trữ 100 vòng; không xóa ngay tại thời điểm giải thể và không được giữ vĩnh viễn trái với quy tắc dọn lịch sử đã thống nhất.
+  - Việc giải thể vòng và việc dọn lịch sử điểm danh là hai sự kiện độc lập: giải thể làm mất hiệu lực cấu trúc vòng, còn dọn lịch sử chỉ diễn ra theo chu kỳ lưu trữ.
+- **Lý do:** Bảo toàn dấu vết điểm danh để có thể đối chiếu hoạt động trong quá khứ, đồng thời kiểm soát dung lượng lưu trữ theo chính sách đã thống nhất.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế đồng bộ/xóa lịch sử trên các Agent, bảo đảm các bản sao phân tán cùng áp dụng một mốc chu kỳ và tránh xóa nhầm dữ liệu vẫn cần được đặc tả; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Làm rõ cách áp dụng chính sách lưu trữ lịch sử tại #014 trong trường hợp vòng giải thể tại #022–#024. Không thay đổi quy tắc vòng đã giải thể mất hiệu lực vĩnh viễn tại #024.
