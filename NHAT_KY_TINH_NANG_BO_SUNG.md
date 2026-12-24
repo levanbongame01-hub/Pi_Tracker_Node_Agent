@@ -193,3 +193,21 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã thống nhất nguyên tắc không can thiệp; phương thức giám sát chỉ đọc vẫn cần khảo sát và xác minh trước khi thiết kế/triển khai.**
 - **Nguồn tham khảo kỹ thuật ban đầu:** README và hướng dẫn node-status của repository PiCoreTeam/pi-node-docker mô tả volume dữ liệu bền vững tại /opt/stellar, các dịch vụ Horizon/Core/PostgreSQL và cách đọc trạng thái từ bên trong container. Đây là tài liệu kỹ thuật tham khảo, không được hiểu là cấp quyền cho Agent truy cập các thành phần đó.
 - **Liên hệ:** Bản ghi này bổ sung ràng buộc bắt buộc cho các yêu cầu giám sát local tại #002 và kiến trúc Docker Agent độc lập tại #007; mọi thiết kế phải tuân thủ #004.
+
+
+## 2026-12-24 — Bản ghi #012: Phạm vi dữ liệu giám sát trên Dashboard Pi Node Agent
+
+- **Hạng mục:** Dashboard, thu thập metrics máy tính, Pi Node local và kết nối mạng.
+- **Nội dung thay đổi / yêu cầu đã thống nhất:**
+  - Dashboard được chia thành ba nhóm dữ liệu độc lập:
+    1. **Giám sát máy tính và Agent:** mức sử dụng CPU/RAM, dung lượng ổ đĩa, thời gian hoạt động của máy tính, trạng thái Docker Desktop, trạng thái và uptime của chính Agent.
+    2. **Giám sát Pi Node:** khả năng phản hồi của Horizon, ledger/block mới nhất mà Horizon cung cấp, thời điểm cập nhật dữ liệu gần nhất, tình trạng phản hồi API; độ trễ đồng bộ và số lượng Peer chỉ hiển thị khi xác minh được nguồn dữ liệu và phương thức thu thập hợp lệ.
+    3. **Giám sát mạng:** trạng thái Internet, độ trễ kết nối, khả năng kiểm tra cổng P2P và khả năng liên lạc giữa các Agent; chỉ triển khai phép kiểm tra phù hợp, không tự ý thay đổi firewall hoặc cấu hình mạng của Pi Node.
+  - Phân biệt rõ nguồn dữ liệu: chỉ số của máy tính/Agent không được trình bày như chỉ số Pi Node; dữ liệu Horizon không được gọi hoặc suy diễn thành dữ liệu trạng thái Stellar Core local.
+  - Ưu tiên API HTTP chỉ đọc được người dùng chủ động cho phép và đã xác minh. Không truy cập endpoint quản trị, cơ sở dữ liệu, volume, tệp cấu hình nội bộ hoặc container Pi Core Team.
+  - Mỗi metric phải có nguồn, phương thức, quyền cần thiết, tần suất lấy và giới hạn độ tin cậy được xác định trước khi triển khai.
+  - Khi không có nguồn dữ liệu hợp lệ hoặc phép đo không đủ căn cứ, Dashboard phải hiển thị rõ “Chưa có dữ liệu”/“Không khả dụng”, không tạo số liệu giả hoặc suy đoán.
+  - Có thể thiết kế giao diện chứa đủ ba nhóm ngay từ đầu, nhưng từng chỉ số chỉ được bật sau khi xác minh kỹ thuật, an toàn và tuân thủ.
+- **Lý do:** Cung cấp cái nhìn tổng quan hữu ích về máy tính, Pi Node và mạng P2P mà vẫn bảo vệ dữ liệu/vòng đời Docker của Pi Core Team và tránh nhầm lẫn giữa các nguồn metrics.
+- **Trạng thái:** **Đã thống nhất phạm vi và nguyên tắc hiển thị; chưa chốt thiết kế UI chi tiết, chưa xác minh toàn bộ endpoint/metric, chưa triển khai và chưa kiểm thử.**
+- **Liên hệ:** Bản ghi này triển khai chi tiết yêu cầu giám sát tại #002 theo kiến trúc Docker Agent độc lập tại #007 và tuân thủ nguyên tắc cách ly tại #011.
