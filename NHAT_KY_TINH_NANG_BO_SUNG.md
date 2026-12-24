@@ -577,3 +577,13 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Tách rõ phần Agent/P2P đang thiết kế với phần hạ tầng máy chủ sẽ xây dựng sau, tránh khóa thiết kế vào một database hoặc Worker chưa được thống nhất.
 - **Trạng thái:** Đã thống nhất định hướng; phần máy chủ, database và Worker chưa thiết kế, chưa triển khai và chưa kiểm thử.
 
+## #038 — 2026-12-24: Bổ sung tình trạng thông port vào block điểm danh
+
+- **Nội dung thống nhất:**
+  - Bổ sung nhóm thông tin thứ năm vào block điểm danh: **Tình trạng thông port**.
+  - Ghi nhận trạng thái kiểm tra khả năng kết nối qua các port mạng mà Agent/P2P sử dụng, gồm port được kiểm tra và kết quả thông/không thông hoặc không xác định.
+  - Kết quả kiểm tra port được Node kế tiếp xác minh và ký cùng các thông tin sức khỏe Node trong lượt điểm danh.
+  - Không tự đặt danh sách port hoặc thay đổi cấu hình mạng của Pi Node; danh sách port cụ thể sẽ theo thiết kế P2P/Agent được thống nhất.
+- **Lý do:** Phát hiện trường hợp Node còn chạy nhưng khả năng kết nối P2P bị ảnh hưởng do port không thông.
+- **Trạng thái:** Đã thống nhất bổ sung trường dữ liệu; chi tiết port và phương pháp kiểm tra sẽ xác định ở bước kỹ thuật. Chưa triển khai và kiểm thử.
+
