@@ -90,3 +90,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Tránh rủi ro vi phạm chính sách, ảnh hưởng Pi Node/mạng Pi, gây mất an toàn tài sản hoặc dữ liệu và phát sinh vấn đề cho người vận hành về sau.
 - **Trạng thái:** **Đã thống nhất nguyên tắc định hướng; chưa thay thế việc rà soát từng yêu cầu theo tài liệu chính thức hiện hành.**
 - **Áp dụng:** Bắt buộc đối với phân tích yêu cầu, thiết kế kiến trúc, lựa chọn API/quyền truy cập, triển khai, phát hành và vận hành.
+
+## 2026-12-24 — Bản ghi #005: Loại bỏ tính năng Remote Desktop khỏi Pi Node Agent
+
+- **Hạng mục:** Phạm vi sản phẩm, giao diện và kiến trúc Pi Node Agent.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Loại bỏ hoàn toàn tính năng Remote Desktop khỏi phạm vi sản phẩm Pi Node Agent.
+  - Không đưa nút Remote Desktop, giao diện điều khiển máy tính từ xa, dịch vụ truyền màn hình/điều khiển từ xa hoặc thành phần WebRTC phục vụ chức năng này vào kiến trúc mới.
+  - Không phát triển lại placeholder Remote Desktop đang có trong mã nguồn cũ.
+  - Mã nguồn cũ chỉ được tham khảo; việc từng có nút hoặc placeholder Remote Desktop không tạo thành yêu cầu phải kế thừa.
+- **Lý do:** Thu hẹp phạm vi Agent, tránh phát sinh quyền truy cập và rủi ro bảo mật không cần thiết; tập trung nguồn lực vào các chức năng cốt lõi và yêu cầu tuân thủ Pi Network/SoloHost.
+- **Trạng thái:** **Đã thống nhất loại bỏ khỏi đặc tả và kiến trúc mới; chưa triển khai việc chỉnh sửa mã nguồn cũ, chưa kiểm thử.**
+- **Ghi chú:** Quyết định này áp dụng cho tính năng Remote Desktop của Pi Node Agent, không mặc nhiên thay đổi các khả năng truy cập từ xa do Pi Desktop/Pi Network cung cấp độc lập.
