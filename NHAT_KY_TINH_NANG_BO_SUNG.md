@@ -196,7 +196,6 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 
 
 ## 2026-12-24 — Bản ghi #012: Phạm vi dữ liệu giám sát trên Dashboard Pi Node Agent
-
 - **Hạng mục:** Dashboard, thu thập metrics máy tính, Pi Node local và kết nối mạng.
 - **Nội dung thay đổi / yêu cầu đã thống nhất:**
   - Dashboard được chia thành ba nhóm dữ liệu độc lập:
@@ -307,3 +306,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo toàn đúng trình tự hình thành mạng từ giai đoạn ban đầu và tránh hiểu sai vòng chuyển tiếp thành một vùng đệm chỉ được tạo ra khi mạng đã có các vòng chính.
 - **Trạng thái:** **Đã xác nhận và ghi nhận làm rõ khái niệm; thuật toán chi tiết về vòng, phân bổ Agent và chuyển trạng thái vẫn cần đối chiếu đặc tả P2P gốc; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Làm rõ #015 (vòng đầu tiên là vòng chuyển tiếp), bổ sung cách diễn giải cho #016 (56 → 50 + 6) và #017 (tiếp nhận Agent ở nhờ khi các vòng chính đủ 100). Không thay thế các ngưỡng đã nêu và không tự ý thay đổi giao thức gốc.
+
+## 2026-12-24 — Bản ghi #019: Đồng thuận phân tán khi tách vòng P2P
+
+- **Hạng mục:** P2P Network, chuyển đổi cấu trúc vòng và xử lý gián đoạn trong quá trình tách vòng.
+- **Nội dung / nguyên tắc người dùng đã thống nhất:**
+  - Việc tách vòng, bao gồm chuyển đổi từ vòng chuyển tiếp 56 Agent thành hai nhóm 50 + 6, phải tuân theo **cơ chế đồng thuận phân tán**; không một Agent đơn lẻ được tự quyết định và áp đặt cấu trúc vòng mới cho toàn mạng.
+  - Các Agent tham gia quá trình chuyển đổi phải xác minh thông tin tách vòng và xác nhận bằng chữ ký được tạo từ khóa riêng tương ứng với danh tính Agent.
+  - Cấu trúc mới chỉ được công nhận có hiệu lực khi đạt điều kiện đồng thuận được giao thức quy định.
+  - Giao thức phải xử lý được trường hợp mất kết nối hoặc khởi động lại giữa các bước chuyển đổi, bảo đảm các Agent không tự hình thành hoặc duy trì các cấu trúc vòng mâu thuẫn (split-brain).
+  - Mỗi lần cấu trúc vòng thay đổi cần gắn với **Ring Epoch** mới để nhận diện phiên bản cấu trúc, phát hiện thông tin thành viên cũ và ngăn việc áp dụng lại trạng thái chuyển đổi lỗi thời.
+- **Lý do:** Loại bỏ điểm quyết định đơn lẻ, tăng khả năng chịu lỗi và bảo đảm các Agent trong mạng P2P phi tập trung có thể xác minh thống nhất việc thay đổi cấu trúc vòng ngay cả khi một số Agent mất kết nối.
+- **Trạng thái:** **Đã thống nhất nguyên tắc đồng thuận phân tán; chưa chốt thuật toán đồng thuận, tập hợp Agent có quyền biểu quyết, ngưỡng chữ ký/phiếu xác nhận, timeout, quy tắc tiếp tục hoặc hủy phiên chuyển đổi; chưa triển khai, chưa kiểm thử.**
+- **Các điểm cần đặc tả tiếp:**
+  1. Xác định tập hợp thành viên có quyền tham gia biểu quyết cho từng lần tách vòng và cách xác định tập hợp này một cách xác minh được.
+  2. Chọn thuật toán đồng thuận và ngưỡng xác nhận phù hợp với mô hình mạng, khả năng chịu lỗi Byzantine và điều kiện Agent offline; không tự mặc định một ngưỡng phần trăm khi chưa phân tích.
+  3. Định nghĩa các giai đoạn chuyển đổi (ví dụ chuẩn bị, xác nhận và cam kết), thông điệp, chữ ký, định danh phiên và điều kiện chuyển trạng thái.
+  4. Quy định timeout, xử lý phiếu trùng, phiếu xung đột, Agent khởi động lại và cách tiếp tục hoặc hủy một phiên chưa được cam kết.
+  5. Định nghĩa Ring Epoch, cách tăng phiên bản, liên kết với membership/transition certificate và cách từ chối thông điệp cũ hoặc phát lại.
+  6. Kiểm tra tương thích với đặc tả P2P gốc, cơ chế ký điểm danh bằng khóa riêng và yêu cầu lưu trữ lịch sử phân tán tại #014 trước khi triển khai.
+- **Liên hệ:** Bổ sung cho các quy tắc tổ chức vòng tại #015–#018 và yêu cầu xác thực/lưu lịch sử tại #014. Bản ghi này chỉ chốt nguyên tắc đồng thuận phân tán; không tự ý thay thế chi tiết giao thức gốc hoặc chốt các tham số kỹ thuật còn bỏ ngỏ.
