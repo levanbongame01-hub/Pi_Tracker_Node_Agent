@@ -1,0 +1,158 @@
+================================================================================
+BẢN ĐẶC TẢ TOÀN DIỆN HỆ THỐNG PI NODE P2P NETWORK
+Kiến trúc Mạng lưới Giám sát Phi tập trung, Cân bằng tải Zero-Storage,
+Bảo mật Mật mã học Ed25519 & Mô hình Kinh doanh Thanh toán bằng Pi
+================================================================================
+
+TẦM NHÌN & NGUYÊN LÝ CỐT LÕI:
+Xây dựng một mạng lưới ngang hàng (P2P) hoạt động như một blockchain thu nhỏ ngay
+trên các Docker Agent của người dùng. Thay vì dồn tải về máy chủ trung tâm,
+các node tự xếp vòng điểm danh chéo, tự tách vòng, tự dọn bộ nhớ và tự phát tín
+hiệu thời gian thực về thiết bị chủ nhân — giúp vận hành hàng triệu node trên gói
+Cloudflare Free (0$/tháng) hoặc Workers Paid (5$/tháng).
+
+--------------------------------------------------------------------------------
+1. KIẾN TRÚC MẠNG VÒNG P2P & VÒNG CHUYỂN TIẾP (56 -> 50 + 6)
+--------------------------------------------------------------------------------
+1.1. Phân mảnh sổ cái (Sharding):
+- Từ 1 sổ cái gốc duy nhất, chia logic thành các vòng nhỏ (tối thiểu 6 node mới
+  kích hoạt P2P, tối đa 100 node/vòng).
+- Mỗi file danh bạ tĩnh của một vòng chỉ nặng khoảng 1,9 KB – 3,8 KB đặt trên
+  Cloudflare Cache/R2 miễn phí không giới hạn băng thông tải.
+
+1.2. Cơ chế Vòng Chuyển Tiếp & Tách đôi tại mốc 56:
+- Luôn duy trì 1 Vòng Chuyển Tiếp (relay_shard) tiếp nhận ngay lập tức các node
+  mới đăng ký (không bắt khách chờ đợi lâu).
+- Khi node thứ 56 gia nhập và đến phiên điểm danh của mình, chính Node 56
+  (index 55) kích hoạt lệnh tách vòng: cắt 50 node đầu (0..49) thành một vòng
+  độc lập cố định, giữ lại 6 node cuối (50..55) làm Vòng Chuyển Tiếp mới để đón
+  các node tiếp theo.
+- Mỗi node mang theo Chứng chỉ thành viên ký số của Server và truyền danh bạ
+  nóng trên RAM, không bị phụ thuộc độ trễ ghi sổ cái tĩnh.
+
+1.3. Nhịp giao tiếp tỷ lệ nghịch (T_step = 30 / N):
+- Thời gian chờ mỗi bước tỷ lệ nghịch với số node N trong vòng để giữ tổng thời
+  gian hoàn thành 1 vòng luôn cố định ở mức 30 giây:
+  + 6 node   = 5,0 giây/bước
+  + 15 node  = 2,0 giây/bước
+  + 50 node  = 0,6 giây/bước
+  + 100 node = 0,3 giây/bước
+- Ngưỡng timeout báo mất kết nối cộng thêm +2,0 đến +2,5 giây biên độ mạng lag.
+
+1.4. Tự phục hồi khi vòng 6 node gặp sự cố (REJOIN_RELAY):
+- Nếu rụng 1–3 node (còn 3–5 node sống): tự gạch tên node chết, thu hẹp vòng và
+  tính lại nhịp T_step = 30 / N_sống.
+- Nếu rụng còn <= 2 node sống: bật tạm chế độ tự đối chiếu status.json và gọi
+  1 lệnh xin nhập vào Vòng Chuyển Tiếp mới nhất.
+- Nếu cả 6 node cùng sập nguồn: khi thức dậy từng chiếc một, Agent đọc file
+  peers_cache.json trên ổ cứng gõ cửa hàng xóm cũ trong 2 giây; không thấy ai
+  trả lời thì tự động xin nhập vào Vòng Chuyển Tiếp hiện tại (không để lại
+  "vòng ma").
+
+--------------------------------------------------------------------------------
+2. TỐI ƯU BỘ NHỚ CHUỖI ĐIỂM DANH (BATCH PRUNING 100 -> 10 VÒNG)
+--------------------------------------------------------------------------------
+- Vấn đề: Chuỗi điểm danh mã hóa (Prev_Hash + chữ ký) sinh ra liên tục mỗi 30
+  giây sẽ làm phình dung lượng ổ cứng máy khách nếu lưu vô thời hạn.
+- Giải pháp Cắt lô theo chu kỳ (Không xóa từng khối):
+  + Hệ thống chỉ nối đuôi (Append-only) bản ghi vào RAM hoặc file xoay vòng
+    (chain_A.dat / chain_B.dat).
+  + Đúng mốc tích lũy đủ 100 vòng (~1,28 MB), Agent thực hiện 1 thao tác sao
+    chép duy nhất giữ lại 10 vòng gần nhất (~128 KB) và xóa sạch 90 vòng cũ
+    phía sau, giữ cho dung lượng luôn cố định và không làm hao mòn SSD/CPU.
+
+--------------------------------------------------------------------------------
+3. HỆ THỐNG BẢO MẬT KHÓA MẬT MÃ HỌC (ED25519 2 LỚP)
+--------------------------------------------------------------------------------
+3.1. Root_Master_Keypair (Khóa Gốc Tối Cao):
+- Private Key giữ Offline (USB/giấy); Public Key nhúng cứng trong Agent.
+- Chỉ lấy ra khi cần chuyển máy chủ / đổi tên miền hoặc cấp quyền cho Server
+  mới. Tuyệt đối không bao giờ đưa lên mạng.
+
+3.2. Server_Signer_Keypair (Khóa Ký Vận Hành):
+- Đặt trong biến môi trường bí mật của Cloudflare Worker.
+- Tự động ký Chứng chỉ thành viên (node_id:user_id:expired_at) mỗi khi có khách
+  đăng ký hoặc gia hạn bằng Pi.
+
+3.3. Node_Keypair (Khóa Riêng Từng Node):
+- Sinh tự động và lưu bền vững tại /data/node_identity.key trên volume Docker.
+- Mỗi node ký lên gói tin điểm danh 128 byte của mình; node kế tiếp dùng hàm
+  ed25519.Verify() kiểm tra chữ ký node trước. Sai chữ ký -> loại bỏ ngay.
+
+--------------------------------------------------------------------------------
+4. GIAO DIỆN NGƯỜI DÙNG, THỜI GIAN THỰC & REMOTE DESKTOP
+--------------------------------------------------------------------------------
+4.1. Docker Agent thu thập toàn diện:
+- Đo trạng thái đồng bộ Pi Node cục bộ (localhost:31401), số khối hiện tại, độ
+  trễ khối (block_lag), thời gian chạy (Uptime), dung lượng RAM tiêu thụ
+  (~5–15 MB) và tự động quét dải cổng mở (31400–31409).
+
+4.2. Luồng tín hiệu thời gian thực 0 đồng (Direct Stream):
+- Khi khách hàng đăng ký 10 node, cả 10 Docker Agent bắn tín hiệu trực tiếp về
+  trình duyệt/App của khách hàng mỗi giây qua WebRTC/SSE mà không đi qua máy
+  chủ trung tâm.
+
+4.3. 2 Chế độ hiển thị chuyên biệt trên Dashboard:
+- Chế độ 1 — Xem nhanh (Icon Xanh / Vàng / Đỏ): Lưới thẻ trạng thái toàn bộ
+  dàn máy. Quá 5 giây mất tín hiệu lập tức chuyển Icon Đỏ; trễ khối chuyển
+  Vàng; chuẩn khối giữ Xanh lá, kèm bộ lọc lỗi tức thì.
+- Chế độ 2 — Thông số & Trạng thái máy: Bảng chi tiết từng chỉ số kỹ thuật của
+  từng node.
+
+4.4. Tích hợp tương lai — Remote Desktop P2P:
+- Nút điều khiển màn hình từ xa trên từng node sử dụng kênh WebRTC trực tiếp
+  tới Docker Agent, bảo vệ bằng mã PIN cục bộ và Chứng chỉ gói Pro.
+
+--------------------------------------------------------------------------------
+5. TRUY VẤN SỐ DƯ & KHOẢN KHÓA PI (ZERO-STORAGE VIEW-ONLY)
+--------------------------------------------------------------------------------
+- Cân bằng tải không qua Server & Không làm nặng Node người dùng:
+  Trình duyệt/App của người dùng cuối gọi trực tiếp tới cổng Pi Horizon API
+  (/accounts và /claimable_balances) kèm danh sách cổng dự phòng xoay vòng,
+  hoàn toàn không chiếm dụng CPU/RAM của các Pi Node trong mạng lưới.
+- Chế độ Chỉ xem – Không lưu (Zero-Storage):
+  Dữ liệu số dư và lịch mở khóa (abs_before / rel_before) chỉ lưu tạm trên RAM
+  của trình duyệt trong phiên làm việc và tự động xóa sạch ngay khi đóng trang,
+  không lưu vết trên máy khách hay máy chủ.
+
+--------------------------------------------------------------------------------
+6. KHẢ NĂNG BẤT TỬ KHI SẬP SERVER & DI CHUYỂN MÁY CHỦ
+--------------------------------------------------------------------------------
+6.1. Khi máy chủ trung tâm bị sập:
+- Vòng điểm danh P2P, Dashboard Xanh/Đỏ của khách và tra cứu số dư vẫn chạy
+  100%.
+- Docker Agent tự quét trực tiếp lịch sử ví nhận Pi trên Horizon API để tự gia
+  hạn gói cước on-chain; việc tách vòng tạm thời giao cho cụm 50 Bootstrap
+  Nodes điều phối theo hàm băm luân phiên.
+
+6.2. Khi di chuyển sang máy chủ / tên miền mới (Pi Memo Beacon):
+- Mang theo Master_Private_Key sang máy chủ mới để giữ nguyên quyền ký số.
+- Nếu mất tên miền cũ, quản trị viên dùng ví điều hành gửi 3 giao dịch Pi liên
+  tiếp dùng trường MEMO_HASH (32 byte/giao dịch = 96 byte):
+  + Giao dịch 1: Header (2B) + Timestamp (4B) + Tên miền mới (26B).
+  + Giao dịch 2: 32 byte đầu tiên của chữ ký Ed25519.
+  + Giao dịch 3: 32 byte cuối cùng của chữ ký Ed25519.
+- Docker Agent tự đọc 3 giao dịch này trên Horizon API, xác minh bằng
+  Master_Public_Key và tự động đổi sang máy chủ mới.
+
+--------------------------------------------------------------------------------
+7. MÔ HÌNH KINH DOANH, TẢI HẠ TẦNG & TĂNG TRƯỞNG TỰ ĐỘNG
+--------------------------------------------------------------------------------
+- Chính sách giá & Thuê bao độc lập:
+  1.000 VNĐ / tài khoản / node / tháng (thanh toán quy đổi qua tiền mã hóa Pi).
+  Nếu nhiều tài khoản cùng đăng ký theo dõi chung 1 Node vật lý, mỗi tài khoản
+  đều trả phí riêng và nhận đầy đủ cảnh báo + Dashboard riêng biệt (trong khi
+  mạng P2P vẫn chỉ tính là 1 Node vật lý).
+- Dùng thử 30 ngày & Video tự động hóa:
+  Mỗi Node vật lý mới được miễn phí 30 ngày trải nghiệm đầy đủ (khóa chống dùng
+  thử lặp lại theo node_id). Kèm Video hướng dẫn dưới 2 phút + lệnh cài đặt
+  Copy-Paste 1 chạm sinh sẵn từ Telegram Bot để giảm tối đa nhân sự CSKH.
+- Năng lực gói Cloudflare Free (0$/tháng):
+  Quỹ an toàn 90.000 request/ngày (đã trừ 10% dự phòng). Với tỷ lệ lỗi 5%/ngày,
+  quản lý tốt 900.000 – 1.800.000 node.
+- Năng lực & Lợi nhuận gói Paid (5$/tháng ≈ 127.500 VNĐ):
+  10 triệu request/tháng, quản lý tốt 3.000.000 – 6.000.000 node. Với 30%–50%
+  người dùng trả phí trên 3 triệu node (900.000 – 1.500.000 lượt đăng ký),
+  doanh thu đạt 900 triệu – 1,5 tỷ VNĐ/tháng, biên lợi nhuận gộp > 99,98%.
+
+================================================================================
