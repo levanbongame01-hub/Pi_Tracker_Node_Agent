@@ -211,3 +211,19 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Cung cấp cái nhìn tổng quan hữu ích về máy tính, Pi Node và mạng P2P mà vẫn bảo vệ dữ liệu/vòng đời Docker của Pi Core Team và tránh nhầm lẫn giữa các nguồn metrics.
 - **Trạng thái:** **Đã thống nhất phạm vi và nguyên tắc hiển thị; chưa chốt thiết kế UI chi tiết, chưa xác minh toàn bộ endpoint/metric, chưa triển khai và chưa kiểm thử.**
 - **Liên hệ:** Bản ghi này triển khai chi tiết yêu cầu giám sát tại #002 theo kiến trúc Docker Agent độc lập tại #007 và tuân thủ nguyên tắc cách ly tại #011.
+
+
+## 2026-12-24 — Bản ghi #013: Dashboard có bốn khu vực chính, P2P là khu vực ngang hàng
+
+- **Hạng mục:** Kiến trúc thông tin và bố cục Dashboard Pi Node Agent.
+- **Nội dung thay đổi / yêu cầu đã thống nhất:**
+  - Dashboard được tổ chức thành bốn khu vực chính:
+    1. **Tổng quan hệ thống:** trạng thái Agent và các chỉ số tổng quan có nguồn dữ liệu hợp lệ.
+    2. **Pi Node Monitoring:** các chỉ số Pi Node/Horizon đã xác minh, kèm trạng thái chưa có dữ liệu khi chưa có nguồn hợp lệ.
+    3. **P2P Network:** khu vực chính độc lập, có vị trí ngang hàng với Pi Node Monitoring; hiển thị trạng thái mạng, Agent/peer kết nối và hoạt động điểm danh khi các tính năng tương ứng đã được triển khai và xác minh.
+    4. **System Information:** thông tin Windows, Docker, CPU, RAM, dung lượng lưu trữ và trạng thái Agent.
+  - P2P Network không phải tiện ích phụ hoặc mục con của Pi Node Monitoring; đây là một phần cốt lõi của sản phẩm.
+  - Bố cục cụ thể, biểu đồ, cách điều hướng và mức độ chi tiết sẽ được thiết kế ở bước UI riêng; không hiển thị số liệu giả trong bản phác thảo hoặc Dashboard thực tế.
+- **Lý do:** Thể hiện đúng hai mục tiêu cốt lõi của sản phẩm: quan sát Pi Node local trong phạm vi cho phép và xây dựng mạng lưới Agent P2P điểm danh có khả năng mở rộng.
+- **Trạng thái:** **Đã thống nhất cấu trúc bốn khu vực; chưa thiết kế UI chi tiết, chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cách trình bày cho phạm vi metrics tại #012; tiếp tục tuân thủ ranh giới dữ liệu và Docker tại #011.
