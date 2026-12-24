@@ -276,3 +276,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   4. Quy định xử lý Node offline, rời mạng, quay lại, trùng đăng ký và các trường hợp hai Agent nhìn thấy trạng thái vòng khác nhau.
   5. Liên kết quy tắc tổ chức vòng này với chữ ký điểm danh, lịch sử phân tán và cơ chế checkpoint tại #014.
 - **Liên hệ:** Cụ thể hóa định hướng vòng chuyển tiếp tại #015 và tiếp nối cấu trúc 56 → 50 + 6 đã được nhắc đến trong phạm vi P2P trước đó. Bản ghi này không tự ý thay thế giao thức gốc; cần đối chiếu đặc tả P2P trước khi triển khai.
+
+## 2026-12-24 — Bản ghi #017: Tiếp nhận Agent ở nhờ trong vòng chuyển tiếp khi các vòng chính đã đủ 100 chỗ
+
+- **Hạng mục:** P2P Network, phân bổ chỗ đăng ký, vòng chuyển tiếp và mở rộng mạng.
+- **Nội dung / quy tắc người dùng đã mô tả:**
+  - Khi các vòng/nhóm chính đã đăng ký đủ **100 vị trí**, Agent mới chưa có vị trí trong các vòng chính sẽ được đưa vào **vòng chuyển tiếp 50** để ở nhờ/tạm trú, thay vì bị từ chối tham gia mạng.
+  - Vòng chuyển tiếp tiếp tục tiếp nhận Agent mới. Khi số Agent trong vòng chuyển tiếp đạt **56**, vòng được cắt và phân chia theo quy tắc **50 + 6** đã ghi tại #016.
+  - Nhóm **6 Agent** sau khi tách trở thành vòng/nhóm mới có sức chứa tối đa **100 vị trí**; do hiện có 6 Agent nên còn **94 vị trí trống** để tiếp nhận Agent tiếp theo.
+  - Các Agent đến sau tiếp tục được tiếp nhận theo quy tắc phân bổ giữa các vòng chính và vòng chuyển tiếp; không được hiểu nhóm 50 ở nhánh này là vòng mới 100 chỗ.
+  - Cần giữ rõ sự khác biệt giữa Agent có vị trí chính thức trong vòng 100 và Agent đang ở nhờ trong vòng chuyển tiếp; trạng thái tạm trú và việc chuyển tiếp sau khi cắt vòng phải được thể hiện nhất quán trong giao thức.
+- **Lý do:** Cho phép mạng tiếp tục tiếp nhận Agent khi các vòng chính đã đầy, tận dụng sức chứa còn trống của vòng mới được hình thành từ nhóm 6, đồng thời duy trì cơ chế mở rộng theo các ngưỡng 56 → 50 + 6 → 100.
+- **Trạng thái:** **Đã ghi nhận quy tắc tiếp nhận ở nhờ theo mô tả của người dùng; chưa đặc tả cách phân biệt chỗ chính thức/tạm trú, cách chuyển Agent từ vòng chuyển tiếp sang vòng mới, thuật toán lựa chọn và đồng bộ trạng thái giữa các Agent; chưa triển khai, chưa kiểm thử.**
+- **Điểm cần đặc tả tiếp:**
+  1. Xác định chính xác “các vòng đủ 100 chỗ” áp dụng cho những vòng nào và cách Agent nhận biết toàn mạng đã hết chỗ chính thức.
+  2. Xác định Agent ở nhờ trong vòng chuyển tiếp có quyền/đặc tính điểm danh và lưu trữ giống Agent có chỗ chính thức hay có giới hạn riêng.
+  3. Khi vòng chuyển tiếp đạt 56 và tách thành 50 + 6, quy định cụ thể nhóm 50 tiếp tục làm vùng tiếp nhận tạm trú như thế nào, nhóm 6 bắt đầu vòng 100 chỗ mới ra sao.
+  4. Làm rõ cách tiếp nhận Agent mới vào 94 vị trí còn trống của vòng mới, và thời điểm vòng này được coi là đủ 100.
+  5. Quy định chống đăng ký trùng, xử lý Agent offline/rời mạng/quay lại và bảo đảm mọi Agent xác minh được cùng một trạng thái phân bổ mà không cần máy chủ trung tâm quyết định.
+- **Liên hệ:** Bổ sung và làm rõ quy tắc 56 → 50 + 6 → 100 tại #016, đồng thời cụ thể hóa vai trò vòng chuyển tiếp đầu tiên tại #015. Phải đối chiếu với đặc tả P2P gốc trước khi chốt giao thức hoặc triển khai.
