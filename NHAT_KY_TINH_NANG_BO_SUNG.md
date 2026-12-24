@@ -587,3 +587,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Phát hiện trường hợp Node còn chạy nhưng khả năng kết nối P2P bị ảnh hưởng do port không thông.
 - **Trạng thái:** Đã thống nhất bổ sung trường dữ liệu; chi tiết port và phương pháp kiểm tra sẽ xác định ở bước kỹ thuật. Chưa triển khai và kiểm thử.
 
+
+
+## #039 — 2026-12-24: Cho phép Node tham gia vòng khi nằm sau NAT/CGNAT hoặc Firewall
+
+- **Hạng mục:** P2P Network, khả năng kết nối giữa các Node.
+- **Nội dung / giải pháp người dùng đã thống nhất:**
+  - Không bắt buộc Node phải mở port nhận kết nối trực tiếp từ Internet mới được tham gia vòng.
+  - Node nằm sau NAT/CGNAT hoặc Firewall vẫn được tham gia mạng P2P.
+  - Các Node có thể chủ động tạo kết nối đi ra ngoài để nhận dữ liệu/biên lai điểm danh; khi cần, hệ thống sử dụng cơ chế chuyển tiếp phù hợp.
+  - Tình trạng port vẫn được kiểm tra và ghi nhận để giám sát chất lượng kết nối, nhưng không dùng riêng kết quả port không thông làm điều kiện loại Node khỏi vòng hoặc kết luận Node offline.
+- **Lý do:** Dự án hướng đến người dùng chạy Pi Node trên máy tính cá nhân tại nhà; không nên bắt người dùng cấu hình router hoặc mở port mới có thể tham gia.
+- **Trạng thái:** Đã thống nhất giải pháp; phương thức kết nối chủ động, chuyển tiếp và xác minh biên lai sẽ do phần thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Cụ thể hóa bài toán NAT/Firewall trong “Giải pháp chi tiết.txt” (khu vực dòng 248–250). Bổ sung cho quy tắc ghi nhận tình trạng port tại #038; không thay đổi mục đích điểm danh và giám sát đã xác định ở #031–#038.
