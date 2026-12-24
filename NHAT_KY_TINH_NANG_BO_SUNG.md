@@ -246,3 +246,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   4. Thiết kế checkpoint cho 90 vòng được rút gọn, cách các Agent xác minh checkpoint và cách khôi phục/đối chiếu khi các bản sao không đồng nhất.
   5. Xác định chính sách sao chép, số bản sao tối thiểu, lựa chọn Agent lưu trữ và xử lý trường hợp Agent mất dữ liệu hoặc rời mạng.
 - **Liên hệ:** Bản ghi này cụ thể hóa yêu cầu P2P Network tại #013. Cần được đối chiếu với đặc tả P2P gốc và các giao thức hiện có trước khi chốt thiết kế; không tự ý thay thế hoặc làm thay đổi giao thức cũ khi chưa đối chiếu.
+
+## 2026-12-24 — Bản ghi #015: Vòng đầu tiên là vòng chuyển tiếp khi mạng mới khởi chạy
+
+- **Hạng mục:** P2P Network, khởi tạo mạng và chu kỳ điểm danh.
+- **Nội dung / yêu cầu người dùng đã nêu:**
+  - Khi ứng dụng mới bắt đầu được đưa vào sử dụng, số lượng Agent/Node tham gia mạng dự kiến còn rất ít.
+  - Vì vậy, vòng đầu tiên được thiết kế riêng là **vòng chuyển tiếp** (transition round), thay vì mặc định áp dụng ngay cơ chế vận hành ổn định như khi mạng đã có quy mô lớn.
+  - Vòng chuyển tiếp cần được xem là giai đoạn khởi tạo mạng trong thiết kế thứ tự vòng điểm danh và phải được đối chiếu với cơ chế lưu lịch sử phân tán, chữ ký điểm danh và chu kỳ rút gọn dữ liệu tại #014.
+- **Lý do:** Phù hợp với thực tế mạng P2P ở giai đoạn đầu có ít Agent/Node; tránh áp dụng cứng các giả định về quy mô hoặc phân phối dữ liệu vốn chỉ phù hợp khi mạng đã phát triển.
+- **Trạng thái:** **Đã ghi nhận định hướng; ý nghĩa giao thức, điều kiện kết thúc vòng chuyển tiếp, cách xác định vòng kế tiếp và tác động đến lưu trữ/đồng thuận chưa được đặc tả; chưa triển khai, chưa kiểm thử.**
+- **Điểm cần làm rõ ở bước thiết kế:** Xác định chính xác vai trò của vòng chuyển tiếp, tiêu chí chuyển sang vòng vận hành thường lệ, cách xử lý khi số Agent còn ít hoặc biến động, và cách mọi Agent xác minh thống nhất thứ tự vòng mà không phụ thuộc máy chủ trung tâm.
+- **Liên hệ:** Bổ sung cho yêu cầu lưu trữ lịch sử điểm danh phân tán tại #014; không tự ý thay đổi quy tắc 100 vòng/giữ 10 vòng gần nhất khi chưa có quyết định riêng.
