@@ -115,3 +115,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã thống nhất định hướng sản phẩm; chưa hoàn tất phân tích chân dung người dùng, yêu cầu hệ thống, thiết kế trải nghiệm hoặc kiểm thử trên thiết bị thực tế.**
 - **Ghi chú:** Quyết định này bổ sung định hướng người dùng mục tiêu cho các bản ghi #001–#004. Không làm thay đổi nguyên tắc tuân thủ tại #004 hoặc quyết định loại bỏ Remote Desktop tại #005.
 
+
+
+## 2026-12-24 — Bản ghi #007: Chuyển định hướng triển khai sang Docker Agent độc lập, không phụ thuộc SoloHost
+
+- **Hạng mục:** Nền tảng triển khai, phân phối và kiến trúc vận hành Pi Node Agent.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Chuyển định hướng triển khai Pi Node Agent sang một ứng dụng Docker độc lập, được cài đặt và vận hành riêng trên máy tính cá nhân của người dùng.
+  - Agent không còn được thiết kế phụ thuộc vào SoloHost hoặc quy trình đóng gói ứng dụng SoloHost.
+  - Đối tượng chính vẫn là người dùng phổ thông tự cài đặt và vận hành Pi Node trên máy tính cá nhân; không định vị sản phẩm cho các máy chủ/VPS chuyên chạy Pi Node.
+  - Agent độc lập cần có hướng dẫn cài đặt đơn giản, cấu hình dễ hiểu, tự kiểm tra trạng thái hoạt động và có cơ chế cập nhật/khôi phục phù hợp.
+  - Tiếp tục xem xét khả năng giám sát Pi Node local và tham gia mạng P2P điểm danh. Việc Agent chạy Docker riêng không tự động đồng nghĩa container có quyền truy cập host, Pi Node hoặc mọi cổng/dịch vụ trên máy tính.
+  - Mọi phương thức kết nối tới Pi Node local, tài nguyên hệ điều hành và mạng P2P phải được thiết kế theo quyền truy cập minh bạch, tối thiểu cần thiết, có sự đồng ý của người dùng và phù hợp với các quy định/chính sách Pi Network hiện hành. Không sử dụng Docker như cách né tránh sandbox, cơ chế bảo vệ hoặc hạn chế truy cập của Pi Network/Pi Desktop.
+  - Không yêu cầu người dùng bật `privileged`, host networking hoặc mount toàn bộ hệ thống host một cách mặc định. Chỉ xem xét quyền/cấu hình bổ sung nếu có căn cứ kỹ thuật và chính sách cho phép, đánh giá rủi ro, giải thích rõ và được người dùng chấp thuận.
+- **Lý do:** SoloHost có thể giới hạn khả năng Agent tiếp cận Pi Node local và tài nguyên máy tính, trong khi khả năng giám sát Node và mở rộng mạng lưới P2P điểm danh là mục tiêu cốt lõi. Docker độc lập cho phép thiết kế phương thức cài đặt và vận hành phù hợp hơn với mục tiêu này mà không phụ thuộc vào nền tảng phân phối SoloHost.
+- **Trạng thái:** **Đã thống nhất chuyển định hướng sang Docker Agent độc lập; chưa chốt kiến trúc kết nối host/Pi Node, chưa triển khai, chưa kiểm thử.**
+- **Ghi chú và quan hệ với bản ghi trước:**
+  - Bản ghi này **thay thế định hướng phân phối qua SoloHost tại #001**. #001 được giữ lại như lịch sử quyết định trước đây, không còn là mục tiêu triển khai hiện tại.
+  - Các yêu cầu giám sát Pi Node local tại #002 vẫn là yêu cầu sản phẩm cần xem xét; phương thức thực hiện phải được thiết kế lại cho Docker độc lập và kiểm chứng trên máy tính thực tế.
+  - Quyết định xây dựng lại từ đầu tại #003, nguyên tắc tuân thủ tại #004, loại bỏ Remote Desktop tại #005 và đối tượng người dùng tại #006 vẫn có hiệu lực.
