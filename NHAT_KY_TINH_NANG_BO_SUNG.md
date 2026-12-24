@@ -452,3 +452,17 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giới hạn dung lượng dữ liệu chi tiết theo thời gian, tránh để lịch sử tăng không giới hạn, đồng thời vẫn giữ một khoảng dữ liệu gần nhất để đối chiếu và tiếp tục ghi.
 - **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ 6 giờ – cắt 5 giờ – giữ 1 giờ; chưa triển khai, chưa kiểm thử.** Cơ chế checkpoint, cách xử lý ranh giới thời gian, đồng bộ cắt trên các bản sao phân tán và phục hồi khi Agent offline vẫn cần được đặc tả kỹ thuật.
 - **Liên hệ:** Bản ghi này **thay thế chính sách lưu trữ theo số vòng (mỗi 100 vòng xóa 90, giữ 10) tại #014, #025 và mốc lưu trữ theo số vòng toàn mạng tại #026**. Số thứ tự vòng điểm danh toàn mạng vẫn có thể được dùng cho việc định danh/thứ tự vòng, nhưng không còn là điều kiện kích hoạt cắt lịch sử chi tiết.
+
+## 2026-12-24 — Bản ghi #028: Dùng mốc điểm danh mới nhất đã xác minh làm chuẩn cắt lịch sử
+
+- **Hạng mục:** P2P Network, xác định ranh giới thời gian và đồng bộ việc cắt lịch sử điểm danh phân tán.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Khi xác định thời điểm cắt lịch sử, sử dụng **thời điểm của bản ghi điểm danh mới nhất đã được xác minh trong toàn mạng** làm mốc kết thúc của cửa sổ thời gian; không lấy bản ghi cũ nhất trên một Agent hoặc đồng hồ riêng của Agent làm mốc chính.
+  - Từ mốc mới nhất đó, xác định cửa sổ 6 giờ lùi về trước. Theo quy tắc tại #027, cắt bỏ 5 giờ đầu của cửa sổ và giữ lại 1 giờ cuối.
+  - Ví dụ: nếu bản ghi mới nhất đã xác minh có thời điểm 8h, cửa sổ xét là 2h–8h; cắt phần 2h–7h và giữ phần 7h–8h.
+  - Mốc mới nhất phải là bản ghi điểm danh hợp lệ đã được xác minh theo giao thức, không được suy ra chỉ từ giờ hệ thống của một Agent.
+  - Nếu chưa xác định được mốc mới nhất đáng tin cậy hoặc dữ liệu xác minh không nhất quán, chưa thực hiện cắt; tránh xóa dữ liệu dựa trên một mốc thời gian không chắc chắn.
+  - Trước khi xóa dữ liệu chi tiết, vẫn phải bảo đảm checkpoint/bằng chứng kiểm chứng theo #027.
+- **Lý do:** Dùng một mốc kết thúc chung, mới nhất và có thể xác minh để các Agent xác định cùng một cửa sổ cắt, hạn chế sai lệch do mỗi Agent lưu lịch sử ở những khoảng thời gian khác nhau hoặc có đồng hồ máy không đồng bộ.
+- **Trạng thái:** **Đã thống nhất nguyên tắc xác định mốc thời gian; chưa đặc tả thuật toán xác định bản ghi mới nhất toàn mạng, cơ chế đồng thuận/xác minh mốc, checkpoint và đồng bộ cắt giữa các Agent; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung và làm rõ cách xác định ranh giới cắt tại #027. Giữ nguyên quy tắc 6 giờ – cắt 5 giờ – giữ 1 giờ; bản ghi này chỉ xác định cách chọn mốc kết thúc của cửa sổ thời gian.
