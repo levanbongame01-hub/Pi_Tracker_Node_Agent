@@ -521,3 +521,14 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã thống nhất chuẩn thời gian và nguyên tắc sử dụng; chưa chốt nguồn đồng bộ cụ thể, giới hạn sai lệch, cách phát hiện đồng hồ bị chỉnh lùi/nhảy tiến và cách xử lý khi mất nguồn thời gian; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho cơ chế heartbeat/điểm danh và phát hiện Node vắng mặt tại #031. Không thay đổi chu kỳ heartbeat, công thức T_step/T_timeout hoặc quy tắc tách/giải thể vòng đã ghi trước đó.
 
+## #033 — 2026-12-24: Tách cơ chế phát hiện online/offline khỏi đồng hồ lịch
+
+- **Nội dung thống nhất:**
+  - Trạng thái online/offline được xác định bằng heartbeat thực tế có chữ ký hợp lệ, nhận đúng lượt và trong thời hạn quy định; không dựa vào giờ Windows của Agent.
+  - Dùng Monotonic Clock để đo thời gian chờ heartbeat và tính timeout. Đồng hồ đơn điệu đo thời gian trôi qua, không bị ảnh hưởng khi đồng hồ lịch của máy bị chỉnh.
+  - Timestamp ghi trong heartbeat/khối sử dụng mốc thời gian chung đã được mạng xác minh; không lấy giờ máy cục bộ làm căn cứ thời gian chính thức.
+  - Chỉ tạo báo cáo vắng mặt khi không nhận được heartbeat hợp lệ sau thời hạn. Giữ cơ chế xác minh chéo của Node kế tiếp trước khi gửi cảnh báo.
+  - Mục tiêu ưu tiên: Agent vẫn hoạt động và gửi heartbeat hợp lệ thì không bị báo offline chỉ vì đồng hồ máy tính bị lệch.
+- **Lý do:** Tách việc ghi nhận thời điểm sự kiện khỏi việc đo thời gian chờ phản hồi, tránh báo offline giả do sai lệch đồng hồ hệ thống.
+- **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử. Chi tiết tạo/duy trì mốc thời gian chung và ngưỡng timeout vẫn tuân theo đặc tả, sẽ chốt ở bước kỹ thuật.
+
