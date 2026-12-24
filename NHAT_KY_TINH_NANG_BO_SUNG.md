@@ -567,3 +567,13 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Người dùng cần biết cả khi Node phát sinh bất thường và khi Node đã hoạt động bình thường trở lại.
 - **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử.
 
+## #037 — 2026-12-24: Gửi bằng chứng bất thường về máy chủ; database và Worker thiết kế sau
+
+- **Nội dung thống nhất:**
+  - Khi phát hiện bất thường hoặc xác minh Node phục hồi, Agent gửi báo cáo/bằng chứng liên quan về máy chủ.
+  - Máy chủ là nơi tiếp nhận báo cáo để phục vụ việc lưu trữ, xử lý và chuyển thông báo đến người dùng.
+  - Database và Cloudflare Worker (hoặc thành phần Worker phù hợp) sẽ được thiết kế ở giai đoạn sau; hiện tại chưa tự đặt cấu trúc database, API hay luồng xử lý Worker.
+  - Thiết kế Agent hiện tại cần giữ khả năng gửi báo cáo có bằng chứng đến máy chủ, nhưng không phụ thuộc vào việc database/Worker đã hoàn thiện.
+- **Lý do:** Tách rõ phần Agent/P2P đang thiết kế với phần hạ tầng máy chủ sẽ xây dựng sau, tránh khóa thiết kế vào một database hoặc Worker chưa được thống nhất.
+- **Trạng thái:** Đã thống nhất định hướng; phần máy chủ, database và Worker chưa thiết kế, chưa triển khai và chưa kiểm thử.
+
