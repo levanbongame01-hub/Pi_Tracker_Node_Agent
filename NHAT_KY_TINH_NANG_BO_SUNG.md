@@ -439,3 +439,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo đảm các bản sao lịch sử điểm danh phân tán áp dụng cùng một mốc dọn dữ liệu, tránh xóa lệch chu kỳ hoặc xóa nhầm lịch sử.
 - **Trạng thái:** **Đã thống nhất dùng số thứ tự vòng điểm danh toàn mạng; cơ chế phi tập trung để cấp số, xác minh thứ tự và phối hợp việc dọn dữ liệu giữa các Agent cần được đặc tả; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho chính sách lưu trữ lịch sử tại #014 và #025; không thay đổi quy tắc vòng giải thể mất hiệu lực vĩnh viễn tại #024.
+
+## 2026-12-24 — Bản ghi #027: Lưu trữ cuốn chiếu theo cửa sổ thời gian 6 giờ, giữ lại 1 giờ
+
+- **Hạng mục:** P2P Network, lưu trữ lịch sử điểm danh phân tán và kiểm soát dung lượng.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Chuyển cách kích hoạt cắt dữ liệu chi tiết từ đếm số vòng sang **khoảng thời gian giữa bản ghi đầu tiên và bản ghi cuối cùng**.
+  - Khi khoảng thời gian dữ liệu đang lưu đạt **6 giờ**, thực hiện cắt bỏ **5 giờ dữ liệu cũ nhất**, chỉ giữ lại **1 giờ dữ liệu mới nhất** để tiếp tục ghi.
+  - Ví dụ: dữ liệu trải từ 1h đến 7h thì cắt đoạn 1h–6h và giữ lại đoạn 6h–7h.
+  - Tiếp tục ghi nối tiếp; khi khoảng thời gian từ bản ghi đầu tiên đến bản ghi cuối cùng của phần dữ liệu đang lưu lại đạt 6 giờ, lặp lại quy trình cắt 5 giờ, giữ 1 giờ.
+  - Trước khi xóa dữ liệu chi tiết cũ, phải tạo và lưu checkpoint/bằng chứng kiểm chứng để duy trì khả năng xác minh tính liên tục của lịch sử. Cách tạo, phân phối và xác minh checkpoint vẫn cần được đặc tả.
+- **Lý do:** Giới hạn dung lượng dữ liệu chi tiết theo thời gian, tránh để lịch sử tăng không giới hạn, đồng thời vẫn giữ một khoảng dữ liệu gần nhất để đối chiếu và tiếp tục ghi.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ 6 giờ – cắt 5 giờ – giữ 1 giờ; chưa triển khai, chưa kiểm thử.** Cơ chế checkpoint, cách xử lý ranh giới thời gian, đồng bộ cắt trên các bản sao phân tán và phục hồi khi Agent offline vẫn cần được đặc tả kỹ thuật.
+- **Liên hệ:** Bản ghi này **thay thế chính sách lưu trữ theo số vòng (mỗi 100 vòng xóa 90, giữ 10) tại #014, #025 và mốc lưu trữ theo số vòng toàn mạng tại #026**. Số thứ tự vòng điểm danh toàn mạng vẫn có thể được dùng cho việc định danh/thứ tự vòng, nhưng không còn là điều kiện kích hoạt cắt lịch sử chi tiết.
