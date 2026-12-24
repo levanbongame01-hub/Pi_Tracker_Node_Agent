@@ -625,3 +625,21 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Mỗi Node có sổ cái riêng nhưng dữ liệu được đồng bộ giữa các Node; cần duy trì tính nhất quán khi mạng bị phân vùng hoặc gián đoạn.
 - **Trạng thái:** Đã thống nhất giải pháp; thuật toán đối chiếu, xác minh và xử lý dữ liệu phát sinh trong thời gian mất liên lạc sẽ được thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho mô hình sổ cái riêng và đồng bộ dữ liệu tại #040; không thay đổi chính sách lưu trữ 100 vòng / cắt 90 / giữ 10.
+
+
+## #042 — 2026-12-24: Ủy quyền Agent tin cậy cấp tư cách thành viên chính thức khi máy chủ trung tâm gián đoạn
+
+- **Hạng mục:** Quản lý danh tính, chứng chỉ thành viên, khóa và quyền điều hành khi máy chủ trung tâm mất kết nối.
+- **Nội dung / quyết định nghiệp vụ người dùng đã thống nhất:**
+  - Khi máy chủ trung tâm gián đoạn, các Agent tin cậy do chủ hệ thống lựa chọn và ủy quyền từ trước có thể tiếp nhận đăng ký mới và cấp danh tính/chứng chỉ thành viên theo phạm vi quyền được giao.
+  - Danh tính và chứng chỉ thành viên được Agent tin cậy cấp hợp lệ trong thời gian ủy quyền là **chính thức**, không phải chứng chỉ tạm chờ chuyển đổi.
+  - Agent tin cậy chỉ có quyền điều hành được ủy nhiệm trong phạm vi cho phép; không trở thành chủ sở hữu tối cao của hệ thống và không được tự mở rộng quyền.
+  - Khi máy chủ trung tâm hoạt động trở lại, chủ sở hữu chứng minh quyền kiểm soát bằng Master Keypair để khôi phục quyền điều hành trung tâm.
+  - Sau khi quyền điều hành trung tâm được khôi phục, máy chủ tiếp nhận, xác minh và đồng bộ hồ sơ đăng ký, chứng chỉ cùng các thao tác mà Agent tin cậy đã thực hiện trong thời gian ủy quyền.
+- **Phân công quyết định kỹ thuật đã thống nhất:**
+  - Người dùng xác định mục tiêu và quy tắc nghiệp vụ bằng ngôn ngữ thông thường; ChatGPT chịu trách nhiệm lựa chọn, thiết kế và giải thích các chi tiết kỹ thuật về mật mã, chữ ký số, quản lý khóa, xác thực quyền sở hữu, bảo mật, chống giả mạo và đồng bộ an toàn.
+  - Không yêu cầu người dùng tự lựa chọn thuật toán, cấu trúc khóa, định dạng chữ ký hoặc các chi tiết mật mã chuyên sâu.
+  - Thiết kế phải bảo vệ Master Private Key: không truyền khóa riêng này lên máy chủ hoặc cho Agent tin cậy; chỉ sử dụng cơ chế chứng minh quyền sở hữu an toàn phù hợp.
+- **Lý do:** Duy trì khả năng đăng ký thành viên khi máy chủ trung tâm gián đoạn, nhưng vẫn kiểm soát được quyền ủy nhiệm và cho phép chủ sở hữu lấy lại quyền điều hành trung tâm một cách an toàn.
+- **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ và phân công trách nhiệm kỹ thuật; giao thức ủy nhiệm, phạm vi/thời hạn/thu hồi quyền, định dạng chứng chỉ, chống cấp trùng, xử lý xung đột và quy trình đồng bộ/khôi phục sẽ do thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
+- **Ghi chú:** Bản ghi này không thay đổi cơ chế đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái đã thống nhất ở #019–#041.
