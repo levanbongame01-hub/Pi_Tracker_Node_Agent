@@ -295,3 +295,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   4. Làm rõ cách tiếp nhận Agent mới vào 94 vị trí còn trống của vòng mới, và thời điểm vòng này được coi là đủ 100.
   5. Quy định chống đăng ký trùng, xử lý Agent offline/rời mạng/quay lại và bảo đảm mọi Agent xác minh được cùng một trạng thái phân bổ mà không cần máy chủ trung tâm quyết định.
 - **Liên hệ:** Bổ sung và làm rõ quy tắc 56 → 50 + 6 → 100 tại #016, đồng thời cụ thể hóa vai trò vòng chuyển tiếp đầu tiên tại #015. Phải đối chiếu với đặc tả P2P gốc trước khi chốt giao thức hoặc triển khai.
+
+## 2026-12-24 — Bản ghi #018: Xác định vòng chuyển tiếp là vòng đầu tiên được sinh ra của mạng
+
+- **Hạng mục:** P2P Network, khởi tạo mạng và định danh vai trò vòng chuyển tiếp.
+- **Nội dung / làm rõ theo xác nhận của người dùng:**
+  - **Vòng chuyển tiếp chính là vòng đầu tiên được sinh ra khi mạng P2P bắt đầu hình thành.** Đây không phải một vòng phụ được tạo ra về sau chỉ để chứa Agent dư thừa.
+  - Ở giai đoạn khởi tạo, các Agent đầu tiên tham gia vào vòng chuyển tiếp này. Khi đạt ngưỡng 56 Agent, vòng được cắt thành hai nhóm 50 và 6 theo quy tắc tại #016.
+  - Sau khi mạng đã có các vòng chính đủ 100 vị trí, vòng chuyển tiếp tiếp tục giữ vai trò vùng tiếp nhận Agent mới ở trạng thái ở nhờ/tạm trú theo quy tắc tại #017; khi đạt 56 Agent thì tiếp tục tách 50 + 6 để hình thành vòng mới có sức chứa 100.
+  - Cần phân biệt rõ vai trò lịch sử của vòng chuyển tiếp đầu tiên (vòng khởi sinh mạng) với vai trò tiếp nhận tạm trú mà cơ chế chuyển tiếp đảm nhiệm trong các chu kỳ mở rộng sau này; không diễn giải rằng vòng chuyển tiếp chỉ xuất hiện sau khi các vòng chính đã đầy.
+- **Lý do:** Bảo toàn đúng trình tự hình thành mạng từ giai đoạn ban đầu và tránh hiểu sai vòng chuyển tiếp thành một vùng đệm chỉ được tạo ra khi mạng đã có các vòng chính.
+- **Trạng thái:** **Đã xác nhận và ghi nhận làm rõ khái niệm; thuật toán chi tiết về vòng, phân bổ Agent và chuyển trạng thái vẫn cần đối chiếu đặc tả P2P gốc; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Làm rõ #015 (vòng đầu tiên là vòng chuyển tiếp), bổ sung cách diễn giải cho #016 (56 → 50 + 6) và #017 (tiếp nhận Agent ở nhờ khi các vòng chính đủ 100). Không thay thế các ngưỡng đã nêu và không tự ý thay đổi giao thức gốc.
