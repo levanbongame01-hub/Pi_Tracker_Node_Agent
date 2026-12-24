@@ -38,3 +38,27 @@ Không xóa lịch sử cũ. Nếu quyết định thay đổi, tạo bản ghi 
 ## Quy trình cập nhật nhật ký
 
 Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống nhất, bổ sung một bản ghi mới với số thứ tự tiếp theo. Khi triển khai hoặc kiểm thử xong, cập nhật trạng thái của bản ghi tương ứng và nêu rõ phạm vi kiểm thử/kết quả; không đánh dấu hoàn thành chỉ dựa trên kế hoạch.
+
+## 2026-12-24 — Bản ghi #002: Bảo toàn giám sát Pi Node local khi chạy qua SoloHost
+
+- **Hạng mục:** Pi Node Adapter, thu thập metrics và kết nối giữa Agent với Pi Node.
+- **Nội dung thay đổi / yêu cầu đã thống nhất:**
+  - Khi chuyển Pi Node Agent sang cài đặt qua SoloHost, vẫn phải giữ khả năng giám sát trực tiếp Pi Node đang chạy trên cùng máy tính.
+  - Các chỉ số cần bảo toàn gồm: Block cục bộ, Block mạng, độ trễ đồng bộ (Lag), RAM, Uptime và trạng thái các cổng dịch vụ Pi Node.
+  - Dashboard tiếp tục nhận và hiển thị dữ liệu trạng thái cập nhật trực tiếp.
+  - Không được âm thầm loại bỏ các chỉ số trên chỉ vì thay đổi cách đóng gói hoặc môi trường container.
+- **Ràng buộc kỹ thuật và an toàn:**
+  - Không giả định `localhost` bên trong container Agent là máy chủ Pi Node hoặc container Pi Node.
+  - Phải khảo sát API/cổng Pi Node thực tế, cơ chế mạng được SoloHost cho phép và cách Pi Desktop cô lập ứng dụng trước khi chọn phương án kết nối.
+  - Chỉ sử dụng phương thức kết nối được môi trường SoloHost hỗ trợ; không tìm cách vượt qua cơ chế cô lập, không yêu cầu quyền host networking, privileged mode hoặc quyền truy cập trái phép.
+  - Nếu một chỉ số không thể lấy trực tiếp trong giới hạn được phép, phải báo rõ nguyên nhân và đề xuất phương án thay thế được người dùng chấp thuận; không hiển thị dữ liệu giả hoặc coi dữ liệu Horizon là dữ liệu Pi Node local.
+- **Lý do:** Bảo toàn giá trị cốt lõi của Agent là giám sát tình trạng Pi Node trên chính máy tính đang vận hành Node, đồng thời tuân thủ yêu cầu bảo mật của SoloHost.
+- **Trạng thái:** **Đã thống nhất yêu cầu; chưa thiết kế giải pháp kết nối, chưa triển khai, chưa kiểm thử.**
+- **Công việc cần thực hiện:**
+  1. Xác minh chính xác các endpoint/cổng local mà Pi Node hiện tại cung cấp và dữ liệu trả về.
+  2. Đọc quy định mạng và sandbox hiện hành của SoloHost/Pi Desktop.
+  3. Thiết kế Pi Node Adapter tách biệt khỏi P2P Engine để dễ thay đổi phương thức kết nối.
+  4. Xác định rõ từng metric lấy từ Pi Node local hay từ Horizon.
+  5. Thử nghiệm trên môi trường SoloHost thật và ghi nhận các metric truy cập được/không truy cập được.
+
+---
