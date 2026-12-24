@@ -557,3 +557,13 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Phân biệt tình trạng suy giảm chất lượng hoạt động với mất điểm danh thực sự; tránh loại nhầm Node và tránh spam thông báo.
 - **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử.
 
+## #036 — 2026-12-24: Ghi nhận và thông báo khi Node phục hồi
+
+- **Nội dung thống nhất:**
+  - Sau khi Node từng có cảnh báo, Node kế tiếp kiểm tra lại các thông số trong lượt điểm danh tiếp theo.
+  - Khi các thông số liên quan trở lại bình thường và được xác minh hợp lệ, ghi nhận trạng thái **Đã phục hồi** vào block điểm danh.
+  - Gửi một thông báo phục hồi đến người dùng ngay khi trạng thái phục hồi được xác minh; không phải chờ hết khoảng cách chống spam 6 giờ áp dụng cho cảnh báo lặp.
+  - Giữ nguyên lịch sử cảnh báo và bằng chứng trước đó; bản ghi phục hồi bổ sung diễn biến, không xóa hoặc sửa lịch sử cũ.
+- **Lý do:** Người dùng cần biết cả khi Node phát sinh bất thường và khi Node đã hoạt động bình thường trở lại.
+- **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử.
+
