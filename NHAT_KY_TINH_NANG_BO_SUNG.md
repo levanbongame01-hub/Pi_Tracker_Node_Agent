@@ -390,3 +390,14 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   4. Cách xử lý nhất quán khi quyết định đã được hai Agent ký trước khi sụp nhưng nhiều Agent thức dậy đồng thời; phải tuân thủ trình tự kiểm tra trạng thái giải thể trước, rồi đếm lại thành viên hoạt động, không tự suy diễn kết quả ngoài giao thức.
   5. Cơ chế máy chủ xác minh và phát hành xác nhận ghi nhận mà không trở thành chủ thể có quyền tùy ý quyết định thay mạng P2P.
 - **Liên hệ:** Bổ sung và cụ thể hóa phần xử lý dưới ngưỡng 3 Agent còn để mở tại #021; tiếp tục áp dụng nguyên tắc đồng thuận phân tán, chữ ký Agent và Ring Epoch tại #019–#020. Không thay đổi quy tắc tách vòng 56 → 50 + 6 hoặc ngưỡng biểu quyết tách vòng 1/3 tại #020; đây là quy trình riêng cho biểu quyết giải thể vòng khi số Agent hoạt động dưới 3.
+
+## 2026-12-24 — Bản ghi #023: Agent giữ danh tính khi quay về vòng chuyển tiếp sau giải thể
+
+- **Hạng mục:** P2P Network, tái gia nhập vòng chuyển tiếp sau khi vòng cũ được giải thể.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Khi vòng cũ được giải thể hợp lệ và Agent chuyển về vòng chuyển tiếp, Agent **giữ nguyên danh tính và cặp khóa riêng/công khai** của mình; không tạo danh tính Agent mới chỉ vì thay đổi vòng.
+  - Agent được cấp **vị trí thành viên mới** trong vòng chuyển tiếp theo **thứ tự gia nhập/yêu cầu tái gia nhập được giao thức xác minh**.
+  - Vị trí thành viên trong vòng cũ không được mặc nhiên giữ nguyên hoặc dùng lại làm vị trí trong vòng chuyển tiếp.
+- **Lý do:** Bảo toàn danh tính lâu dài của Agent trong mạng P2P, đồng thời bảo đảm việc sắp xếp thành viên của vòng chuyển tiếp phản ánh đúng thứ tự gia nhập sau khi giải thể.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cách ghi nhận thứ tự yêu cầu tái gia nhập một cách có thể xác minh và cách cấp vị trí trong vòng chuyển tiếp cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cho quy trình giải thể và khởi động lại tại #022. Không thay đổi danh tính Agent, chữ ký bằng khóa riêng hoặc nguyên tắc Ring Epoch tại #019–#022.
