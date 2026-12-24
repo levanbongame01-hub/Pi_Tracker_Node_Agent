@@ -62,3 +62,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   5. Thử nghiệm trên môi trường SoloHost thật và ghi nhận các metric truy cập được/không truy cập được.
 
 ---
+
+## 2026-12-24 — Bản ghi #003: Xây dựng lại Pi Node Agent từ đầu
+
+- **Hạng mục:** Định hướng kiến trúc và phát triển toàn bộ Pi Node Agent.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Không tiếp tục phát triển bằng cách vá, chỉnh sửa hoặc mở rộng kiến trúc của mã nguồn Agent hiện tại.
+  - Xây dựng lại Pi Node Agent từ đầu với kiến trúc mới, lấy yêu cầu sản phẩm và SoloHost Developer Contract làm cơ sở thiết kế ngay từ đầu.
+  - Mã nguồn hiện tại chỉ được giữ làm tài liệu tham khảo để tìm hiểu các chức năng, giao thức, dữ liệu và kinh nghiệm đã có; không mặc định kế thừa cấu trúc, cách triển khai hoặc các quyết định kỹ thuật cũ.
+  - Các yêu cầu sản phẩm đã được thống nhất trước đó, đặc biệt khả năng giám sát Pi Node local, vẫn là yêu cầu cần xem xét và bảo toàn trong đặc tả mới; cách thực hiện sẽ được thiết kế lại và xác minh tính khả thi trong SoloHost.
+  - Tiến trình thực hiện theo từng hạng mục: phân tích yêu cầu và ràng buộc → thống nhất đặc tả/thiết kế → triển khai mới → kiểm thử và xác nhận.
+- **Lý do:** Tránh mang theo các giới hạn kiến trúc cũ, thiết kế sản phẩm phù hợp với môi trường SoloHost ngay từ đầu và tạo nền tảng dễ kiểm thử, bảo trì, mở rộng.
+- **Trạng thái:** **Đã thống nhất định hướng xây dựng lại; chưa có kiến trúc mới được chốt, chưa triển khai, chưa kiểm thử.**
+- **Ghi chú:** Bản ghi #001 và #002 tiếp tục là các định hướng/yêu cầu sản phẩm cần xét đến. Bản ghi này thay đổi cách tiếp cận mã nguồn: không coi code hiện tại là nền tảng để nâng cấp.
