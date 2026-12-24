@@ -600,3 +600,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Dự án hướng đến người dùng chạy Pi Node trên máy tính cá nhân tại nhà; không nên bắt người dùng cấu hình router hoặc mở port mới có thể tham gia.
 - **Trạng thái:** Đã thống nhất giải pháp; phương thức kết nối chủ động, chuyển tiếp và xác minh biên lai sẽ do phần thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Cụ thể hóa bài toán NAT/Firewall trong “Giải pháp chi tiết.txt” (khu vực dòng 248–250). Bổ sung cho quy tắc ghi nhận tình trạng port tại #038; không thay đổi mục đích điểm danh và giám sát đã xác định ở #031–#038.
+
+
+## #040 — 2026-12-24: Đính chính mô hình sổ cái riêng của từng Node và chính sách lưu lịch sử 100 vòng
+
+- **Hạng mục:** P2P Network, sổ cái điểm danh và lưu trữ lịch sử.
+- **Nội dung / quyết định người dùng đã đính chính:**
+  - **Mỗi Node có sổ cái riêng của mình**; không thiết kế theo giả định chỉ có một sổ cái dùng chung duy nhất cho cả vòng.
+  - Các Node đồng bộ dữ liệu điểm danh với nhau để có thể đối chiếu và xác minh dữ liệu.
+  - Do dữ liệu đã được đồng bộ giữa các Node, chính sách lưu trữ cuốn chiếu theo thời gian **6 giờ / cắt 5 giờ / giữ 1 giờ** tại #027–#029 không còn phù hợp và được thay thế.
+  - Chính sách mới: theo chu kỳ **100 vòng điểm danh**, cắt bỏ **90 vòng cũ** và giữ lại **10 vòng mới nhất**.
+- **Lý do:** Mỗi Node duy trì sổ cái riêng nhưng dữ liệu được đồng bộ giữa các Node; vì vậy chính sách lưu trữ cần dựa trên số vòng điểm danh thay vì cửa sổ thời gian 6 giờ.
+- **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ; chưa triển khai, chưa kiểm thử. Cách đồng bộ, xác minh tính đầy đủ và tạo checkpoint/bằng chứng trước khi cắt lịch sử sẽ do thiết kế kỹ thuật cụ thể hóa, không thay đổi quy tắc 100–90–10.
+- **Liên hệ / đính chính:** Thay thế chính sách 6 giờ / cắt 5 giờ / giữ 1 giờ tại #027–#029. Khôi phục và xác nhận lại nguyên tắc lưu trữ theo 100 vòng / cắt 90 / giữ 10 đã nêu ở #014. Đính chính giả định “mỗi Node lưu toàn bộ một sổ cái chung của vòng” trong trao đổi #040 trước đó: mỗi Node có sổ cái riêng và đồng bộ dữ liệu với các Node khác.
