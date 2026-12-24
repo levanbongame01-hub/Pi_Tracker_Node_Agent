@@ -102,3 +102,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Thu hẹp phạm vi Agent, tránh phát sinh quyền truy cập và rủi ro bảo mật không cần thiết; tập trung nguồn lực vào các chức năng cốt lõi và yêu cầu tuân thủ Pi Network/SoloHost.
 - **Trạng thái:** **Đã thống nhất loại bỏ khỏi đặc tả và kiến trúc mới; chưa triển khai việc chỉnh sửa mã nguồn cũ, chưa kiểm thử.**
 - **Ghi chú:** Quyết định này áp dụng cho tính năng Remote Desktop của Pi Node Agent, không mặc nhiên thay đổi các khả năng truy cập từ xa do Pi Desktop/Pi Network cung cấp độc lập.
+
+## 2026-12-24 — Bản ghi #006: Định hướng người dùng phổ thông tự vận hành Pi Node trên máy tính cá nhân
+
+- **Hạng mục:** Đối tượng người dùng mục tiêu và định hướng sản phẩm.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Định hướng Pi Node Agent phục vụ người dùng phổ thông tự cài đặt, tự build/cấu hình và vận hành Pi Node trên máy tính cá nhân của họ.
+  - Không định vị Agent là công cụ dành cho các máy chủ/VPS chuyên chạy Pi Node; không lấy nhóm vận hành Pi Node trên VPS làm đối tượng người dùng mục tiêu.
+  - Ưu tiên trải nghiệm cài đặt và cấu hình đơn giản, hướng dẫn dễ hiểu, thông báo rõ ràng và khả năng giám sát Pi Node local trên chính máy tính người dùng, trong phạm vi API, quyền truy cập và cơ chế tích hợp được Pi Network/SoloHost chính thức cho phép.
+  - Việc hỗ trợ hệ điều hành, cấu hình phần cứng và phương thức cài đặt cụ thể sẽ được xác định sau khi khảo sát yêu cầu Pi Node và giới hạn SoloHost; không mặc định mọi máy tính cá nhân đều tương thích.
+- **Lý do:** Tập trung sản phẩm vào cộng đồng người dùng phổ thông tự vận hành Pi Node, giảm độ phức tạp khi sử dụng và tránh mở rộng phạm vi sang mô hình máy chủ/VPS chuyên dụng không phải mục tiêu của dự án.
+- **Trạng thái:** **Đã thống nhất định hướng sản phẩm; chưa hoàn tất phân tích chân dung người dùng, yêu cầu hệ thống, thiết kế trải nghiệm hoặc kiểm thử trên thiết bị thực tế.**
+- **Ghi chú:** Quyết định này bổ sung định hướng người dùng mục tiêu cho các bản ghi #001–#004. Không làm thay đổi nguyên tắc tuân thủ tại #004 hoặc quyết định loại bỏ Remote Desktop tại #005.
+
