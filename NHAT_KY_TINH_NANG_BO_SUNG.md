@@ -333,3 +333,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   5. Định nghĩa Ring Epoch, cách tăng phiên bản, liên kết với membership/transition certificate và cách từ chối thông điệp cũ hoặc phát lại.
   6. Kiểm tra tương thích với đặc tả P2P gốc, cơ chế ký điểm danh bằng khóa riêng và yêu cầu lưu trữ lịch sử phân tán tại #014 trước khi triển khai.
 - **Liên hệ:** Bổ sung cho các quy tắc tổ chức vòng tại #015–#018 và yêu cầu xác thực/lưu lịch sử tại #014. Bản ghi này chỉ chốt nguyên tắc đồng thuận phân tán; không tự ý thay thế chi tiết giao thức gốc hoặc chốt các tham số kỹ thuật còn bỏ ngỏ.
+
+## 2026-12-24 — Bản ghi #020: Điều chỉnh ngưỡng biểu quyết và quy tắc tách vòng 56 → 50 + 6
+
+- **Hạng mục:** P2P Network, biểu quyết tách vòng chuyển tiếp và tiếp nhận Agent vào vòng mới.
+- **Nội dung / quyết định người dùng đã thống nhất (bản ghi này thay đổi các tham số tương ứng tại #019):**
+  - **Ngưỡng đồng ý:** Thay thế ngưỡng 2/3 đã ghi tại #019 bằng ngưỡng tối thiểu **1/3 tổng số Agent trong danh sách biểu quyết đã khóa**. Số phiếu tối thiểu được làm tròn lên theo công thức ceil(N/3). Với vòng có 56 Agent, cần ít nhất **19 phiếu đồng ý hợp lệ**.
+  - **Thời hạn:** Giữ thời hạn biểu quyết **5 phút** như đã thống nhất trước đó. Nếu hết thời hạn mà chưa đạt ngưỡng 1/3, không thực hiện tách vòng; cấu trúc hiện tại tiếp tục có hiệu lực. Phiên thử lại phải có mã phiên mới; không chuyển phiếu của phiên cũ sang phiên mới.
+  - **Ưu tiên chuyển vòng:** Khi đạt ngưỡng đồng ý, **6 Agent có phiếu đồng ý hợp lệ được ghi nhận sớm nhất** sẽ chuyển sang vòng mới. Không chọn ngẫu nhiên và không yêu cầu toàn bộ Agent phải đồng ý.
+  - **Phân chia:** Từ vòng chuyển tiếp 56 Agent, 6 Agent đủ điều kiện nêu trên tạo vòng mới; **50 Agent còn lại tiếp tục ở vòng cũ**, bao gồm các Agent đã đồng ý nhưng không nằm trong 6 người chuyển trước, cùng Agent không đồng ý/không biểu quyết/mất kết nối.
+  - **Sức chứa vòng mới:** Vòng mới khởi tạo với 6 Agent, có sức chứa tối đa 100 Agent và còn **94 vị trí** để tiếp nhận Agent mới. Các Agent đăng ký vào những vị trí còn trống được xét theo thứ tự đăng ký trước nhận trước.
+  - **Xác thực và chống tranh chấp:** Phiếu đồng ý phải được ký bằng khóa riêng của Agent, gắn với mã phiên và Ring Epoch. Thứ tự phiếu phải được ghi nhận theo dữ liệu giao thức có thể xác minh, không dựa đơn thuần vào đồng hồ máy cá nhân. Mỗi Agent chỉ có một phiếu hợp lệ trong một phiên.
+  - **Đồng thuận và Ring Epoch:** Tiếp tục giữ nguyên nguyên tắc tại #019 rằng việc thay đổi cấu trúc phải được xác minh bằng cơ chế phân tán, không do một Agent đơn lẻ tự quyết; cấu trúc mới phải gắn với Ring Epoch mới. Các chi tiết thuật toán bảo đảm thứ tự ghi nhận và an toàn khi mạng bị phân vùng vẫn cần được đặc tả trước khi triển khai.
+- **Lý do:** Giảm ngưỡng biểu quyết để phù hợp hơn với mạng P2P có Agent thường xuyên offline; ưu tiên các Agent đã đồng ý sớm chuyển sang vòng mới; duy trì đúng cấu trúc 50 + 6 và tạo 94 vị trí tiếp nhận thành viên tiếp theo.
+- **Trạng thái:** **Đã thống nhất các quy tắc nghiệp vụ nêu trên; chưa đặc tả đầy đủ cách ghi nhận thứ tự phiếu một cách phi tập trung, thuật toán đồng thuận, xử lý xung đột/mất kết nối và chưa triển khai, chưa kiểm thử.**
+- **Liên hệ và thay đổi so với bản ghi trước:**
+  - Bản ghi #020 **thay thế ngưỡng 2/3 tại #019 bằng ngưỡng 1/3**. #019 vẫn được giữ lại làm lịch sử quyết định trước đó.
+  - Giữ thời hạn 5 phút đã thống nhất tại #019.
+  - Cụ thể hóa cách tách 56 thành 50 + 6 theo thứ tự đồng ý; 6 Agent chuyển sang vòng mới, 50 Agent còn lại ở vòng cũ.
+  - Bổ sung quy tắc vòng mới 6 Agent có 94 vị trí trống và tiếp nhận Agent mới theo thứ tự đăng ký.
