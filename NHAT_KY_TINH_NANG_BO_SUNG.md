@@ -509,3 +509,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã xác nhận nguyên tắc và luồng nghiệp vụ theo đặc tả hiện có; chưa triển khai, chưa kiểm thử.** Chi tiết định dạng bằng chứng vắng mặt, cách B+1 xác nhận chéo, xử lý các trường hợp trễ mạng/mất gói và chống báo cáo lặp cần được rà soát/đặc tả kỹ thuật khi triển khai.
 - **Liên hệ:** Cụ thể hóa mục đích của chuỗi khối độc lập theo từng vòng tại #030 và bám theo giao thức heartbeat/điểm danh đã mô tả trong tài liệu “Giải pháp chi tiết.txt” (các phần về gói heartbeat, phát hiện Node vắng mặt, Cloudflare Worker và T_step/T_timeout). Không thay đổi quy tắc tách vòng, giải thể hoặc lưu trữ lịch sử đã thống nhất ở các bản ghi trước.
 
+## 2026-12-24 — Bản ghi #032: Chuẩn thời gian UTC Unix timestamp dùng chung cho các Agent
+
+- **Hạng mục:** P2P Network, thời gian heartbeat, khối điểm danh và xác minh bằng chứng.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Tất cả Agent sử dụng **UTC Unix timestamp** làm định dạng thời gian thống nhất trong gói heartbeat, bản ghi/khối điểm danh và bằng chứng liên quan.
+  - Mỗi Agent tự đồng bộ đồng hồ hệ thống với nguồn thời gian đáng tin cậy; thiết kế không yêu cầu một máy chủ duy nhất phải cấp thời gian cho toàn mạng.
+  - Khi xác minh heartbeat và bằng chứng, các Agent áp dụng quy tắc chung về timestamp và giới hạn sai lệch cho phép; không lấy đồng hồ tùy ý của một Agent làm chuẩn duy nhất.
+  - Nếu đồng hồ của Agent lệch vượt giới hạn cho phép hoặc không thể xác minh độ tin cậy của thời gian, Agent đó không được tạo bản ghi/bằng chứng điểm danh hợp lệ cho đến khi đồng bộ và đáp ứng điều kiện xác minh.
+- **Lý do:** Giảm sai lệch thời gian giữa các máy tính cá nhân, bảo đảm các Agent có cùng cách diễn giải thời điểm heartbeat và hạn chế kết luận Node vắng mặt nhầm do đồng hồ cục bộ không đồng bộ.
+- **Trạng thái:** **Đã thống nhất chuẩn thời gian và nguyên tắc sử dụng; chưa chốt nguồn đồng bộ cụ thể, giới hạn sai lệch, cách phát hiện đồng hồ bị chỉnh lùi/nhảy tiến và cách xử lý khi mất nguồn thời gian; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cho cơ chế heartbeat/điểm danh và phát hiện Node vắng mặt tại #031. Không thay đổi chu kỳ heartbeat, công thức T_step/T_timeout hoặc quy tắc tách/giải thể vòng đã ghi trước đó.
+
