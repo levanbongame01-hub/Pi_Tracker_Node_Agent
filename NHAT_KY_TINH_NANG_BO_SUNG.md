@@ -479,3 +479,18 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Ngăn lịch sử của cấu trúc vòng đã mất hiệu lực làm đẩy sai mốc thời gian cắt dữ liệu của mạng đang hoạt động; đồng thời bảo toàn lịch sử cũ để kiểm chứng mà không nhầm lẫn giữa trạng thái lịch sử và trạng thái thành viên hiện hành.
 - **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; tiêu chí xác minh trạng thái vòng đang hoạt động, thời điểm hiệu lực giải thể và cách xử lý Agent tái gia nhập cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung điều kiện phạm vi cho cách chọn mốc mới nhất tại #028 và chính sách lưu trữ 6 giờ – cắt 5 giờ – giữ 1 giờ tại #027. Không xóa lịch sử vòng đã giải thể theo quy tắc tại #024–#025.
+
+## 2026-12-24 — Bản ghi #030: Chuỗi khối độc lập theo từng vòng; Node chuyển vòng xóa lịch sử khối cũ
+
+- **Hạng mục:** P2P Network, quản lý chuỗi khối khi tách vòng, giải thể vòng và tái gia nhập.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Mỗi vòng có **chuỗi khối riêng biệt**, không dùng chung khối với bất kỳ vòng nào khác. Khối của vòng này không trở thành khối thuộc chuỗi của vòng khác.
+  - Khi một Node tách khỏi vòng hiện tại hoặc rời vòng do giải thể, Node đó được xem là **Node vô gia cư/bắt đầu một lần tham gia mới**: giữ nguyên danh tính Agent và các khóa đã được cấp, nhưng xóa toàn bộ lịch sử khối cũ đang lưu trên chính Node đó.
+  - Sau khi trở thành Node vô gia cư, Node gia nhập vòng chuyển tiếp và đồng bộ lại chuỗi khối của vòng chuyển tiếp; không mang lịch sử khối cũ sang và không nối/hợp nhất chuỗi khối cũ với chuỗi khối mới.
+  - Khi nhóm 6 Agent tách khỏi vòng chuyển tiếp để hình thành một vòng mới, cả nhóm xóa lịch sử chuỗi khối của vòng chuyển tiếp cũ trên các Node thuộc nhóm tách ra, sau đó khởi tạo chuỗi khối riêng của vòng 6 Agent từ khối đầu tiên. Các Agent gia nhập sau phải đồng bộ chuỗi khối riêng của vòng mới này.
+  - Việc xóa chỉ áp dụng trên các Node chuyển vòng/tách vòng. Các Node tiếp tục ở vòng cũ không vì việc chuyển vòng của nhóm khác mà phải xóa chuỗi khối cục bộ của mình.
+  - Nhật ký điểm danh và bằng chứng hoạt động được ghi/ký trong các khối cũ nên cũng bị xóa khỏi Node chuyển vòng cùng với các khối đó. Không giữ bản sao lịch sử khối cũ trên Node đã chuyển vòng.
+- **Lý do:** Tách biệt tuyệt đối dữ liệu lịch sử giữa các vòng, tránh phải đánh số lại, nối chuỗi hoặc hợp nhất lịch sử của nhiều vòng; mỗi Node chỉ đồng bộ và lưu chuỗi khối của vòng mà nó đang tham gia.
+- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; chưa đặc tả đầy đủ giao thức khởi tạo khối đầu tiên, đồng bộ chuỗi khối sau khi chuyển vòng và xác minh tư cách thành viên; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ và điều chỉnh quyết định trước:** Bản ghi này làm rõ và thay đổi phạm vi áp dụng của #023–#025 và #027–#029: lịch sử khối/điểm danh cũ không được bảo tồn trên chính Node đã chuyển vòng; quy tắc lưu trữ cuốn chiếu 6 giờ – cắt 5 giờ – giữ 1 giờ tiếp tục áp dụng cho lịch sử của vòng hiện tại. Các Node còn ở vòng cũ vẫn quản lý lịch sử riêng của vòng đó. Các bản ghi trước được giữ lại làm lịch sử quyết định, không còn được hiểu là yêu cầu giữ lịch sử cũ trên Node đã chuyển vòng.
+
