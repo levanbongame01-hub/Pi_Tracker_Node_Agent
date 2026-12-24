@@ -613,3 +613,15 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Mỗi Node duy trì sổ cái riêng nhưng dữ liệu được đồng bộ giữa các Node; vì vậy chính sách lưu trữ cần dựa trên số vòng điểm danh thay vì cửa sổ thời gian 6 giờ.
 - **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ; chưa triển khai, chưa kiểm thử. Cách đồng bộ, xác minh tính đầy đủ và tạo checkpoint/bằng chứng trước khi cắt lịch sử sẽ do thiết kế kỹ thuật cụ thể hóa, không thay đổi quy tắc 100–90–10.
 - **Liên hệ / đính chính:** Thay thế chính sách 6 giờ / cắt 5 giờ / giữ 1 giờ tại #027–#029. Khôi phục và xác nhận lại nguyên tắc lưu trữ theo 100 vòng / cắt 90 / giữ 10 đã nêu ở #014. Đính chính giả định “mỗi Node lưu toàn bộ một sổ cái chung của vòng” trong trao đổi #040 trước đó: mỗi Node có sổ cái riêng và đồng bộ dữ liệu với các Node khác.
+
+
+## #041 — 2026-12-24: Đồng bộ lại sổ cái sau khi các Node mất liên lạc
+
+- **Hạng mục:** P2P Network, đồng bộ và nhất quán sổ cái riêng của từng Node.
+- **Nội dung / giải pháp người dùng đã đồng ý:**
+  - Khi các Node không thể liên lạc hoặc không đủ dữ liệu để xác minh lẫn nhau, Node không tự ý xác nhận dữ liệu mới thành lịch sử chính thức đã được đồng bộ.
+  - Khi kết nối được khôi phục, các Node đối chiếu dữ liệu bắt đầu từ khối chung cuối cùng đã xác minh.
+  - Chỉ tiếp tục đồng bộ và xác nhận lịch sử sau khi xác định được chuỗi dữ liệu hợp lệ; tránh để nhiều lịch sử mâu thuẫn cùng được xem là chính thức.
+- **Lý do:** Mỗi Node có sổ cái riêng nhưng dữ liệu được đồng bộ giữa các Node; cần duy trì tính nhất quán khi mạng bị phân vùng hoặc gián đoạn.
+- **Trạng thái:** Đã thống nhất giải pháp; thuật toán đối chiếu, xác minh và xử lý dữ liệu phát sinh trong thời gian mất liên lạc sẽ được thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung cho mô hình sổ cái riêng và đồng bộ dữ liệu tại #040; không thay đổi chính sách lưu trữ 100 vòng / cắt 90 / giữ 10.
