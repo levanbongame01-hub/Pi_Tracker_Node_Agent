@@ -150,3 +150,29 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Đối tượng chính là người dùng phổ thông tự vận hành Pi Node trên máy tính cá nhân; quy trình cài đặt nhiều bước hoặc đòi hỏi kiến thức Docker sẽ tạo rào cản lớn cho việc mở rộng mạng lưới.
 - **Trạng thái:** **Đã thống nhất yêu cầu trải nghiệm một lệnh PowerShell; chưa thiết kế script bootstrap, chưa triển khai, chưa kiểm thử trên Windows thực tế.**
 - **Ghi chú:** Bản ghi này bổ sung yêu cầu trải nghiệm cài đặt cho định hướng Docker Agent độc lập tại #007; không thay đổi các nguyên tắc tuân thủ và bảo mật tại #004.
+
+
+## 2026-12-24 — Bản ghi #009: Phạm vi hệ điều hành mục tiêu ban đầu
+
+- **Hạng mục:** Nền tảng hệ điều hành hỗ trợ Pi Node Agent.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Phạm vi mục tiêu ban đầu gồm Windows 10 64-bit và Windows 11 64-bit.
+  - Không hỗ trợ Windows 32-bit trong phạm vi ban đầu.
+  - Phiên bản/build Windows tối thiểu và các điều kiện tương thích cụ thể sẽ được xác định theo yêu cầu Docker Desktop và tình trạng hỗ trợ bảo mật của Microsoft.
+- **Lý do:** Tập trung phát triển và kiểm thử trên nền tảng máy tính cá nhân phổ biến, tránh mở rộng ma trận tương thích quá sớm.
+- **Trạng thái:** **Đã thống nhất phạm vi mục tiêu; chưa hoàn tất kiểm thử tương thích trên máy thực tế.**
+
+## 2026-12-24 — Bản ghi #010: Ưu tiên Windows 11, hỗ trợ Windows 10 có điều kiện
+
+- **Hạng mục:** Hệ điều hành, yêu cầu phần cứng và môi trường Docker cho bộ cài Pi Node Agent.
+- **Nội dung thay đổi / quyết định đã thống nhất:**
+  - Lấy Windows 11 64-bit còn trong thời gian được Microsoft hỗ trợ làm nền tảng ưu tiên.
+  - Tiếp tục hỗ trợ Windows 10 64-bit có điều kiện nếu phiên bản/build đáp ứng yêu cầu Docker Desktop và các điều kiện bảo mật cần thiết; phải thông báo rõ tình trạng hỗ trợ bảo mật của hệ điều hành.
+  - Môi trường chạy dự kiến là Docker Desktop với Linux containers thông qua WSL 2.
+  - Yêu cầu phần cứng mục tiêu ban đầu: CPU Intel/AMD x86-64 có hỗ trợ ảo hóa phù hợp; RAM tối thiểu 8 GB, khuyến nghị 16 GB; bật ảo hóa phần cứng trong BIOS/UEFI; khuyến nghị còn ít nhất 10 GB dung lượng trống cho Agent và môi trường Docker.
+  - Không đưa Windows 32-bit hoặc ARM64 vào phạm vi hỗ trợ ban đầu; ARM64 chỉ được xem xét sau khi có đánh giá và kiểm thử tương thích riêng.
+  - Bộ cài một lệnh PowerShell phải kiểm tra hệ điều hành/build, kiến trúc CPU, RAM, trạng thái ảo hóa/WSL 2 và Docker Desktop trước khi triển khai. Nếu thiếu điều kiện, phải dừng an toàn và hướng dẫn cụ thể, không tự ý thay đổi thiết lập hệ thống hoặc cài phần mềm quyền cao.
+  - Các con số và điều kiện trên là tiêu chí thiết kế ban đầu; trước khi phát hành phải đối chiếu lại tài liệu Docker Desktop, Microsoft và kiểm thử trên thiết bị thật.
+- **Lý do:** Ưu tiên nền tảng Windows hiện đại, an toàn và có hỗ trợ chính thức, đồng thời không loại bỏ ngay người dùng Windows 10 nếu máy vẫn đáp ứng điều kiện kỹ thuật.
+- **Trạng thái:** **Đã thống nhất định hướng và tiêu chí mục tiêu ban đầu; chưa chốt ma trận phiên bản/build cuối cùng, chưa triển khai bộ kiểm tra, chưa kiểm thử.**
+- **Ghi chú:** Bản ghi này cụ thể hóa phạm vi hệ điều hành tại #009 và bổ sung tiêu chí môi trường cho yêu cầu cài đặt một lệnh PowerShell tại #008.
