@@ -532,3 +532,17 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Tách việc ghi nhận thời điểm sự kiện khỏi việc đo thời gian chờ phản hồi, tránh báo offline giả do sai lệch đồng hồ hệ thống.
 - **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử. Chi tiết tạo/duy trì mốc thời gian chung và ngưỡng timeout vẫn tuân theo đặc tả, sẽ chốt ở bước kỹ thuật.
 
+## #034 — 2026-12-24: Xác minh tình trạng Node trong mỗi lượt điểm danh và giới hạn thông báo 6 giờ
+
+- **Nội dung thống nhất:**
+  - Khi đến lượt ký xác nhận, Node kế tiếp phải kiểm tra Node vừa điểm danh, không chỉ kiểm tra sự hiện diện của chữ ký.
+  - Các nội dung kiểm tra gồm:
+    1. Tình trạng trễ khối so với mốc khối/mạng đã xác minh.
+    2. Tình trạng timestamp và độ lệch so với mốc thời gian chung.
+    3. Tình trạng đồng bộ với mạng và dữ liệu điểm danh của vòng.
+  - Kết quả kiểm tra, các thông số cần thiết và bằng chứng bất thường được ghi vào block điểm danh; Node kiểm tra ký xác nhận kết quả.
+  - Khi phát hiện bất thường, lập tức gửi báo cáo đến máy chủ để chuyển cảnh báo đến người dùng cuối qua kênh thông báo đã cấu hình.
+  - Chống spam: thông báo đầu tiên của một tình trạng bất thường được gửi ngay; cùng một Node và cùng tình trạng bất thường không gửi lặp lại trước khi hết khoảng cách 6 giờ. Sau 6 giờ, nếu bất thường vẫn còn, có thể gửi thông báo cập nhật.
+- **Lý do:** Mỗi lượt điểm danh đồng thời là một lần kiểm tra sức khỏe hoạt động của Node; phát hiện sớm trễ khối, sai lệch thời gian và mất đồng bộ, nhưng tránh tạo quá nhiều request hoặc tin nhắn cảnh báo.
+- **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử. Ngưỡng định lượng để xác định trễ khối, trễ giờ và mất đồng bộ sẽ được xác định theo thông số mạng/đặc tả kỹ thuật, không tự đặt trong bản ghi này.
+
