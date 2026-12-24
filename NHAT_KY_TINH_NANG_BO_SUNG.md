@@ -426,3 +426,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo toàn dấu vết điểm danh để có thể đối chiếu hoạt động trong quá khứ, đồng thời kiểm soát dung lượng lưu trữ theo chính sách đã thống nhất.
 - **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế đồng bộ/xóa lịch sử trên các Agent, bảo đảm các bản sao phân tán cùng áp dụng một mốc chu kỳ và tránh xóa nhầm dữ liệu vẫn cần được đặc tả; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Làm rõ cách áp dụng chính sách lưu trữ lịch sử tại #014 trong trường hợp vòng giải thể tại #022–#024. Không thay đổi quy tắc vòng đã giải thể mất hiệu lực vĩnh viễn tại #024.
+
+
+## 2026-12-24 — Bản ghi #026: Dùng số thứ tự vòng điểm danh toàn mạng làm mốc lưu trữ
+
+- **Hạng mục:** P2P Network, đánh số vòng điểm danh và đồng bộ chính sách lưu trữ lịch sử phân tán.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Dùng **số thứ tự vòng điểm danh toàn mạng** làm mốc chung để xác định chu kỳ lưu trữ lịch sử; không dùng bộ đếm vòng riêng của từng Agent.
+  - Tất cả Agent phải dựa trên cùng một số thứ tự toàn mạng khi xác định thời điểm áp dụng quy tắc tại #014 và #025: sau mỗi 100 vòng điểm danh, xóa 90 vòng cũ nhất và giữ lại 10 vòng gần nhất ở dạng chi tiết.
+  - Số thứ tự vòng toàn mạng và dữ liệu dùng để xác minh thứ tự phải được thiết kế để các Agent có thể đối chiếu, tránh mỗi Agent tự tính ra mốc lưu trữ khác nhau.
+  - Cách tạo, xác minh và đồng bộ số thứ tự toàn mạng một cách phi tập trung vẫn cần được đặc tả kỹ thuật; bản ghi này chưa mặc định máy chủ là nguồn quyết định duy nhất.
+- **Lý do:** Bảo đảm các bản sao lịch sử điểm danh phân tán áp dụng cùng một mốc dọn dữ liệu, tránh xóa lệch chu kỳ hoặc xóa nhầm lịch sử.
+- **Trạng thái:** **Đã thống nhất dùng số thứ tự vòng điểm danh toàn mạng; cơ chế phi tập trung để cấp số, xác minh thứ tự và phối hợp việc dọn dữ liệu giữa các Agent cần được đặc tả; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cho chính sách lưu trữ lịch sử tại #014 và #025; không thay đổi quy tắc vòng giải thể mất hiệu lực vĩnh viễn tại #024.
