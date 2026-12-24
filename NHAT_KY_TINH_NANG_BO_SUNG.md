@@ -363,3 +363,30 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giữ cơ chế đơn giản, tránh thay đổi thành viên vòng liên tục khi có sự cố mạng hoặc máy tính tạm thời offline; vẫn duy trì vòng khi còn đủ số Agent hoạt động tối thiểu do người dùng xác định.
 - **Trạng thái:** **Đã thống nhất ngưỡng duy trì tối thiểu 3 Agent hoạt động; cách xử lý khi số Agent hoạt động giảm xuống dưới 3, cũng như cơ chế Agent cũ quay lại, vẫn cần được thống nhất; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho quy tắc tách vòng 56 → 50 + 6 và vòng mới có sức chứa 100 tại #016, #017, #018 và #020. Không thay đổi ngưỡng biểu quyết 1/3 hoặc thời hạn 5 phút tại #020.
+
+## 2026-12-24 — Bản ghi #022: Biểu quyết giải thể vòng khi số Agent hoạt động dưới 3 và quy trình Agent khởi động lại
+
+- **Hạng mục:** P2P Network, xử lý vòng thiếu thành viên, giải thể vòng và phục hồi sau sự cố mất kết nối/nguồn điện.
+- **Nội dung / quy tắc người dùng đã thống nhất:**
+  - Ngưỡng duy trì hoạt động bình thường của vòng là **ít nhất 3 Agent đang hoạt động**, tiếp nối quy tắc tại #021. Khi số Agent hoạt động giảm xuống **dưới 3**, vòng có quyền kích hoạt quy trình biểu quyết giải thể.
+  - **Khi còn 2 Agent hoạt động:** cả hai phải đồng ý giải thể và ký xác nhận. Nếu một Agent mất kết nối trong lúc biểu quyết, Agent còn lại là Agent cuối cùng và có quyền đưa ra quyết định cuối cùng.
+  - **Khi chỉ còn 1 Agent hoạt động:** Agent đó có quyền biểu quyết quyết định giải thể; không phải chờ các Agent mất kết nối thức dậy.
+  - Khi quyết định giải thể đã đáp ứng điều kiện và có chữ ký hợp lệ theo quy tắc tương ứng, máy chủ có trách nhiệm xác minh và ghi nhận, không có quyền tùy ý phủ quyết quyết định hợp lệ. Máy chủ chỉ được từ chối ghi nhận khi phát hiện lỗi giao thức/xác thực, ví dụ chữ ký không hợp lệ, sai Ring Epoch hoặc yêu cầu trùng lặp/đã xử lý.
+  - Quyết định giải thể phải gắn với định danh vòng, Ring Epoch và thông tin phiên/yêu cầu; chữ ký được tạo bằng khóa riêng của Agent.
+  - Nếu Agent đã ký quyết định nhưng chưa kịp gửi lên máy chủ trước khi mất kết nối hoặc sụp nguồn, quyết định/chữ ký phải được lưu bền vững trên thiết bị. Khi khởi động lại, Agent có thể gửi lại để máy chủ xác minh và ghi nhận; không làm mất quyết định chỉ vì gián đoạn kết nối.
+  - **Trình tự bắt buộc khi Agent thức dậy/khởi động lại:**
+    1. Trước tiên kiểm tra với máy chủ xem vòng của mình đã có quyết định giải thể được ghi nhận hay chưa; đồng thời đối chiếu Ring ID và Ring Epoch để không tự khôi phục một cấu trúc đã hết hiệu lực.
+    2. Nếu thiết bị có quyết định giải thể đã ký đang chờ gửi/ghi nhận, khôi phục và gửi lại để xác minh theo giao thức.
+    3. Nếu vòng chưa được ghi nhận giải thể, Agent kiểm tra lại danh sách thành viên và đếm số Agent đang hoạt động.
+    4. Nếu số Agent hoạt động vẫn dưới 3, Agent có quyền tham gia/kích hoạt biểu quyết giải thể theo quy tắc nêu trên; nếu từ 3 trở lên thì không khởi tạo biểu quyết giải thể chỉ dựa trên trạng thái thiếu thành viên trước khi sụp.
+    5. Chỉ chuyển về vòng chuyển tiếp sau khi quyết định giải thể hợp lệ đã được xác minh và ghi nhận; Agent không tự ý chuyển vòng hoặc tự khôi phục cấu trúc cũ chỉ dựa trên dữ liệu cục bộ.
+  - Nếu nhiều Agent thức dậy cùng lúc, từng Agent đều phải tuân thủ trình tự kiểm tra trạng thái giải thể trước, sau đó mới đếm lại số thành viên hoạt động và xác định có đủ điều kiện biểu quyết hay không. Việc thức dậy đồng thời không được tự tạo ra hai cấu trúc vòng có hiệu lực.
+- **Lý do:** Tránh vòng bị treo vô thời hạn khi chỉ còn một hoặc hai Agent; cho phép thành viên còn hoạt động xử lý tình trạng thiếu thành viên, đồng thời ngăn Agent khởi động lại sử dụng nhầm cấu trúc vòng cũ hoặc tạo ra trạng thái split-brain.
+- **Trạng thái:** **Đã thống nhất các nguyên tắc nghiệp vụ nêu trên; giao thức xác định số Agent hoạt động, thời điểm chốt biểu quyết, xử lý đồng thời, chứng chỉ/quyết định giải thể, cơ chế máy chủ xác minh và chống split-brain vẫn cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
+- **Các điểm cần đặc tả tiếp:**
+  1. Cách xác định một Agent thực sự đang hoạt động và cách các Agent xác minh cùng một tập hợp thành viên tại thời điểm biểu quyết.
+  2. Cách xử lý trường hợp Agent cuối cùng quyết định giải thể nhưng mạng bị phân vùng hoặc máy chủ tạm thời không truy cập được.
+  3. Định dạng quyết định/chứng chỉ giải thể, chữ ký, Ring Epoch, mã phiên, chống phát lại và lưu trữ bền vững trên thiết bị.
+  4. Cách xử lý nhất quán khi quyết định đã được hai Agent ký trước khi sụp nhưng nhiều Agent thức dậy đồng thời; phải tuân thủ trình tự kiểm tra trạng thái giải thể trước, rồi đếm lại thành viên hoạt động, không tự suy diễn kết quả ngoài giao thức.
+  5. Cơ chế máy chủ xác minh và phát hành xác nhận ghi nhận mà không trở thành chủ thể có quyền tùy ý quyết định thay mạng P2P.
+- **Liên hệ:** Bổ sung và cụ thể hóa phần xử lý dưới ngưỡng 3 Agent còn để mở tại #021; tiếp tục áp dụng nguyên tắc đồng thuận phân tán, chữ ký Agent và Ring Epoch tại #019–#020. Không thay đổi quy tắc tách vòng 56 → 50 + 6 hoặc ngưỡng biểu quyết tách vòng 1/3 tại #020; đây là quy trình riêng cho biểu quyết giải thể vòng khi số Agent hoạt động dưới 3.
