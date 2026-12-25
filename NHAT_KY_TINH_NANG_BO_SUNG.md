@@ -820,3 +820,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giữ khả năng kết nối khi direct connectivity thất bại; bảo đảm người dùng vẫn nhận được cảnh báo khi Agent phụ trách ngoại tuyến; tận dụng khả năng phối hợp trong Ring thay vì phụ thuộc vào một Agent duy nhất; đồng thời ngăn Agent không được phép lợi dụng thông tin định tuyến để spam hoặc giả mạo cảnh báo.
 - **Trạng thái:** **Đã thống nhất yêu cầu hỗ trợ cả direct và Relay fallback; chia sẻ có kiểm soát thông tin định tuyến trong Ring để hỗ trợ thông báo khi Agent ngoại tuyến; và chống spam bằng allowlist/ủy quyền.** Chưa chốt giao thức phân phối/thu hồi token, Notification Gateway, thuật toán xác định offline, cấp quyền gửi, hạn mức cụ thể và quy trình chuyển quyền; chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #050–#053. Không thay thế nguyên tắc FCM chỉ là kênh báo hiệu, không phải đường truyền Tunnel; không cho phép phân phối bí mật xác thực FCM hoặc private key cho các Agent.
+
+
+## #055 — 2026-12-25: Thu hồi và xóa thông tin token liên lạc khi Agent rời Ring
+
+- **Hạng mục:** Quản lý vòng đời token định tuyến/thông tin liên lạc được chia sẻ trong Ring.
+- **Quyết định người dùng đã thống nhất:**
+  - Khi một Agent rời khỏi Ring, các Agent còn lại trong Ring phải xóa/thu hồi thông tin token liên lạc của Agent rời khỏi tập dữ liệu đang được Ring sử dụng.
+  - Agent rời Ring phải xóa toàn bộ thông tin token liên lạc của các Agent/thành viên khác thuộc Ring cũ mà nó đã lưu hoặc nhận được trong thời gian tham gia Ring.
+  - Agent rời Ring không được tiếp tục sử dụng token, thông tin định tuyến hoặc quyền thông báo có được từ Ring cũ.
+- **Yêu cầu triển khai an toàn:**
+  - Việc rời Ring phải gắn với Ring ID và Ring Epoch cụ thể; cập nhật trạng thái thành viên/thu hồi quyền bằng bản ghi có xác thực và cơ chế đồng thuận phù hợp. Không chỉ dựa vào việc Agent tự tuyên bố đã rời.
+  - Phân phối sự kiện thu hồi/xóa tới các Agent còn lại; Agent mới hoặc Agent vừa đồng bộ lại phải áp dụng trạng thái mới nhất trước khi sử dụng thông tin token.
+  - Xóa dữ liệu token khỏi kho lưu trữ hoạt động, cache, hàng đợi và bản sao cục bộ thuộc phạm vi quản lý của Agent rời Ring. Nếu có backup hợp lệ thì phải hết hạn/xóa theo chính sách; không được khôi phục token đã bị thu hồi.
+  - Có thể dùng mã hóa theo Ring/Epoch và hủy khóa dữ liệu cũ (cryptographic erasure) để ngăn Agent đã rời Ring tiếp tục giải mã dữ liệu token còn sót trong bản sao lưu mà nó giữ. Việc đổi khóa phải bảo đảm Agent rời Ring không nhận được khóa mới.
+  - Sau khi rời Ring, Agent không được nhận token hoặc quyền thông báo mới của Ring cũ; các yêu cầu gửi thông báo phải kiểm tra membership, Ring Epoch, quyền được giao và thời hạn tại thời điểm xử lý.
+  - Ghi nhận bằng chứng hoàn tất thu hồi/xóa ở mức có thể kiểm tra, nhưng nhật ký kiểm toán không được chứa giá trị token thô hoặc bí mật có thể dùng để gửi thông báo.
+  - Việc xóa token của Agent khỏi Ring không đồng nghĩa xóa tài khoản người dùng, User Key Pair, Agent ID/Agent Key Pair hoặc dữ liệu thuộc Ring mới. Không được xóa nhầm thông tin token mà Agent cần cho một Ring khác nếu Agent vẫn là thành viên hợp lệ của Ring đó.
+  - Cần phân biệt token định tuyến FCM của ứng dụng người dùng với định danh/khóa Agent: FCM token không phải Agent ID hay khóa xác thực. Quyền truy cập token phải được thu hồi riêng biệt và không được xem việc xóa token là thay thế cho thu hồi chứng thư/quyền thành viên.
+- **Lý do:** Ngăn Agent đã rời Ring tiếp tục liên lạc, theo dõi hoặc gửi thông báo dựa trên thông tin liên lạc của Ring cũ; bảo vệ quyền riêng tư của các thành viên còn lại và duy trì ranh giới bảo mật giữa các Ring.
+- **Trạng thái:** **Đã thống nhất chính sách xóa hai chiều khi Agent rời Ring.** Cơ chế đồng thuận xác nhận rời Ring, phân phối tombstone/thu hồi, mã hóa theo Ring/Epoch, xử lý backup/cache và bằng chứng xóa cần được đặc tả chi tiết; chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung cho #054 về chia sẻ token có kiểm soát, quyền thông báo và chống spam; áp dụng cùng nguyên tắc quản lý Ring ID/Epoch đã thống nhất trước đó.
