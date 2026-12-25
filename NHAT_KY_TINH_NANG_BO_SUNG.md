@@ -11,7 +11,7 @@ Mỗi bản ghi gồm:
 - **Lý do:** Mục tiêu hoặc vấn đề cần giải quyết.
 - **Trạng thái:** Đề xuất / Đã thống nhất / Đang triển khai / Đã hoàn thành / Đã kiểm thử.
 
-Không xóa lịch sử cũ. Nếu quyết định thay đổi, tạo bản ghi mới và dẫn chiếu bản ghi trước đó.
+Không để một quy định đã bị thay thế tiếp tục xuất hiện như yêu cầu hiện hành ở nhiều nơi. Khi quyết định thay đổi, cập nhật phần quy tắc hiện hành tại mục liên quan và dẫn chiếu bản ghi thay đổi; đánh dấu rõ nội dung cũ đã hết hiệu lực/thay thế. Chỉ giữ phần lịch sử tối thiểu cần thiết để truy vết lý do thay đổi, không lặp lại nguyên văn các yêu cầu đã được cập nhật. Khi tra cứu hoặc triển khai, luôn áp dụng phiên bản hiện hành mới nhất.
 
 ---
 
@@ -1016,3 +1016,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Public Key công khai cung cấp một định danh Node có thể đối chiếu, giúp liên kết hồ sơ Agent với Pi Node mà không gắn danh tính Agent cố định vào phần cứng máy tính.
 - **Trạng thái:** **Đã thống nhất yêu cầu Agent phải lấy và sử dụng Pi Node Public Key; chưa xác minh nguồn đọc cục bộ/API Blockexplorer, chưa chốt giao thức chứng minh quyền kiểm soát, chưa triển khai và chưa kiểm thử.**
 - **Liên hệ:** Bổ sung #062 về hồ sơ Agent ID trên Cloud. Pi Node Public Key là định danh bổ sung của Node, không thay thế Agent ID hoặc Agent Key Pair; việc đối chiếu Public Key không tự giải quyết yêu cầu chống nhân bản Agent.
+
+
+## #064 — 2026-12-25: Thông báo trạng thái quy trình tập trung trên Web App
+
+- **Hạng mục:** Trải nghiệm người dùng trên Web App; theo dõi các quy trình ghép nối, kết nối, trao đổi dữ liệu, đăng ký Agent và cấp/nhận chứng chỉ.
+- **Quyết định người dùng đã thống nhất:**
+  - Thông báo về tiến độ, thành công hoặc thất bại của các quy trình này **chỉ hiển thị cho người dùng trên Web App**. Agent và máy chủ không cần đọc/hiển thị các thông báo giao diện; chúng chỉ trao đổi thông điệp giao thức, phản hồi kỹ thuật và bằng chứng xác nhận cần thiết để thực hiện công việc.
+  - Web App thông báo theo **kết quả của toàn bộ quy trình**, không tạo thông báo riêng cho từng công việc con. Các bước A, B, C, D có thể chạy nội bộ mà không làm phiền người dùng khi từng bước thành công.
+  - Chỉ khi toàn bộ quy trình hoàn thành và các xác nhận bắt buộc đã hợp lệ, Web App mới hiển thị một thông báo thành công tổng thể.
+  - Nếu một bước thất bại và làm quy trình không thể tiếp tục, dừng tại bước lỗi (ví dụ lỗi ở C thì không chạy D nếu D phụ thuộc C). Web App chỉ hiển thị **một thông báo lỗi cho lần thực hiện đó**, chỉ rõ quy trình dừng ở bước thất bại; không thông báo riêng các bước A/B đã thành công hoặc bước D chưa được thực hiện.
+  - Không báo thành công chỉ vì yêu cầu đã được gửi đi. Phải dựa trên xác nhận có thể kiểm chứng từ thành phần đích. Ví dụ, quy trình cấp chứng chỉ chỉ được báo hoàn tất sau khi Agent nhận, xác minh chứng chỉ hợp lệ và hoàn thành bước kích hoạt theo thiết kế.
+  - Khi người dùng thử lại, hệ thống tiếp tục từ bước thất bại nếu kết quả các bước trước vẫn còn hợp lệ; không thực hiện lại vô ích các bước đã hoàn thành. Mỗi bước/giao dịch cần định danh và cơ chế idempotency để chống xử lý trùng. Nếu dữ liệu hoặc xác nhận của bước trước đã hết hiệu lực, phải xác minh lại trước khi tiếp tục.
+  - Nhật ký kỹ thuật nội bộ vẫn có thể ghi chi tiết từng bước, mã lỗi và bằng chứng phục vụ chẩn đoán/kiểm toán; các log này không phải thông báo giao diện và không được làm lộ token, khóa riêng hoặc bí mật.
+- **Phạm vi ví dụ áp dụng:**
+  - Người dùng ghép nối Web App với Agent; Agent và người dùng xác thực hai chiều; trao đổi Agent ID, Pi Node Public Key và thông tin/token định tuyến theo đúng chính sách bảo vệ dữ liệu; kết nối với máy chủ Cloudflare hoặc máy chủ Agent uy tín; yêu cầu/cấp/gửi/nhận/xác minh/kích hoạt Service Certificate; và các quy trình nhiều bước tương tự.
+  - Quy tắc này điều chỉnh **cách Web App trình bày trạng thái cho người dùng**, không thay đổi giao thức máy-máy, quyền xác thực, cơ chế chữ ký, bảo vệ token hoặc kiến trúc cấp chứng chỉ đã ghi ở các mục khác.
+- **Phân biệt với các bản ghi thông báo trước:**
+  - #054–#060 mô tả thông báo nghiệp vụ/ngoại tuyến được gửi đến người dùng qua cơ chế thông báo của hệ thống và các quy tắc bảo vệ token/ủy quyền gửi. Chúng **không** yêu cầu Agent hoặc máy chủ đọc thông báo trạng thái quy trình trên Web App và không được hiểu là cơ chế hiển thị từng bước A/B/C/D.
+  - #061–#063 tiếp tục quy định về Master/Server Identity, hồ sơ Agent và Pi Node Public Key; #064 chỉ bổ sung quy tắc phản hồi trạng thái tổng thể trên Web App, không thay thế các quy tắc xác thực đó.
+- **Lý do:** Giữ giao diện đơn giản, tránh làm người dùng bị quá tải bởi hàng loạt thông báo thành công trung gian; đồng thời cho biết chính xác điểm quy trình bị dừng và cho phép thử lại an toàn.
+- **Trạng thái:** **Đã thống nhất nguyên tắc thông báo tổng thể trên Web App; chưa triển khai giao diện, bộ điều phối trạng thái quy trình, cơ chế tiếp tục/thử lại hoặc kiểm thử.**
