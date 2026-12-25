@@ -841,3 +841,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Ngăn Agent đã rời Ring tiếp tục liên lạc, theo dõi hoặc gửi thông báo dựa trên thông tin liên lạc của Ring cũ; bảo vệ quyền riêng tư của các thành viên còn lại và duy trì ranh giới bảo mật giữa các Ring.
 - **Trạng thái:** **Đã thống nhất chính sách xóa hai chiều khi Agent rời Ring.** Cơ chế đồng thuận xác nhận rời Ring, phân phối tombstone/thu hồi, mã hóa theo Ring/Epoch, xử lý backup/cache và bằng chứng xóa cần được đặc tả chi tiết; chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #054 về chia sẻ token có kiểm soát, quyền thông báo và chống spam; áp dụng cùng nguyên tắc quản lý Ring ID/Epoch đã thống nhất trước đó.
+
+
+## #056 — 2026-12-25: Token thông báo chỉ lưu tạm thời, tuyệt đối không ghi vào sổ cái
+
+- **Hạng mục:** Lưu trữ thông tin định tuyến thông báo (FCM token và dữ liệu liên lạc tương đương).
+- **Quyết định người dùng:**
+  - Token thông báo **không được ghi vào bất kỳ sổ cái nào** (Global Ledger, Ring Ledger, Global Notice Ledger hoặc nhật ký đồng thuận).
+  - Token chỉ được **ghi nhớ tạm thời** để phục vụ gửi thông báo khi Agent phụ trách ngoại tuyến; không phải dữ liệu lịch sử hay dữ liệu thành viên lâu dài.
+- **Nguyên tắc triển khai:**
+  - Lưu token trong bộ nhớ tạm/volatile cache có kiểm soát, không ghi vào ledger, event log, audit log, snapshot, backup hoặc dữ liệu bền vững của Agent.
+  - Không đưa giá trị token thô vào log lỗi, telemetry, báo cáo, bản sao chẩn đoán hoặc payload đồng thuận. Nhật ký kiểm toán chỉ lưu metadata tối thiểu như mã tham chiếu không thể dùng để gửi tin, Agent/Ring/Epoch, loại sự kiện và kết quả thu hồi.
+  - Dữ liệu tạm phải được bảo vệ khi truyền và khi lưu trong RAM; giới hạn quyền đọc theo Ring, User và nhiệm vụ được giao; có TTL, tự hết hạn và xóa ngay khi token đổi, người dùng hủy liên kết, quyền thông báo bị thu hồi hoặc Agent rời Ring.
+  - Khi Agent rời Ring, xóa ngay bản sao tạm token của các thành viên Ring cũ mà Agent đó đang giữ. Các Agent còn lại cũng xóa bản sao tạm của token/định danh liên lạc gắn với Agent vừa rời, theo chính sách #055.
+  - Khi Agent khởi động lại hoặc cache hết hạn, không khôi phục token từ ledger/backup. Phải lấy lại thông tin định tuyến từ nguồn đăng ký/ủy quyền hợp lệ hoặc yêu cầu cập nhật token mới; nếu chưa lấy được thì không gửi và báo trạng thái chưa có thông tin định tuyến.
+  - Cơ chế chuyển giao nhiệm vụ thông báo giữa các Agent chỉ mang quyền/ủy quyền ngắn hạn và tham chiếu cần thiết; không biến token thành dữ liệu lịch sử bất biến.
+  - Phải phân biệt token FCM của ứng dụng người dùng với Agent ID, Agent Public Key và chứng thư thành viên. Danh tính và bằng chứng thành viên có thể cần lưu theo thiết kế sổ cái; token thông báo thì không.
+- **Lý do:** Token là thông tin định tuyến có thể thay đổi và có thể bị lạm dụng để gửi thông báo; lưu lâu dài trong sổ cái vừa không cần thiết vừa làm tăng rủi ro riêng tư, lộ lọt và khó thu hồi.
+- **Trạng thái:** **Đã chốt: token thông báo chỉ lưu tạm thời, không ghi vào sổ cái.** Cấu hình TTL, cơ chế cache phân tán, nguồn cấp lại token sau restart và giao thức chuyển quyền thông báo sẽ được đặc tả ở bước kỹ thuật; chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Điều chỉnh #054–#055: các yêu cầu chia sẻ/thu hồi token trong Ring chỉ áp dụng với bản sao tạm thời, không tạo bản ghi token trong bất kỳ ledger nào.
