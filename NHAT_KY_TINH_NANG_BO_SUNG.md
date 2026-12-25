@@ -735,3 +735,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giữ mô hình danh tính dễ hiểu và nhẹ cho người dùng: một tài khoản tương ứng một danh tính khóa, không bắt buộc phát sinh danh tính khóa riêng cho từng thiết bị; đồng thời vẫn bảo đảm mỗi Agent có danh tính độc lập và kết nối được xác thực hai chiều.
 - **Trạng thái:** **Đã thống nhất mô hình một User Key Pair cho mỗi tài khoản, một Agent Key Pair cho mỗi Agent và không tạo Device Key riêng.** Cơ chế xác thực khóa công khai ban đầu, bảo vệ/sao lưu/khôi phục User Private Key, thu hồi và giao thức bắt tay Tunnel cần được ChatGPT đặc tả tiếp. Chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #045 và #049 về danh tính/khóa riêng Agent; cụ thể hóa phần xác thực tài khoản người dùng trong kiến trúc Agent ↔ Người dùng cuối. Không thay thế Agent ID/Agent Key Pair và các quy tắc chống sao chép Agent tại #049.
+
+
+## #051 — 2026-12-25: Mỗi tài khoản chỉ được đăng nhập trên một thiết bị tại một thời điểm
+
+- **Hạng mục:** Quản lý phiên đăng nhập tài khoản người dùng và quyền truy cập Tunnel giữa người dùng với Pi Node Agent.
+- **Nội dung / quyết định người dùng đã thống nhất:**
+  - Mỗi tài khoản chỉ được có **một phiên đăng nhập đang hoạt động trên một thiết bị tại một thời điểm**.
+  - Khi tài khoản đăng nhập trên thiết bị mới, phiên đăng nhập đang hoạt động trên thiết bị trước phải bị vô hiệu hóa; thiết bị mới trở thành thiết bị duy nhất được phép sử dụng tài khoản.
+  - Không hỗ trợ sử dụng đồng thời một tài khoản trên nhiều điện thoại, máy tính hoặc trình duyệt.
+  - Quy tắc này không tạo Device Key và không thay đổi mô hình một User Key Pair duy nhất cho mỗi tài khoản đã thống nhất tại #050.
+  - Mọi Tunnel và yêu cầu truy cập Agent phải gắn với phiên tài khoản hiện hành. Khi phiên cũ bị thay thế, Agent phải từ chối yêu cầu mới từ phiên cũ và đóng/thu hồi các Tunnel đang tồn tại thuộc phiên đó; không chỉ đăng xuất giao diện ở máy chủ.
+- **Yêu cầu kỹ thuật và an toàn cần đặc tả:**
+  - Quản lý phiên theo số thế hệ/phiên bản tăng đơn điệu hoặc cơ chế tương đương, có Session ID ngẫu nhiên, thời hạn và bằng chứng chữ ký hợp lệ.
+  - Việc cấp phiên mới và vô hiệu hóa phiên cũ phải có tính nguyên tử để tránh hai thiết bị cùng được coi là hợp lệ trong tình huống đăng nhập đồng thời.
+  - Agent cần nhận và xác minh trạng thái phiên mới nhất hoặc bằng chứng thu hồi có chữ ký; nếu không thể xác minh trạng thái cần thiết, phải áp dụng chính sách an toàn, không tiếp tục chấp nhận phiên cũ một cách vô thời hạn.
+  - Có cơ chế xử lý khi Agent tạm thời ngoại tuyến, thông điệp thu hồi đến trễ, kết nối Tunnel bị ngắt và người dùng đăng nhập lại.
+  - Không dùng địa chỉ IP hoặc dấu vân tay thiết bị làm căn cứ danh tính; việc thay phiên dựa trên quyền sở hữu User Private Key và trạng thái phiên được xác thực.
+- **Lý do:** Người dùng không muốn một tài khoản hoạt động trên nhiều thiết bị; mô hình một phiên duy nhất giúp trải nghiệm và quản lý quyền đơn giản hơn, đồng thời giảm bề mặt rủi ro khi phiên đăng nhập cũ bị bỏ quên.
+- **Trạng thái:** **Đã thống nhất yêu cầu một tài khoản/một thiết bị/một phiên hoạt động.** Cơ chế đồng bộ trạng thái phiên giữa máy chủ và Agent, xử lý ngoại tuyến và thu hồi Tunnel cần được đặc tả tiếp. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung cho #050. Không tạo Device Key và không thay đổi cặp khóa định danh tài khoản.
