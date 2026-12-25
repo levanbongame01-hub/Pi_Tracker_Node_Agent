@@ -358,7 +358,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - Hết 10 phút mà vẫn dưới ngưỡng, xử lý theo số thành viên có thể xác minh:
   - Còn 2 Agent: cần cả hai đồng ý/ký xác nhận tự rời đi. Nếu một Agent mất kết nối trong quá trình quyết định, Agent còn lại có quyền quyết định cuối cùng theo quy tắc đã thống nhất.
   - Chỉ còn 1 Agent: Agent đó tự quyết định rời vòng sau khi hoàn tất xác minh.
-- **Không có lệnh giải thể tập trung:** Agent tự xác minh và tự rời đi; không cần máy chủ hoặc Global Ledger cho phép, ghi nhận hay phát lệnh. Không tạo sự kiện tự rời đi/giải thể trên Global Ledger.
+- **Không có lệnh rời đi tập trung:** Agent tự xác minh và tự rời đi; không cần máy chủ hoặc Global Ledger cho phép, ghi nhận hay phát lệnh. Không tạo sự kiện tự rời đi trên Global Ledger.
 - Agent thức dậy sau phải đọc Ring Ledger cũ đang lưu trên thiết bị, kiểm tra các bản ghi tự rời đi có chữ ký hợp lệ của thành viên trước đó và xác minh đúng Ring ID/Ring Epoch. Nếu mọi thành viên khác đã tự rời đi, Agent cuối cùng thực hiện quy trình xác minh 10 phút rồi tự rời đi.
 - Không được coi mất heartbeat, tắt máy, ngủ hoặc mất kết nối tạm thời là bằng chứng một Agent đã tự rời đi. Nếu dữ liệu sổ cái thiếu, hỏng hoặc chưa xác minh được, không được kết luận rằng thành viên đó đã rời đi.
 - **Trạng thái:** Quy tắc nghiệp vụ và thời gian 10 phút đã được người dùng đồng ý. Giao thức chứng minh trạng thái rời đi, xử lý phân vùng mạng và chống hai nhóm cùng nhận một Ring Epoch còn hiệu lực phải được đặc tả trước khi triển khai.
@@ -407,7 +407,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Gói heartbeat nhỏ gọn theo định dạng đã mô tả trong đặc tả, bao gồm định danh vòng, chỉ số Node, timestamp, Pi block height, Prev_Hash và chữ ký Ed25519. Chỉ chấp nhận chữ ký phù hợp với khóa công khai của Node tương ứng.
 - **Lý do:** Bảo đảm chuỗi khối/chuỗi điểm danh phục vụ đúng chức năng cốt lõi: xác định Node nào không điểm danh đúng lượt, có bằng chứng có thể xác minh và cảnh báo đúng người dùng; tránh biến thiết kế thành một cơ chế đồng thuận tạo khối không phù hợp với giao thức heartbeat đã mô tả.
 - **Trạng thái:** **Đã xác nhận nguyên tắc và luồng nghiệp vụ theo đặc tả hiện có; chưa triển khai, chưa kiểm thử.** Chi tiết định dạng bằng chứng vắng mặt, cách B+1 xác nhận chéo, xử lý các trường hợp trễ mạng/mất gói và chống báo cáo lặp cần được rà soát/đặc tả kỹ thuật khi triển khai.
-- **Liên hệ:** Cụ thể hóa mục đích của chuỗi khối độc lập theo từng vòng tại #030 và bám theo giao thức heartbeat/điểm danh đã mô tả trong tài liệu “Giải pháp chi tiết.txt” (các phần về gói heartbeat, phát hiện Node vắng mặt, Cloudflare Worker và T_step/T_timeout). Không thay đổi quy tắc tách vòng, giải thể hoặc lưu trữ lịch sử đã thống nhất ở các bản ghi trước.
+- **Liên hệ:** Cụ thể hóa mục đích của chuỗi khối độc lập theo từng vòng tại #030 và bám theo giao thức heartbeat/điểm danh đã mô tả trong tài liệu “Giải pháp chi tiết.txt” (các phần về gói heartbeat, phát hiện Node vắng mặt, Cloudflare Worker và T_step/T_timeout). Không thay đổi quy tắc tách vòng, tự rời đi hoặc lưu trữ lịch sử đã thống nhất ở các bản ghi trước.
 
 ## 2026-12-24 — Bản ghi #032: Chuẩn thời gian UTC Unix timestamp dùng chung cho các Agent
 
@@ -419,7 +419,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Nếu đồng hồ của Agent lệch vượt giới hạn cho phép hoặc không thể xác minh độ tin cậy của thời gian, Agent đó không được tạo bản ghi/bằng chứng điểm danh hợp lệ cho đến khi đồng bộ và đáp ứng điều kiện xác minh.
 - **Lý do:** Giảm sai lệch thời gian giữa các máy tính cá nhân, bảo đảm các Agent có cùng cách diễn giải thời điểm heartbeat và hạn chế kết luận Node vắng mặt nhầm do đồng hồ cục bộ không đồng bộ.
 - **Trạng thái:** **Đã thống nhất chuẩn thời gian và nguyên tắc sử dụng; chưa chốt nguồn đồng bộ cụ thể, giới hạn sai lệch, cách phát hiện đồng hồ bị chỉnh lùi/nhảy tiến và cách xử lý khi mất nguồn thời gian; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung cho cơ chế heartbeat/điểm danh và phát hiện Node vắng mặt tại #031. Không thay đổi chu kỳ heartbeat, công thức T_step/T_timeout hoặc quy tắc tách/giải thể vòng đã ghi trước đó.
+- **Liên hệ:** Bổ sung cho cơ chế heartbeat/điểm danh và phát hiện Node vắng mặt tại #031. Không thay đổi chu kỳ heartbeat, công thức T_step/T_timeout hoặc quy tắc tách vòng/tự rời đi đã ghi trước đó.
 
 ## #033 — 2026-12-24: Tách cơ chế phát hiện online/offline khỏi đồng hồ lịch
 
@@ -512,7 +512,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Chính sách mới: theo chu kỳ **100 vòng điểm danh**, cắt bỏ **90 vòng cũ** và giữ lại **10 vòng mới nhất**.
 - **Lý do:** Mỗi Node duy trì sổ cái riêng nhưng dữ liệu được đồng bộ giữa các Node; vì vậy chính sách lưu trữ cần dựa trên số vòng điểm danh thay vì cửa sổ thời gian 6 giờ.
 - **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ; chưa triển khai, chưa kiểm thử. Cách đồng bộ, xác minh tính đầy đủ và tạo checkpoint/bằng chứng trước khi cắt lịch sử sẽ do thiết kế kỹ thuật cụ thể hóa, không thay đổi quy tắc 100–90–10.
-- **Liên hệ / đính chính:** Thay thế chính sách 6 giờ / cắt 5 giờ / giữ 1 giờ tại #027–#029. Khôi phục và xác nhận lại nguyên tắc lưu trữ theo 100 vòng / cắt 90 / giữ 10 đã nêu ở #014. Đính chính giả định “mỗi Node lưu toàn bộ một sổ cái chung của vòng” trong trao đổi #040 trước đó: mỗi Node có sổ cái riêng và đồng bộ dữ liệu với các Node khác.
+- **Liên hệ / đính chính:** Thay thế các chính sách lưu trữ theo thời gian trước đây. Xác nhận quy tắc hiện hành: 100 vòng / cắt 90 / giữ 10. Đính chính giả định “mỗi Node lưu toàn bộ một sổ cái chung của vòng” trong trao đổi #040 trước đó: mỗi Node có sổ cái riêng và đồng bộ dữ liệu với các Node khác.
 
 
 ## #041 — 2026-12-24: Đồng bộ lại sổ cái sau khi các Node mất liên lạc
@@ -542,7 +542,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Thiết kế phải bảo vệ Master Private Key: không truyền khóa riêng này lên máy chủ hoặc cho Agent tin cậy; chỉ sử dụng cơ chế chứng minh quyền sở hữu an toàn phù hợp.
 - **Lý do:** Duy trì khả năng đăng ký thành viên khi máy chủ trung tâm gián đoạn, nhưng vẫn kiểm soát được quyền ủy nhiệm và cho phép chủ sở hữu lấy lại quyền điều hành trung tâm một cách an toàn.
 - **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ và phân công trách nhiệm kỹ thuật; giao thức ủy nhiệm, phạm vi/thời hạn/thu hồi quyền, định dạng chứng chỉ, chống cấp trùng, xử lý xung đột và quy trình đồng bộ/khôi phục sẽ do thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
-- **Ghi chú:** Bản ghi này không thay đổi cơ chế đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái đã thống nhất ở #019–#041.
+- **Ghi chú:** Bản ghi này không thay đổi cơ chế đồng thuận tách vòng, Agent tự rời đi hoặc đồng bộ sổ cái đã thống nhất.
 
 
 ## #043 — 2026-12-25: Xác minh quyền sở hữu bằng đồng thuận đa Agent, co giãn theo quy mô mạng
@@ -562,7 +562,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Không để một Agent, một nhóm Agent ủy quyền hoặc máy chủ trung tâm đơn phương thay đổi Master Public Key hay chiếm quyền sở hữu.
 - **Lý do:** Bảo vệ quyền sở hữu trước nguy cơ Agent tin cậy hoặc hạ tầng trung tâm bị tấn công; đồng thời bảo đảm quy trình xác minh không đòi hỏi mạng phải đạt trước một số lượng Agent lớn cố định và có thể mở rộng đến hàng triệu Agent.
 - **Trạng thái:** **Đã thống nhất nguyên tắc nghiệp vụ và giao trách nhiệm thiết kế kỹ thuật; chưa chốt giao thức/thuật toán cụ thể, chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung cho #042 về ủy quyền Agent tin cậy và khôi phục quyền điều hành khi máy chủ trung tâm gián đoạn. Không thay thế các quy tắc tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
+- **Liên hệ:** Bổ sung cho #042 về ủy quyền Agent tin cậy và khôi phục quyền điều hành khi máy chủ trung tâm gián đoạn. Không thay thế các quy tắc tách vòng, Agent tự rời đi hoặc đồng bộ sổ cái đã thống nhất.
 
 
 ## #044 — 2026-12-25: Ủy quyền Agent tin cậy khi máy chủ gián đoạn và tự phát hiện máy chủ phục hồi
@@ -583,7 +583,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Các Agent không phụ thuộc vào một endpoint duy nhất; thông tin endpoint mới phải được xác thực bằng khóa gốc/chứng nhận hợp lệ. Không chấp nhận địa chỉ mới chỉ vì được một máy chủ hoặc một Agent đơn lẻ thông báo.
 - **Lý do:** Duy trì khả năng tự vận hành khi máy chủ mất kết nối, tránh bão kết nối khi máy chủ phục hồi, ngăn máy chủ giả hoặc máy chủ cũ phát lại thông tin, đồng thời không để việc máy chủ bật lại đồng nghĩa với tự động chiếm lại quyền điều hành.
 - **Trạng thái:** Phạm vi ủy quyền và nguyên tắc phát hiện/phục hồi đã thống nhất; giao thức, thời gian dò, kiểm tra sức khỏe, đối soát và chi tiết đồng thuận do ChatGPT thiết kế; chưa triển khai hoặc kiểm thử.
-- **Liên hệ:** Bổ sung cho #042–#043. Không thay thế quy tắc đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
+- **Liên hệ:** Bổ sung cho #042–#043. Không thay thế quy tắc đồng thuận tách vòng, Agent tự rời đi hoặc đồng bộ sổ cái đã thống nhất.
 
 
 ## #045 — 2026-12-25: Tách dữ liệu riêng của Agent khỏi sổ cái chung và giảm vai trò máy chủ trung tâm
@@ -591,7 +591,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Hạng mục:** Kiến trúc dữ liệu, danh tính, sổ cái P2P và vai trò máy chủ trung tâm.
 - **Nội dung / định hướng người dùng đã thống nhất:**
   - Mỗi Agent tự quản lý dữ liệu riêng và bí mật của chính mình; đặc biệt **khóa riêng tư không rời khỏi Agent**, không gửi lên máy chủ và không đưa vào sổ cái chung.
-  - Các dữ liệu chung không cần giữ bí mật, cần được các Agent xác minh và cùng tham chiếu sẽ được ghi nhận thành các sự kiện trong sổ cái P2P. Nhóm dữ liệu dự kiến gồm ID danh tính, khóa công khai, chứng nhận danh tính/tư cách thành viên, chứng nhận gói dịch vụ và thời điểm kết thúc gói, gia hạn/thay đổi trạng thái gói, ghi nhận giải thể vòng và các sự kiện quản trị mạng hợp lệ khác.
+  - Các dữ liệu chung không cần giữ bí mật, cần được các Agent xác minh và cùng tham chiếu sẽ được ghi nhận thành các sự kiện trong sổ cái P2P. Nhóm dữ liệu dự kiến gồm ID danh tính, khóa công khai, chứng nhận danh tính/tư cách thành viên, chứng nhận gói dịch vụ và thời điểm kết thúc gói, gia hạn/thay đổi trạng thái gói và các sự kiện quản trị toàn mạng được phép; không bao gồm sự kiện tách vòng hoặc Agent tự rời đi.
   - Máy chủ trung tâm chỉ cung cấp/phát hành thông tin dịch vụ tối thiểu, trọng tâm là thông tin thời điểm kết thúc gói dịch vụ; hạn chế tối đa việc phải tiếp nhận, lưu trữ và xử lý dữ liệu vận hành/sổ cái của toàn mạng.
   - Mạng Agent tự xác minh, lan truyền, đồng bộ và duy trì sổ cái P2P; hoạt động điểm danh, quản lý vòng và các hoạt động P2P thông thường không phụ thuộc vào việc máy chủ trung tâm luôn trực tuyến.
   - Máy chủ không phải cơ quan lưu giữ bản lịch sử duy nhất, không nắm khóa riêng và không trở thành điểm điều khiển bắt buộc của mạng Agent.
@@ -604,7 +604,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Vai trò phát hành thông tin gói dịch vụ của máy chủ phải được giới hạn; không mặc nhiên trao cho máy chủ quyền thay đổi danh tính gốc, Master Public Key, lịch sử vòng hoặc các quy tắc đồng thuận P2P.
 - **Lý do:** Giảm chi phí lưu trữ, băng thông và xử lý của máy chủ; tránh điểm lỗi/điểm kiểm soát tập trung; tăng quyền tự chủ, khả năng mở rộng và khả năng tiếp tục hoạt động của mạng Agent khi máy chủ gián đoạn.
 - **Trạng thái:** Đã thống nhất định hướng kiến trúc và phân chia dữ liệu; mô hình sự kiện sổ cái, quyền phát hành, xác minh thời hạn gói, đồng bộ và xử lý xung đột sẽ do ChatGPT thiết kế tiếp. Chưa triển khai, chưa kiểm thử.
-- **Liên hệ:** Bổ sung cho #040–#044 về sổ cái riêng được đồng bộ, vận hành P2P khi máy chủ gián đoạn, ủy quyền Agent tin cậy và phục hồi máy chủ. Không làm thay đổi các quy tắc đồng thuận tách vòng/giải thể vòng hoặc xác minh quyền sở hữu đã thống nhất trước đó.
+- **Liên hệ:** Bổ sung cho #040–#044 về sổ cái riêng được đồng bộ, vận hành P2P khi máy chủ gián đoạn, ủy quyền Agent tin cậy và phục hồi máy chủ. Không làm thay đổi các quy tắc đồng thuận tách vòng/Agent tự rời đi hoặc xác minh quyền sở hữu đã thống nhất trước đó.
 
 
 ## #046 — 2026-12-25: Hai sổ cái riêng biệt và phạm vi đồng bộ
