@@ -880,3 +880,30 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Token có khả năng định tuyến thông báo đến người dùng. Nếu có thể trích xuất và lưu lâu dài, việc xóa cache hoặc rời Ring không đủ để ngăn rò rỉ và lạm dụng về sau.
 - **Trạng thái:** **Đã chốt yêu cầu cấm trích xuất token ra khỏi vùng lưu tạm để lưu trữ lâu dài.** Chi tiết cô lập bộ nhớ, hạn chế dump/swap theo nền tảng, API sử dụng token và kiểm thử rò rỉ sẽ được thiết kế/triển khai sau; chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Siết chặt #056: token không được ghi vào ledger và đồng thời không được xuất ra bất kỳ kho lưu trữ bền vững nào.
+
+
+## #058 — 2026-12-25: Cách ly token FCM, Agent không được nhận hoặc trích xuất token thô
+
+- **Hạng mục:** Bảo vệ token thông báo trước hành vi cố ý truy xuất/trích xuất, kể cả từ Agent hoặc người dùng không có quyền.
+- **Mục tiêu người dùng:** Thiết kế cơ chế để người dùng/Agent không thể lấy token thông báo của người khác thông qua giao thức, API hoặc chức năng chính thức của Pi Node Agent.
+- **Kiến trúc được đề xuất:**
+  - Đưa việc xử lý token FCM thô vào một **Notification Gateway** chuyên biệt, tách biệt với Agent và Ring.
+  - Ứng dụng người dùng đăng ký token trực tiếp với Gateway qua kênh bảo mật. Gateway ánh xạ token với một mã người nhận ngẫu nhiên (Opaque Recipient ID).
+  - Agent và Ring chỉ biết Opaque Recipient ID cùng quyền gửi thông báo có thời hạn; không được nhận, đọc, truy vấn hoặc xuất token FCM thô.
+  - Agent gửi yêu cầu thông báo có chữ ký đến Gateway. Gateway xác minh Agent ID, khóa công khai đã xác thực, Ring ID/Epoch, quan hệ với người dùng, quyền được giao, loại thông báo, nonce, thời hạn, chống replay và hạn mức; chỉ sau khi hợp lệ Gateway mới dùng token nội bộ để gửi FCM.
+  - Gateway không cung cấp API tra cứu token, export token, dump, list token hoặc trả token trong phản hồi lỗi. API chỉ cho phép đăng ký/cập nhật/thu hồi token và yêu cầu gửi thông báo theo quyền.
+- **Yêu cầu bảo vệ token:**
+  - Token chỉ nằm trong vùng cách ly của Gateway, trong RAM/cache có TTL; không ghi vào bất kỳ Ledger, database bền vững, file, log, telemetry, crash dump, snapshot hoặc backup nào.
+  - Opaque Recipient ID phải ngẫu nhiên, không thể tính ngược hoặc suy ra token; không phải thông tin xác thực FCM và không thể tự gửi FCM.
+  - Phân quyền tối thiểu: Agent không có quyền truy cập bộ nhớ, tiến trình, filesystem hoặc API quản trị của Gateway. Gateway không cấp credential FCM cho Agent.
+  - Phân tách dịch vụ gửi FCM và dịch vụ điều phối Ring; mọi yêu cầu đều xác thực và giới hạn tần suất theo Agent, người nhận, Ring và loại thông báo. Không tin vào tên Agent/Ring do client tự khai.
+  - Khi token đổi, hết hạn, người dùng hủy liên kết hoặc quyền bị thu hồi, Gateway xóa token tạm và vô hiệu hóa mã người nhận cũ. Khi Agent rời Ring, quyền gửi và mọi quyền truy cập liên quan bị thu hồi; không cần phân phối token cho các Agent khác.
+  - Khi Gateway khởi động lại và mất cache, không khôi phục token từ backup/ledger; ứng dụng người dùng phải đăng ký/cấp lại token. Trong thời gian chưa đăng ký lại, thông báo có thể không gửi được.
+  - Không lưu token thô ở Agent để phục vụ failover. Failover chỉ chuyển quyền gửi và mã người nhận giả danh; token vẫn nằm tại Gateway.
+- **Giới hạn bảo đảm phải công khai:**
+  - Không thể cam kết “không bao giờ trích xuất được” trước chủ thiết bị đã kiểm soát hoàn toàn thiết bị/hệ điều hành, root/debug, sửa ứng dụng hoặc khai thác lỗ hổng; FCM SDK và nền tảng có thể làm token khả dụng trong phạm vi tiến trình ứng dụng khi đăng ký.
+  - Thiết kế cam kết ở cấp giao thức/sản phẩm: không cung cấp token của người khác cho Agent/người dùng; không có API hợp lệ để lấy token; giảm thiểu bề mặt tấn công, cô lập quyền và kiểm thử rò rỉ. Cần đánh giá bảo mật độc lập trước khi tuyên bố mức bảo đảm cao hơn.
+  - Notification Gateway là thành phần tin cậy xử lý token và gửi FCM; đây là hạ tầng báo hiệu/thông báo, không phải Relay chuyển tiếp Tunnel. Nội dung thông báo nhạy cảm nên được mã hóa đầu-cuối nếu phù hợp; Gateway chỉ cần biết thông tin định tuyến và dữ liệu tối thiểu để gửi.
+- **Lý do:** Không thể bảo vệ token chỉ bằng quy định không ghi log nếu Agent vẫn được phép nhận token. Cách tốt hơn là loại bỏ nhu cầu để Agent biết token ngay từ kiến trúc.
+- **Trạng thái:** **Đề xuất kiến trúc cách ly token đã được ghi nhận; chưa triển khai và chưa kiểm thử.** Cần đặc tả API Gateway, quản lý đăng ký/thu hồi, TTL, cơ chế gửi FCM, mô hình quyền và threat model trước khi triển khai.
+- **Liên hệ:** Siết chặt #054–#057. Các yêu cầu chia sẻ token trong Ring được thay bằng chia sẻ mã người nhận giả danh và quyền gửi; token thô không được chia sẻ trong Ring.
