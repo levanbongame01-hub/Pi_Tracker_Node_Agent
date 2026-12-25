@@ -757,3 +757,13 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Thời gian xác minh:** Giữ nguyên ngưỡng 10 phút đã được người dùng đồng ý tại #047; quy tắc phối hợp khi còn 2 hoặc 1 Agent được kế thừa từ quyết định nghiệp vụ trước đó, nhưng phải được diễn đạt là quyết định tự rời đi của Agent.
 - **Phạm vi hiệu lực:** Đây là chỉnh sửa thuật ngữ và làm rõ chủ thể hành động cho thiết kế hiện hành; các mục lịch sử trước đây được giữ nguyên để bảo toàn nhật ký quyết định, nhưng khi thiết kế/coding tiếp theo phải áp dụng thuật ngữ và cách hiểu mới tại #047–#048.
 - **Trạng thái:** Người dùng đã yêu cầu và xác nhận chỉnh thuật ngữ; chưa triển khai/chưa kiểm thử.
+
+
+## #049 — 2026-12-25: Ring Ledger tiếp tục tồn tại cho đến khi thành viên cuối cùng rời vòng
+
+- **Quyết định làm rõ:** Một Agent tự rời đi không làm vòng biến mất và không làm Ring Ledger của vòng bị xóa. Vòng cùng Ring Ledger tiếp tục tồn tại trong thời gian vẫn còn thành viên ở lại.
+- Mỗi Agent tự rời đi chỉ chấm dứt tư cách thành viên của chính Agent đó; không có hành động xóa vòng hoặc xóa Ring Ledger do một Agent rời đi.
+- Ring Ledger chỉ đạt điều kiện kết thúc tồn tại khi **tất cả thành viên của vòng đã tự rời đi**, tức không còn thành viên nào ở lại.
+- Quy tắc này thay thế cách diễn đạt trước đó có thể bị hiểu là vòng/sổ cái cũ chấm dứt ngay khi một Agent tự rời đi.
+- **Điểm cần đặc tả trước khi triển khai:** xác định cách xác minh chắc chắn thành viên cuối cùng đã rời đi và cách xử lý bản sao Ring Ledger đang nằm trên các thiết bị đã rời vòng/đang ngoại tuyến, để không xóa nhầm khi còn Agent chưa thức dậy. Việc “không còn thành viên hoạt động” không tự động chứng minh “tất cả thành viên đã rời đi”.
+- **Trạng thái:** Nguyên tắc vòng và Ring Ledger tiếp tục tồn tại cho đến khi thành viên cuối cùng rời đi đã được người dùng làm rõ; cơ chế xác minh thành viên cuối cùng và thời điểm xử lý/xóa các bản sao sổ cái chưa được chốt, chưa triển khai/chưa kiểm thử.
