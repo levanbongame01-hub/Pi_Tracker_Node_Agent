@@ -348,7 +348,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   - Vòng tiếp tục hoạt động bình thường theo giao thức hiện hành miễn là còn **ít nhất 3 Agent hoạt động** trong vòng.
   - Các Agent mất kết nối được tạm thời bỏ qua trong vận hành; không vì sự vắng mặt của họ mà tự động đưa Agent khác vào thay thế.
 - **Lý do:** Giữ cơ chế đơn giản, tránh thay đổi thành viên vòng liên tục khi có sự cố mạng hoặc máy tính tạm thời offline; vẫn duy trì vòng khi còn đủ số Agent hoạt động tối thiểu do người dùng xác định.
-- **Trạng thái:** **Đã thống nhất ngưỡng duy trì tối thiểu 3 Agent hoạt động; cách xử lý khi số Agent hoạt động giảm xuống dưới 3, cũng như cơ chế Agent cũ quay lại, vẫn cần được thống nhất; chưa triển khai, chưa kiểm thử.**
+- **Trạng thái:** **Đã thống nhất ngưỡng duy trì tối thiểu 3 Agent hoạt động. Khi thấp hơn ngưỡng này, áp dụng quy trình Agent tự rời đi và thời gian xác minh 10 phút tại #022 và #047.**
 - **Liên hệ:** Bổ sung cho quy tắc tách vòng 56 → 50 + 6 và vòng mới có sức chứa 100 tại #016, #017, #018 và #020. Không thay đổi ngưỡng biểu quyết 1/3 hoặc thời hạn 5 phút tại #020.
 
 ## 2026-12-24 — Bản ghi #022: Agent tự rời đi khi vòng không còn đủ thành viên
