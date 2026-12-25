@@ -1033,3 +1033,43 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất luồng nghiệp vụ và các nguyên tắc kỹ thuật/bảo mật cấp cao; chưa chốt các chính sách gia hạn/hoàn tiền và schema/giao thức chi tiết; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung #061 về Master/Authorized Certificate Issuer, #062 về hồ sơ Agent trên Cloud, #063 về Pi Node Public Key và #064 về thông báo tổng thể trên Web App. Các mục này tiếp tục có hiệu lực và không bị thay thế.
 
+## #066 — 2026-12-25: Quy tắc gia hạn Subscription có chuỗi bằng chứng để mọi Agent xác minh
+
+- **Hạng mục:** Tính thời hạn mua/gia hạn gói dịch vụ; biểu diễn lịch sử thuê bao; xác minh chứng chỉ và trạng thái gia hạn giữa các Agent.
+- **Quyết định thiết kế được giao cho ChatGPT:**
+  - Thiết kế theo nguyên tắc mọi Agent có đủ dữ liệu và khóa công khai tin cậy để tự kiểm tra chứng chỉ/gia hạn của Agent khác; không phải tin vào lời khai của Agent được cấp dịch vụ hoặc một máy chủ duy nhất.
+  - Mỗi Agent có một Subscription ID ổn định cho một chuỗi thuê bao của cùng phạm vi dịch vụ. Mỗi lần mua/gia hạn tạo một Order/Payment evidence và một chứng chỉ hoặc entitlement record mới có chữ ký; không ghi đè/xóa chứng chỉ cũ.
+  - **Gia hạn khi gói còn hiệu lực:** thời điểm bắt đầu của kỳ mới bằng thời điểm kết thúc kỳ đã được xác nhận gần nhất. Thời gian còn lại không bị mất; các lần gia hạn sớm được cộng nối tuần tự.
+  - **Mua/gia hạn khi gói đã hết hiệu lực:** thời điểm bắt đầu của kỳ mới bằng thời điểm thanh toán được backend xác minh hoàn tất thành công. Không tính lùi về ngày hết hạn cũ và không tự tạo thời gian miễn phí/grace period khi chưa có chính sách riêng.
+  - Nếu nhiều đơn gia hạn được thanh toán, xử lý theo thứ tự sự kiện thanh toán đã được backend xác minh và ghi nhận duy nhất. Việc phát hành phải tuần tự hóa theo Subscription ID để không tạo hai kỳ cùng sử dụng một Revision hoặc hai kỳ quyền lợi chồng lấn ngoài chủ đích.
+  - Mọi mốc thời gian lưu và ký theo UTC; thời gian hiển thị trên Web App có thể chuyển sang múi giờ địa phương nhưng không được dùng để tính hiệu lực.
+- **Bằng chứng và dữ liệu xác minh:**
+  - Mỗi chứng chỉ/entitlement record phải ràng buộc tối thiểu Agent ID, Subscription ID, Package ID và quyền lợi/phạm vi dịch vụ, Certificate Serial Number duy nhất, Revision tăng đơn điệu, Effective From, Effective Until, Issued At, Order ID, mã tham chiếu bằng chứng thanh toán đã xác minh, Issuer ID, phiên bản chính sách và chữ ký.
+  - Bản ghi gia hạn tiếp theo phải chứa hash của bản ghi/chứng chỉ entitlement đứng trước để hình thành chuỗi có thể kiểm tra. Nếu cần hỗ trợ tải đồng bộ từ giữa chuỗi, hệ thống cung cấp đủ chuỗi chứng cứ hoặc checkpoint có chữ ký để Agent xác minh không bị thiếu mắt xích.
+  - Bằng chứng thanh toán phải là xác nhận có chữ ký từ backend Payment Verification Authority sau khi đối chiếu Pi Platform API theo #065. Pi SDK callback, dữ liệu do trình duyệt tự gửi, ảnh chụp hoặc lời khai của Agent không phải bằng chứng thanh toán.
+  - Khóa ký của Payment Verification Authority phải được định danh/chứng nhận và quản lý tách biệt với khóa ký Service Certificate. Authorized Issuer chỉ được phát hành khi có bằng chứng thanh toán hợp lệ hoặc một lệnh cấp quyền có chữ ký, giới hạn đúng Agent, Subscription, Package, kỳ hiệu lực và Order ID. Issuer không được tự suy đoán giao dịch đã thanh toán.
+  - Nếu một Order/Payment ID đã được dùng để tạo quyền lợi, mọi callback hoặc yêu cầu retry lặp lại phải trả về cùng kết quả idempotent, không tạo thêm kỳ thuê bao hoặc chứng chỉ quyền lợi trùng.
+  - Nếu Pi Node Public Key được dùng để ràng buộc đích dịch vụ trong chứng chỉ, phải tuân theo quy trình xác minh/thay đổi khóa của #063; không coi Public Key tự nó là bằng chứng sở hữu khóa riêng.
+- **Quy trình xác minh của Agent khác:**
+  1. Xác minh chữ ký chứng chỉ và chuỗi ủy quyền của Issuer về Master theo #061.
+  2. Kiểm tra Agent ID, Subscription ID, Package ID, phạm vi dịch vụ và các trường định danh.
+  3. Xác minh bằng chứng thanh toán hoặc lệnh cấp quyền đã ký; kiểm tra Order/Payment ID không bị sử dụng để cấp quyền trùng.
+  4. Kiểm tra Revision, Certificate Serial Number, hash liên kết với bản ghi trước và tính liên tục của chuỗi gia hạn.
+  5. Kiểm tra Effective From/Until theo UTC và thời điểm hiện tại có độ tin cậy phù hợp.
+  6. Đối chiếu thông tin trạng thái mới nhất có thể xác minh, gồm đình chỉ/thu hồi, thay thế, tranh chấp thanh toán hoặc cập nhật trạng thái Subscription.
+  7. Chỉ kết luận trạng thái hiện tại khi đủ bằng chứng. Nếu ngoại tuyến hoặc dữ liệu trạng thái đã cũ, phải biểu thị riêng trạng thái chưa xác minh được tính mới nhất; chữ ký hợp lệ của một chứng chỉ cũ không tự chứng minh nó chưa bị thu hồi hoặc thay thế.
+- **Trạng thái và đồng bộ giữa các Agent:**
+  - Phân biệt rõ: Payment Verified, Entitlement Issued, Agent Received/Verified, Agent Activated, Suspended, Revoked và Expired. Mỗi trạng thái cần nguồn bằng chứng và chữ ký/ủy quyền tương ứng.
+  - Revision và chuỗi hash giúp phát hiện bản ghi bị sửa, thiếu hoặc xung đột; trạng thái thu hồi/đình chỉ mới nhất cần được phân phối bằng cơ chế trạng thái/notice có chữ ký và có thứ tự phiên bản. Không dựa vào đồng hồ hoặc lời khai của một Agent để tự kết luận bản ghi nào mới nhất.
+  - Khi hai nhánh gia hạn xung đột hoặc có cùng Revision, Agent xác minh không tự chọn nhánh có thời hạn dài hơn; phải đánh dấu xung đột và yêu cầu đối chiếu với nguồn trạng thái có thẩm quyền/đồng thuận theo chính sách mạng.
+  - Các Agent có thể lưu cache bằng chứng đã xác minh, nhưng phải kèm thời điểm kiểm tra và phiên bản trạng thái; cache cũ không được trình bày như trạng thái mới nhất.
+  - Quy tắc này chỉ quản lý quyền dịch vụ/Subscription; hết hạn hoặc thu hồi Service Certificate không làm mất Agent Identity hay tư cách thành viên P2P theo các quyết định trước.
+- **Các nội dung cần hoàn thiện trong thiết kế giao thức, chưa được coi là đã triển khai:**
+  - Định dạng dữ liệu chuẩn và serialization, thuật toán chữ ký/hash, cách cấp và xoay khóa Payment Verification Authority, checkpoint/chuỗi bằng chứng, giao thức phân phối trạng thái thu hồi và chính sách độ lệch đồng hồ.
+  - Chính sách nâng cấp/hạ cấp gói, hoàn tiền, chargeback/tranh chấp, điều chỉnh kỳ thuê bao và trường hợp thanh toán bị đảo sau khi quyền lợi đã được kích hoạt.
+  - Cách xử lý giao dịch thanh toán hoàn tất gần như đồng thời trên nhiều yêu cầu và cơ chế khóa/tuần tự hóa cập nhật theo Subscription ID.
+  - Chưa quy định grace period; nếu sau này cần phải có quyết định riêng, có thời hạn, phạm vi và bằng chứng rõ ràng.
+- **Lý do:** Làm cho thời hạn gói và lịch sử gia hạn có thể kiểm tra độc lập giữa các Agent; tránh mất thời gian khi gia hạn sớm, tránh cấp trùng/chồng lấn ngoài chủ đích và ngăn một chứng chỉ cũ được hiểu nhầm là trạng thái thuê bao mới nhất.
+- **Trạng thái:** **Đã chốt nguyên tắc thiết kế gia hạn và xác minh liên-Agent; chi tiết giao thức mật mã, schema, trạng thái thu hồi và các chính sách thương mại còn cần hoàn thiện; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung #061 về Master/Authorized Issuer, #062 về hồ sơ Agent, #063 về Pi Node Public Key, #064 về thông báo tổng thể Web App và #065 về thanh toán Pi SDK/tự động cấp Service Certificate. Không thay thế các mục này.
+
