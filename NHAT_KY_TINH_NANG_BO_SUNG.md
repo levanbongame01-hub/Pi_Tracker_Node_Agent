@@ -714,3 +714,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
   5. Cơ chế lưu trữ/phân phối Ring Ledger và truy xuất bằng chứng vòng mà vẫn tuân thủ #046–#047.
 - **Liên hệ:** Cập nhật quy mô Ring đã ghi tại #016–#020; bổ sung kiến trúc dữ liệu tại #045–#047 và phân tách quyền dịch vụ/P2P tại #048. Các bản ghi cũ được giữ nguyên làm lịch sử; khi có khác biệt, áp dụng quyết định mới tại bản ghi này đối với các nội dung được nêu rõ.
 
+
+
+## #050 — 2026-12-25: Một cặp khóa duy nhất cho mỗi tài khoản người dùng và xác thực hai chiều với Agent
+
+- **Hạng mục:** Danh tính tài khoản người dùng, quản lý khóa, liên kết tài khoản–Agent và thiết lập Tunnel giữa Agent với người dùng cuối.
+- **Nội dung / quyết định người dùng đã thống nhất:**
+  - Mỗi tài khoản người dùng có **một cặp khóa mật mã riêng duy nhất** gồm User Private Key và User Public Key; cặp khóa này đại diện cho danh tính tài khoản khi người dùng truy cập từ các thiết bị khác nhau.
+  - **Không tạo Device Key riêng cho từng điện thoại, laptop hoặc máy tính; không yêu cầu người dùng đăng ký/cấp quyền từng thiết bị chỉ để tạo danh tính kết nối.** Mục tiêu là giữ trải nghiệm đơn giản, tránh tăng số lượng khóa và công việc quản lý cho người dùng.
+  - Mỗi Pi Node Agent có một cặp khóa riêng độc lập gồm Agent Private Key và Agent Public Key; không dùng chung khóa giữa các Agent.
+  - Khi tài khoản được liên kết với Agent, hai bên lưu khóa công khai đã được xác thực của nhau: Agent lưu User Public Key; tài khoản lưu Agent Public Key. Khóa riêng chỉ do chủ thể tương ứng giữ, tuyệt đối không gửi qua FCM, Signaling Service, Relay hoặc máy chủ trung tâm.
+  - Việc xác thực kết nối phải chứng minh quyền sở hữu khóa riêng tương ứng bằng chữ ký số/challenge-response; chỉ biết hoặc nhận được khóa công khai từ một thông điệp FCM không đủ để tin cậy khóa đó.
+  - Sau khi xác thực hai chiều, hai bên thiết lập khóa phiên tạm thời để mã hóa Tunnel; khóa phiên không thay thế danh tính dài hạn của tài khoản hoặc Agent.
+- **Định hướng kỹ thuật và yêu cầu an toàn cần đặc tả tiếp:**
+  - Xác thực nguồn gốc User Public Key và Agent Public Key trong quy trình đăng ký/liên kết ban đầu, chống thay khóa và tấn công trung gian (MITM). FCM chỉ là kênh báo hiệu/chuyển thông tin, không phải cơ quan chứng thực danh tính.
+  - Thiết kế bảo vệ User Private Key khi tài khoản sử dụng trên nhiều thiết bị, bao gồm phương thức lưu trữ, sao lưu, khôi phục và thay khóa khi mất/compromise. Không được tự động gửi khóa riêng dạng rõ lên máy chủ hoặc FCM.
+  - Thiết kế cơ chế thu hồi liên kết tài khoản–Agent và xử lý khi User Key hoặc Agent Key bị lộ; việc thu hồi quyền truy cập không được làm thay đổi danh tính P2P của Agent ngoài quy trình quản trị riêng.
+  - Mỗi phiên Tunnel cần nonce/challenge, định danh phiên, thời hạn, chống replay, xác thực hai chiều và khóa phiên mới; địa chỉ IP/port trao đổi qua signaling chỉ là thông tin định tuyến, không phải bằng chứng danh tính hay quyền truy cập.
+  - Không chốt thuật toán chữ ký, thuật toán trao đổi khóa hoặc định dạng giao thức ở bản ghi này; ChatGPT chịu trách nhiệm lựa chọn tiêu chuẩn mật mã đã được kiểm chứng và giải thích trong đặc tả kỹ thuật tiếp theo.
+- **Lý do:** Giữ mô hình danh tính dễ hiểu và nhẹ cho người dùng: một tài khoản tương ứng một danh tính khóa, không bắt buộc phát sinh danh tính khóa riêng cho từng thiết bị; đồng thời vẫn bảo đảm mỗi Agent có danh tính độc lập và kết nối được xác thực hai chiều.
+- **Trạng thái:** **Đã thống nhất mô hình một User Key Pair cho mỗi tài khoản, một Agent Key Pair cho mỗi Agent và không tạo Device Key riêng.** Cơ chế xác thực khóa công khai ban đầu, bảo vệ/sao lưu/khôi phục User Private Key, thu hồi và giao thức bắt tay Tunnel cần được ChatGPT đặc tả tiếp. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung cho #045 và #049 về danh tính/khóa riêng Agent; cụ thể hóa phần xác thực tài khoản người dùng trong kiến trúc Agent ↔ Người dùng cuối. Không thay thế Agent ID/Agent Key Pair và các quy tắc chống sao chép Agent tại #049.
