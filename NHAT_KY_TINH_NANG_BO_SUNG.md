@@ -663,3 +663,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Bảo vệ quyền sở hữu trước nguy cơ Agent tin cậy hoặc hạ tầng trung tâm bị tấn công; đồng thời bảo đảm quy trình xác minh không đòi hỏi mạng phải đạt trước một số lượng Agent lớn cố định và có thể mở rộng đến hàng triệu Agent.
 - **Trạng thái:** **Đã thống nhất nguyên tắc nghiệp vụ và giao trách nhiệm thiết kế kỹ thuật; chưa chốt giao thức/thuật toán cụ thể, chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho #042 về ủy quyền Agent tin cậy và khôi phục quyền điều hành khi máy chủ trung tâm gián đoạn. Không thay thế các quy tắc tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
+
+
+## #044 — 2026-12-25: Ủy quyền Agent tin cậy khi máy chủ gián đoạn và tự phát hiện máy chủ phục hồi
+
+- **Hạng mục:** Quản lý thành viên, ủy quyền vận hành, phát hiện máy chủ trung tâm phục hồi và khôi phục quyền điều hành.
+- **Nội dung / quyết định người dùng đã thống nhất:**
+  - Chủ sở hữu dùng Master Key để cấp chứng chỉ ủy quyền có phạm vi, thời hạn và phiên bản quyền rõ ràng cho các Agent tin cậy.
+  - Khi máy chủ trung tâm gián đoạn, Agent tin cậy được phép tiếp nhận đăng ký, xác minh bằng chứng sở hữu khóa của Agent mới, cấp chứng chỉ thành viên chính thức trong phạm vi được giao và phát tán bằng chứng/nhật ký cho mạng P2P.
+  - Agent tin cậy không được tự thay đổi Master Public Key, nhận quyền sở hữu, tự sửa quy tắc cấu trúc vòng hoặc tự mở rộng/ủy quyền quyền hạn ngoài chứng chỉ.
+  - Phải chống cấp trùng: cùng một yêu cầu/danh tính không được tạo nhiều thành viên; các bản ghi cần có định danh, chữ ký, epoch/phiên bản ủy quyền và bằng chứng kiểm chứng.
+  - Khi máy chủ trở lại, các Agent thu thập và đối chiếu nhật ký có chữ ký, hợp nhất các sự kiện hợp lệ, bảo toàn lịch sử và không tự ý chọn một nhánh nếu có mâu thuẫn chưa được xác minh.
+- **Cơ chế phát hiện máy chủ phục hồi – định hướng kỹ thuật:**
+  - Agent tiếp tục dò tìm máy chủ theo lịch có backoff và jitter, không để hàng loạt Agent cùng kết nối lại đồng thời.
+  - Máy chủ phải chứng minh danh tính bằng chữ ký hợp lệ gắn với challenge/nonce mới do Agent tạo; Agent kiểm tra nonce, thời hạn, epoch và chữ ký để chống giả mạo/phát lại.
+  - Kiểm tra trạng thái dịch vụ và khả năng phục vụ thực tế, không coi một phản hồi HTTP hoặc một lần mở kết nối là bằng chứng máy chủ đã sẵn sàng.
+  - Phân biệt rõ **SERVER_AVAILABLE** (đã tìm thấy máy chủ thật và dịch vụ đạt kiểm tra sức khỏe) với **CONTROL_RESTORED** (quyền điều hành đã được xác minh, dữ liệu thời gian gián đoạn đã đối soát và mạng chấp nhận chuyển quyền vận hành trở lại).
+  - Máy chủ online không tự động lấy lại quyền điều hành. Phải xác minh quyền bằng Master Key và tuân thủ cơ chế công nhận đa Agent tại #043; sau đó mới hoàn tất đồng bộ và chuyển trạng thái.
+  - Các Agent không phụ thuộc vào một endpoint duy nhất; thông tin endpoint mới phải được xác thực bằng khóa gốc/chứng nhận hợp lệ. Không chấp nhận địa chỉ mới chỉ vì được một máy chủ hoặc một Agent đơn lẻ thông báo.
+- **Lý do:** Duy trì khả năng tự vận hành khi máy chủ mất kết nối, tránh bão kết nối khi máy chủ phục hồi, ngăn máy chủ giả hoặc máy chủ cũ phát lại thông tin, đồng thời không để việc máy chủ bật lại đồng nghĩa với tự động chiếm lại quyền điều hành.
+- **Trạng thái:** Phạm vi ủy quyền và nguyên tắc phát hiện/phục hồi đã thống nhất; giao thức, thời gian dò, kiểm tra sức khỏe, đối soát và chi tiết đồng thuận do ChatGPT thiết kế; chưa triển khai hoặc kiểm thử.
+- **Liên hệ:** Bổ sung cho #042–#043. Không thay thế quy tắc đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
