@@ -1097,3 +1097,26 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất yêu cầu và nguyên tắc thiết kế; chi tiết giao thức đồng bộ, cấu trúc cache, sự kiện xóa, chính sách lưu trữ và kiểm thử chưa hoàn tất; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung các quyết định Ring ID/Ring Epoch, đồng thuận thay đổi thành viên, Agent P2P và xác minh chứng chỉ tại các mục trước; phối hợp với #061–#066 nhưng không làm thay đổi quyền dịch vụ/Subscription của Agent.
 
+## #068 — 2026-12-25: Mỗi Agent giữ chứng chỉ gốc; bản sao chứng chỉ chỉ tồn tại duy nhất trong Ring hiện tại
+
+- **Hạng mục:** Làm rõ mô hình sở hữu, số lượng và phạm vi lưu bản sao Service Certificate giữa các Agent trong Ring; bổ sung/diễn giải chính xác cho #067.
+- **Quyết định người dùng đã làm rõ:**
+  - **Agent nào tự giữ chứng chỉ gốc của Agent đó.** Chứng chỉ gốc thuộc hồ sơ của Agent được cấp chứng chỉ; Agent khác không trở thành chủ sở hữu chứng chỉ đó.
+  - Bản sao chứng chỉ của một Agent chỉ được tồn tại trong đúng Ring mà Agent đó hiện đang là thành viên. Không phân phối hoặc lưu bản sao chia sẻ ra ngoài Ring này.
+  - Trong Ring, mỗi Agent thành viên giữ **đúng một bản sao** chứng chỉ của mỗi Agent thành viên khác để phục vụ xác minh P2P. Agent sở hữu chứng chỉ giữ bản gốc của chính mình; không tạo thêm một bản sao trùng của chứng chỉ đó trong kho bản sao chia sẻ của chính nó.
+  - Nếu một Agent không thuộc Ring đó thì không có bản sao chứng chỉ của các Agent trong Ring đó. Không duy trì kho chứng chỉ chia sẻ xuyên Ring hoặc bản sao dùng chung toàn mạng.
+  - Chứng chỉ/bản sao phải được định danh rõ theo Ring ID, Agent ID sở hữu chứng chỉ và Certificate Serial Number/Revision; kho lưu trữ phải bảo đảm duy nhất, không tạo nhiều bản sao cùng một chứng chỉ trong cùng một Agent/Ring.
+- **Hệ quả khi thay đổi thành viên:**
+  - Khi Agent chính thức rời Ring, các Agent còn lại xóa bản sao chứng chỉ của Agent rời khỏi kho chia sẻ Ring cũ; Agent rời xóa các bản sao chứng chỉ của những Agent thuộc Ring cũ đang lưu trên mình.
+  - Agent giữ chứng chỉ gốc của chính mình theo quyền sở hữu và chính sách chứng chỉ; rời Ring không tự động xóa hoặc thu hồi chứng chỉ gốc, không tự động làm mất quyền dịch vụ.
+  - Khi gia nhập Ring mới, Agent chỉ nhận đúng một bản sao chứng chỉ của từng thành viên hiện tại trong Ring mới; các Agent trong Ring mới chỉ nhận đúng một bản sao chứng chỉ của Agent vừa gia nhập. Không mang theo bản sao từ Ring cũ.
+  - Khi tạm offline nhưng chưa chính thức rời Ring, Agent có thể giữ cache/bản sao hiện có; khi kết nối lại phải đối chiếu Ring ID/Ring Epoch và đồng bộ để đạt đúng tập bản sao của thành viên hiện tại.
+- **Yêu cầu triển khai:**
+  - Dùng kho bản sao có phạm vi Ring, khóa duy nhất logic theo (Ring ID, Agent ID sở hữu chứng chỉ, Certificate Serial Number/Revision) hoặc cơ chế tương đương; cập nhật bản sao theo phiên bản, không append vô hạn.
+  - Đồng bộ theo chênh lệch thành viên/chứng chỉ để chỉ tải mới, cập nhật hoặc xóa các bản sao cần thiết; bảo đảm cuối cùng mỗi thành viên có đúng một bản sao của từng chứng chỉ thành viên khác.
+  - Không nhân bản chứng chỉ gốc của Agent sang nhiều kho ngoài phạm vi Ring. Cần phân biệt rõ kho gốc riêng của chủ thể với kho replica tạm thời của Ring.
+  - Việc xóa và đồng bộ tuân theo bằng chứng thay đổi thành viên đã được Ring đồng thuận và Ring Epoch; không để một Agent đơn phương ép các Agent khác xóa dữ liệu.
+- **Lý do:** Xác định ranh giới sở hữu rõ ràng, giới hạn tối đa phạm vi phát tán dữ liệu chứng chỉ, tránh lưu trữ bản sao dư thừa và bảo đảm mọi thành viên Ring có cùng khả năng xác minh chứng chỉ của nhau.
+- **Trạng thái:** **Đã thống nhất mô hình sở hữu và quy tắc bản sao; cơ chế kho dữ liệu, đồng bộ chênh lệch và kiểm thử chưa triển khai.**
+- **Liên hệ:** Làm rõ và cụ thể hóa #067; phối hợp với Ring ID/Ring Epoch, cơ chế đồng thuận thay đổi thành viên và các quy định Agent P2P trước đó. Nếu có nội dung diễn đạt rộng hơn tại #067, phải hiểu theo quy tắc cụ thể tại #068.
+
