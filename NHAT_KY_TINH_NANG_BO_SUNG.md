@@ -907,3 +907,22 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Không thể bảo vệ token chỉ bằng quy định không ghi log nếu Agent vẫn được phép nhận token. Cách tốt hơn là loại bỏ nhu cầu để Agent biết token ngay từ kiến trúc.
 - **Trạng thái:** **Đề xuất kiến trúc cách ly token đã được ghi nhận; chưa triển khai và chưa kiểm thử.** Cần đặc tả API Gateway, quản lý đăng ký/thu hồi, TTL, cơ chế gửi FCM, mô hình quyền và threat model trước khi triển khai.
 - **Liên hệ:** Siết chặt #054–#057. Các yêu cầu chia sẻ token trong Ring được thay bằng chia sẻ mã người nhận giả danh và quyền gửi; token thô không được chia sẻ trong Ring.
+
+
+## #059 — 2026-12-25: Agent chỉ lưu bền vững token thuộc chính mình, không được truy xuất token của Agent khác
+
+- **Hạng mục:** Phân quyền sở hữu, lưu trữ và phục hồi token định tuyến của Agent.
+- **Quyết định người dùng:**
+  - Mỗi Agent được phép tự lưu trữ token định tuyến/thông báo thuộc chính Agent đó để có thể phục hồi sau mất điện, khởi động lại hoặc gián đoạn nguồn điện.
+  - Một Agent tuyệt đối không được trích xuất, đọc, xuất, sao chép hoặc lưu trữ token thuộc bất kỳ Agent nào khác, trong mọi trường hợp; kể cả cùng Ring, được giao nhiệm vụ hỗ trợ, quản trị hoặc failover.
+- **Thiết kế bắt buộc:**
+  - Token riêng của Agent được lưu trong kho bền vững riêng của Agent, mã hóa khi lưu. Khóa giải mã phải được bảo vệ tách biệt (ví dụ OS keystore/TPM khi khả dụng hoặc cơ chế bảo vệ khóa tương đương), không lưu khóa giải mã dạng rõ cạnh token.
+  - Khi khởi động lại, Agent chỉ khôi phục token của chính nó sau khi xác minh quyền sở hữu và tính toàn vẹn. Nếu không thể mở khóa an toàn, không ghi token ra dạng rõ hoặc hạ cấp bảo mật; yêu cầu đăng ký/cấp lại token.
+  - Phân tách quyền ở cấp API, tiến trình, kho lưu trữ và giao thức: không có API trả token Agent khác; không có lệnh dump/export/list; không truyền token thô qua P2P, Ring, ledger, log hoặc thông điệp đồng thuận.
+  - Agent khác chỉ có thể tương tác thông qua mã định danh giả danh hoặc API gửi thông báo có kiểm tra quyền; không có quyền truy cập token gốc. Không có cơ chế ngoại lệ cho phép Agent A đọc token của Agent B.
+  - Việc Agent rời Ring vẫn phải thu hồi quyền thành viên và xóa dữ liệu tạm liên quan Ring cũ theo #055–#058. Token riêng của chính Agent rời Ring không bị xóa chỉ vì rời Ring, trừ khi token đó đã hết hạn, bị thu hồi hoặc chủ sở hữu yêu cầu thay đổi.
+  - Cần kiểm thử bằng các tình huống Agent độc hại, Agent cùng Ring, Agent quản trị, API giả mạo, truy cập filesystem/process, log/debug và khởi động lại sau mất điện; xác minh Agent chỉ phục hồi token của chính nó và không thể lấy token của Agent khác qua các giao diện được dự án kiểm soát.
+- **Phân biệt nền tảng:** Không giả định Docker/Linux Agent mặc nhiên có FCM Registration Token như ứng dụng Android. Chỉ áp dụng quy tắc lưu bền vững cho token/credential định tuyến thực sự thuộc Agent và do Agent sở hữu theo cơ chế nhận thông báo được lựa chọn. Token FCM của ứng dụng người dùng vẫn thuộc vùng cách ly Notification Gateway theo #058, không được chuyển cho Agent.
+- **Lý do:** Agent cần khả năng tự phục hồi danh tính/kênh nhận thông báo sau sự cố nguồn điện, nhưng không được biến thành nơi lưu trữ hoặc nguồn trích xuất token của các Agent khác.
+- **Trạng thái:** **Đã thống nhất chính sách: Agent lưu bền vững token của chính mình; tuyệt đối không truy xuất token của Agent khác.** Cơ chế nền tảng lưu khóa, khôi phục và loại token cụ thể sẽ được xác định khi triển khai; chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung #058 về cách ly token. Làm rõ rằng cấm lưu token của Agent khác không cấm Agent tự bảo vệ và phục hồi token thuộc quyền sở hữu của mình.
