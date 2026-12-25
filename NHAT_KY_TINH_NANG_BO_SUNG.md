@@ -755,3 +755,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Người dùng không muốn một tài khoản hoạt động trên nhiều thiết bị; mô hình một phiên duy nhất giúp trải nghiệm và quản lý quyền đơn giản hơn, đồng thời giảm bề mặt rủi ro khi phiên đăng nhập cũ bị bỏ quên.
 - **Trạng thái:** **Đã thống nhất yêu cầu một tài khoản/một thiết bị/một phiên hoạt động.** Cơ chế đồng bộ trạng thái phiên giữa máy chủ và Agent, xử lý ngoại tuyến và thu hồi Tunnel cần được đặc tả tiếp. Chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #050. Không tạo Device Key và không thay đổi cặp khóa định danh tài khoản.
+
+
+## #052 — 2026-12-25: Ghép nối lần đầu bằng mã ngắn thay cho QR Code
+
+- **Hạng mục:** Quy trình ghép nối ban đầu giữa Pi Node Agent và tài khoản người dùng; khởi tạo liên kết danh tính và trao đổi thông tin định tuyến FCM.
+- **Nội dung / quyết định người dùng đã thống nhất:**
+  - Phương thức ghép nối mặc định là **mã ngắn do Agent tạo và người dùng tự nhập**. Không bắt buộc quét QR Code vì một bộ phận người dùng có thể không quen hoặc ngại sử dụng QR.
+  - Agent hiển thị mã trên giao diện quản trị; người dùng nhập mã trong ứng dụng/giao diện ghép nối để gửi yêu cầu liên kết đúng Agent.
+  - Mã chỉ là phương tiện tìm đúng Agent và khởi tạo quy trình ghép nối; **không phải bằng chứng xác thực danh tính, không thay thế chữ ký số và không tự cấp quyền truy cập**.
+  - Sau bước nhập mã, hai bên vẫn phải xác thực quyền sở hữu User Private Key và Agent Private Key, xác minh khóa công khai đã liên kết, rồi mới hoàn tất liên kết tài khoản–Agent.
+  - Sau khi liên kết được xác thực, hệ thống mới trao đổi/lưu thông tin định tuyến cần thiết, bao gồm FCM Registration Token của ứng dụng người dùng nếu nền tảng hỗ trợ. FCM chỉ phục vụ báo hiệu/đánh thức; không phải kênh truyền dữ liệu Tunnel.
+  - Không mặc định Pi Node Agent chạy trong Docker có FCM Registration Token như ứng dụng Android. Agent cần duy trì kênh outbound tới dịch vụ signaling hoặc sử dụng cơ chế nhận báo hiệu phù hợp với môi trường của nó.
+- **Đề xuất kỹ thuật ban đầu cần xác nhận/kiểm chứng khi đặc tả:**
+  - Mã có thể dùng 8 ký tự chữ in hoa và chữ số, loại bỏ các ký tự dễ nhầm lẫn; thời hạn ban đầu đề xuất 5 phút và chỉ dùng một lần. Độ dài, thời hạn, giới hạn thử sai và cơ chế khóa/chống dò mã cần được rà soát theo mô hình đe dọa trước khi chốt triển khai.
+  - Mã phải được tạo bằng bộ sinh số ngẫu nhiên mật mã, gắn với Agent ID, nonce/yêu cầu ghép nối, thời hạn và trạng thái đã sử dụng; lưu/kiểm tra an toàn, không cho tái sử dụng.
+  - Agent phải xác nhận yêu cầu ghép nối đúng phiên và hiển thị thông tin nhận diện Agent để người dùng đối chiếu. Máy chủ/signaling chỉ chuyển tiếp thông tin, không được tự ý thay khóa công khai hoặc trở thành căn cứ tin cậy duy nhất.
+  - Mọi thông điệp ghép nối cần chữ ký/challenge-response, nonce, thời hạn và chống replay; không tin địa chỉ IP, FCM Token hoặc mã ghép nối như bằng chứng danh tính.
+  - Tuân thủ #050–#051: một User Key Pair cho mỗi tài khoản, không tạo Device Key; mỗi tài khoản chỉ có một phiên/thiết bị đăng nhập hoạt động tại một thời điểm.
+- **Lý do:** Giảm rào cản sử dụng cho người dùng phổ thông; chỉ cần đọc và nhập một mã ngắn, không cần biết cách quét QR, nhưng vẫn giữ quy trình xác thực mật mã độc lập với mã ghép nối.
+- **Trạng thái:** **Đã thống nhất chọn mã ngắn nhập thủ công làm phương thức ghép nối mặc định, thay QR Code bắt buộc.** Thông số mã, chống dò mã, giao thức xác thực và trao đổi FCM/signaling cần được đặc tả kỹ thuật tiếp. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Cụ thể hóa bước ghép nối ban đầu cho mô hình User Key Pair/Agent Key Pair tại #050 và quản lý phiên một thiết bị tại #051.
