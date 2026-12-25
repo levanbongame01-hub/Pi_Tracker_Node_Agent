@@ -1002,3 +1002,34 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
   - #061–#063 tiếp tục quy định về Master/Server Identity, hồ sơ Agent và Pi Node Public Key; #064 chỉ bổ sung quy tắc phản hồi trạng thái tổng thể trên Web App, không thay thế các quy tắc xác thực đó.
 - **Lý do:** Giữ giao diện đơn giản, tránh làm người dùng bị quá tải bởi hàng loạt thông báo thành công trung gian; đồng thời cho biết chính xác điểm quy trình bị dừng và cho phép thử lại an toàn.
 - **Trạng thái:** **Đã thống nhất nguyên tắc thông báo tổng thể trên Web App; chưa triển khai giao diện, bộ điều phối trạng thái quy trình, cơ chế tiếp tục/thử lại hoặc kiểm thử.**
+
+## #065 — 2026-12-25: Thanh toán gói dịch vụ bằng Pi Network SDK và tự động cấp Service Certificate
+
+- **Hạng mục:** Mua/gia hạn gói dịch vụ cho Agent; xác minh thanh toán Pi; điều phối cấp, phân phối, xác minh và kích hoạt Service Certificate.
+- **Quyết định người dùng đã thống nhất:**
+  - Người dùng trực tiếp chọn Agent và gói dịch vụ, thực hiện mua/thanh toán trên Web App. Agent không tự mua gói và không tự khởi tạo giao dịch thanh toán.
+  - Sử dụng **Pi Network SDK** làm luồng thanh toán cho ứng dụng. Sau khi giao dịch được hệ thống backend xác minh hoàn tất thành công, Cloudflare mới tự động khởi chạy quy trình cấp chứng chỉ tương ứng.
+  - Việc cấp chứng chỉ là quy trình nội bộ của Pi Node Agent, được tự động kích hoạt bởi kết quả thanh toán hợp lệ; **Pi SDK chỉ đảm nhiệm phần thanh toán, không phải hệ thống ký hoặc phát hành Service Certificate**.
+  - Hồ sơ đơn hàng/gói phải liên kết đúng người dùng, Agent ID và hồ sơ Agent đã đăng ký; lưu thông tin Pi Node Public Key cùng thông tin gói và thời hạn hiệu lực cần thiết để xác định đúng Agent/đối tượng dịch vụ. Việc ràng buộc Pi Node Public Key vào nội dung chứng chỉ và chính sách thay đổi khóa cần được thiết kế nhất quán với #063, không được coi Public Key tự nó là bằng chứng sở hữu khóa riêng.
+  - Sau khi thanh toán được xác minh, Cloudflare điều phối việc tạo yêu cầu cấp chứng chỉ và phân phối chứng chỉ tới Agent. Cloudflare không được tự ý giữ hoặc nhúng Master Private Key trong mã Cloudflare Worker thông thường.
+  - Chứng chỉ phải được ký bởi Master hoặc Authorized Certificate Issuer hợp lệ theo #061; Agent nhận chứng chỉ qua mô hình Agent chủ động pull đã thống nhất, kiểm tra chữ ký/chuỗi ủy quyền, Agent ID, phạm vi gói, thời hạn và các điều kiện hợp lệ trước khi kích hoạt.
+  - Sau khi nhận và xác minh/kích hoạt thành công, Agent gửi ACK có chữ ký bằng Agent Private Key, gắn với Order ID và Certificate Serial Number, về Cloud hoặc máy chủ Agent uy tín đã xác thực. Nếu Agent ngoại tuyến, yêu cầu/chứng chỉ được giữ trong hàng đợi an toàn và Agent gửi ACK khi kết nối lại.
+  - Phải phân biệt các trạng thái **thanh toán đã xác minh**, **đã tạo/cấp chứng chỉ**, **Agent đã nhận và xác minh**, và **Agent đã kích hoạt**. Chỉ ghi nhận từng trạng thái khi có bằng chứng tương ứng; không coi việc gửi yêu cầu hoặc đưa chứng chỉ vào hàng đợi là Agent đã nhận.
+  - Web App tuân thủ #064: chỉ hiển thị kết quả tổng thể cho người dùng; chỉ báo hoàn tất thành công khi toàn bộ quy trình bắt buộc kết thúc và Agent đã xác minh/kích hoạt chứng chỉ. Nếu thất bại, hiển thị một lỗi tại bước dừng; thử lại phải tiếp tục an toàn từ bước lỗi còn hiệu lực.
+- **Yêu cầu kỹ thuật và bảo mật bắt buộc:**
+  - Pi SDK được sử dụng ở phía ứng dụng để khởi tạo luồng thanh toán và nhận thông tin định danh giao dịch. Backend dùng Pi Platform API/Server API Key để xác minh và hoàn tất giao dịch theo đúng quy trình chính thức; Server API Key chỉ được lưu ở môi trường backend bảo mật, tuyệt đối không đưa vào Web App/frontend.
+  - Không cấp quyền dịch vụ chỉ dựa trên callback hoặc dữ liệu do trình duyệt gửi lên. Backend phải xác minh trạng thái giao dịch với Pi Platform API và chỉ kích hoạt cấp chứng chỉ sau khi xác nhận thanh toán hoàn tất hợp lệ.
+  - Xử lý callback lặp, retry, mất kết nối và tiến trình dở dang theo hướng idempotent; mỗi Order ID, payment ID, sự kiện thanh toán và Certificate Serial Number phải được liên kết rõ ràng để chống cấp gói/chứng chỉ trùng. Có cơ chế đối soát các giao dịch chưa hoàn tất hoặc trạng thái không rõ ràng.
+  - Tách dữ liệu đơn hàng/thanh toán, thời hạn thuê bao và lịch sử phát hành chứng chỉ thành các bản ghi có liên kết; giữ lịch sử kiểm toán, không ghi đè hoặc xóa mất bằng chứng giao dịch/chứng chỉ cũ khi gia hạn.
+  - Việc cấp phát phải kiểm tra quyền sở hữu/ủy quyền của người dùng đối với Agent được chọn và hồ sơ Agent hợp lệ trên Cloud. Không cho phép thay Agent ID hoặc thông tin định danh đích chỉ bằng dữ liệu không được xác thực.
+  - Duy trì kiến trúc Agent chủ động pull; không yêu cầu máy chủ chủ động kết nối vào Agent để gửi chứng chỉ. Hàng đợi cấp chứng chỉ phải tồn tại bền vững để xử lý Agent ngoại tuyến.
+  - Quy trình phải tương thích với cơ chế Master/Authorized Issuer ở #061 và nguyên tắc thông báo Web App ở #064; không tạo một cơ chế cấp chứng chỉ hoặc thông báo riêng mâu thuẫn với các mục đó.
+- **Các nội dung chưa chốt, không được coi là quyết định triển khai:**
+  - Chính sách gia hạn khi gói còn hiệu lực (cộng nối từ ngày hết hạn hiện tại) và khi gói đã hết hạn (bắt đầu từ thời điểm nào).
+  - Quy tắc nâng cấp/hạ cấp gói, hoàn tiền, hủy giao dịch, tranh chấp/đảo giao dịch và cách xử lý khi quyền lợi đã được cấp.
+  - Cấu trúc bảng/cơ sở dữ liệu cụ thể, schema Order/Payment/Subscription/Certificate, API nội bộ, thời gian retry và thời hạn lưu hàng đợi.
+  - Nội dung chính xác của Service Certificate, đặc biệt việc ràng buộc Pi Node Public Key, sẽ được chốt trong thiết kế giao thức chứng chỉ; không tự suy diễn rằng Pi SDK phát hành chứng chỉ.
+- **Lý do:** Tự động hóa trọn luồng mua gói đến kích hoạt dịch vụ, dùng Pi Network SDK/Platform API làm nguồn xác minh thanh toán, đồng thời bảo đảm chứng chỉ chỉ được cấp cho đúng Agent sau giao dịch hợp lệ và có bằng chứng Agent thực sự nhận, xác minh, kích hoạt.
+- **Trạng thái:** **Đã thống nhất luồng nghiệp vụ và các nguyên tắc kỹ thuật/bảo mật cấp cao; chưa chốt các chính sách gia hạn/hoàn tiền và schema/giao thức chi tiết; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung #061 về Master/Authorized Certificate Issuer, #062 về hồ sơ Agent trên Cloud, #063 về Pi Node Public Key và #064 về thông báo tổng thể trên Web App. Các mục này tiếp tục có hiệu lực và không bị thay thế.
+
