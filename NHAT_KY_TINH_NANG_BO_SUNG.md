@@ -976,3 +976,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Cho phép mở rộng hạ tầng nhiều máy chủ mà không cập nhật thủ công từng Agent; xác thực máy chủ bằng danh tính mật mã thay vì DNS/IP; đồng thời phân tán việc cấp chứng chỉ để mạng vẫn vận hành khi máy chủ trung tâm tạm gián đoạn, nhưng không phân phối Master Private Key.
 - **Trạng thái:** **Đã thống nhất định hướng kiến trúc và nguyên tắc ủy quyền; chưa chốt giao thức, tiêu chuẩn lựa chọn Issuer, cấu trúc chứng chỉ/định dạng khóa, cơ chế thu hồi/offline, chưa triển khai và chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho các quy định Agent Identity, Service Certificate, Server Control Plane và token thông báo tại các bản ghi trước; không thay thế các nguyên tắc bảo vệ Agent Private Key, Master Private Key hoặc việc tách quyền dịch vụ khỏi tư cách thành viên P2P.
+
+
+## #062 — 2026-12-25: Hồ sơ danh tính Agent trên Cloud độc lập với token thông báo và khóa mật mã
+
+- **Hạng mục:** Quy trình hình thành Agent ID, đăng ký hồ sơ Agent trên Cloud và yêu cầu chống gian lận nhân bản danh tính.
+- **Các điểm người dùng đã thống nhất/làm rõ:**
+  - Mỗi Agent phải có một danh tính riêng và một hồ sơ quản lý tương ứng được lưu trên máy chủ Cloud.
+  - **Agent ID là mã định danh độc lập**, không đồng nhất, không được hiểu là thành phần của Agent Key Pair và không được suy ra từ khóa riêng/khóa công khai. Agent ID và cặp khóa mật mã là hai thành phần riêng biệt, có mục đích khác nhau.
+  - Token thông báo/định tuyến chỉ phục vụ liên lạc, đánh thức hoặc định tuyến thông báo; tuyệt đối không được xem là Agent ID, bằng chứng sở hữu Agent hoặc căn cứ xác thực danh tính.
+  - Khi người dùng và Agent thực hiện đăng ký/ghép nối, phía Cloud phải tạo và lưu hồ sơ chính thức cho Agent. Hồ sơ này là căn cứ quản lý danh tính và các lần cấp chứng chỉ về sau.
+  - Việc cấp Service Certificate phải dựa trên danh tính Agent và hồ sơ Agent đã được đăng ký/xác minh, không dựa vào token thông báo.
+  - Agent ID phải đáp ứng yêu cầu chống gian lận nhân bản: không để nhiều bản sao cùng Agent ID đồng thời được công nhận và hoạt động như các Agent hợp lệ độc lập. Đây là yêu cầu bảo mật bắt buộc cần thiết kế và kiểm thử.
+  - Đối với Authorized Certificate Issuer, người dùng tự xây dựng và lựa chọn các Agent được tin cậy; Master là thẩm quyền quyết định/cấp ủy quyền. Không cần xây dựng hệ thống chấm điểm hoặc xếp hạng độ tin cậy phức tạp cho toàn mạng để lựa chọn Issuer.
+- **Các nội dung chưa chốt, không được coi là quyết định triển khai:**
+  - Chưa quyết định Agent tự sinh Agent ID hay Cloud cấp Agent ID rồi gửi cho Agent.
+  - Chưa chốt cơ chế kỹ thuật chống sao chép/nhân bản Agent ID. Chỉ tạo ID ngẫu nhiên đủ lớn và kiểm tra UNIQUE trên Cloud có thể ngăn trùng ngẫu nhiên/đăng ký trùng, nhưng tự nó không ngăn được việc sao chép dữ liệu Agent sang máy khác.
+  - Chưa chốt cách xử lý xung đột khi nhiều bản cùng Agent ID xuất hiện, tiêu chí xác định bản hợp lệ, cơ chế phục hồi/chuyển máy và quan hệ giữa Agent ID với bằng chứng sở hữu Agent Private Key.
+- **Lý do:** Danh tính Agent phải tồn tại độc lập với kênh thông báo và khóa mật mã; Cloud cần hồ sơ chuẩn để quản lý, xác minh và cấp chứng chỉ. Đồng thời phải ngăn kẻ khác sao chép danh tính để giả mạo hoặc vận hành nhiều bản dưới cùng một Agent ID.
+- **Trạng thái:** **Đã thống nhất các yêu cầu về danh tính riêng, hồ sơ Cloud, vai trò của token và căn cứ cấp chứng chỉ; yêu cầu chống nhân bản đã được xác định nhưng giải pháp kỹ thuật và nơi tạo Agent ID còn đang thảo luận. Chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung #061 về Master/Server Identity và ủy quyền cấp chứng chỉ; phải giữ nguyên các nguyên tắc Agent Key Pair, bảo vệ khóa riêng và phân biệt Agent Identity với Service Certificate ở các bản ghi trước.
