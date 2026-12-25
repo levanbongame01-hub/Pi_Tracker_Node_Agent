@@ -751,9 +751,9 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 
 ## #048 — 2026-12-25: Chuẩn hóa thuật ngữ “Agent tự rời đi”
 
-- **Quyết định:** Trong thiết kế hiện hành, dùng thuật ngữ **“Agent tự rời đi”** thay cho “Agent tự giải thể” hoặc cách diễn đạt khiến người đọc hiểu rằng một Agent có quyền giải thể toàn bộ vòng.
+- **Quyết định:** Trong thiết kế hiện hành, dùng thuật ngữ **“Agent tự rời đi”** thay cho “Agent tự tự rời đi” hoặc cách diễn đạt khiến người đọc hiểu rằng một Agent có quyền tự rời đi toàn bộ vòng.
 - **Ý nghĩa chính xác:** Mỗi Agent tự xác minh điều kiện và quyết định rời khỏi tư cách thành viên của vòng theo giao thức đã thống nhất. Các Agent khác cũng tự thực hiện việc rời đi khi thức dậy và xác minh thấy vòng không còn đủ điều kiện duy trì. Khi không còn Agent nào ở lại, vòng cũ đơn giản là không còn Agent hoạt động; Ring Ledger cũ vẫn được giữ làm lịch sử.
-- **Không có lệnh giải thể tập trung:** Không cần máy chủ, Global Ledger hoặc một Agent đơn lẻ phát lệnh giải thể toàn bộ vòng. Không tạo sự kiện “giải thể vòng” trên Global Ledger.
+- **Không có quyết định tự rời đi tập trung:** Không cần máy chủ, Global Ledger hoặc một Agent đơn lẻ phát quyết định tự rời đi toàn bộ vòng. Không tạo sự kiện “tự rời đi vòng” trên Global Ledger.
 - **Thời gian xác minh:** Giữ nguyên ngưỡng 10 phút đã được người dùng đồng ý tại #047; quy tắc phối hợp khi còn 2 hoặc 1 Agent được kế thừa từ quyết định nghiệp vụ trước đó, nhưng phải được diễn đạt là quyết định tự rời đi của Agent.
 - **Phạm vi hiệu lực:** Đây là chỉnh sửa thuật ngữ và làm rõ chủ thể hành động cho thiết kế hiện hành; các mục lịch sử trước đây được giữ nguyên để bảo toàn nhật ký quyết định, nhưng khi thiết kế/coding tiếp theo phải áp dụng thuật ngữ và cách hiểu mới tại #047–#048.
 - **Trạng thái:** Người dùng đã yêu cầu và xác nhận chỉnh thuật ngữ; chưa triển khai/chưa kiểm thử.
