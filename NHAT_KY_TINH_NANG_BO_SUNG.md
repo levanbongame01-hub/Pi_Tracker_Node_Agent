@@ -1140,3 +1140,35 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất yêu cầu và nguyên tắc bảo mật; chưa chốt schema dữ liệu, key lifecycle/recovery, threat model chi tiết, triển khai hoặc kiểm thử.**
 - **Liên hệ:** Agent Identity/Agent Key Pair, Docker standalone, local storage, logging, backup/cache và quy trình recovery. Không làm thay đổi nguyên tắc private key không được rời khỏi Agent.
 
+## #070 — 2026-12-25: Xác thực danh tính Agent khi gia nhập Ring và chia sẻ dữ liệu an toàn
+
+- **Hạng mục:** Thiết kế giao thức mật mã để các Agent xác minh lẫn nhau khi gia nhập Ring và đọc được dữ liệu được chia sẻ hợp lệ mà không làm lộ bí mật riêng.
+- **Mục tiêu đã giao ChatGPT quyết định kỹ thuật:** Các Agent phải xác minh được Agent ID gắn với đúng Agent Public Key, chứng minh bên tham gia đang nắm giữ Agent Private Key tương ứng, kiểm tra trạng thái thành viên/Ring hiện hành và chỉ chấp nhận dữ liệu chia sẻ có nguồn gốc, quyền truy cập và tính toàn vẹn hợp lệ.
+- **Xác thực danh tính:**
+  - Agent ID là định danh logic; Agent Key Pair là bằng chứng mật mã gắn với định danh đó.
+  - Khi tham gia hoặc tái xác thực, Agent cung cấp Agent ID, Agent Public Key và bằng chứng chứng chỉ/ủy quyền cần thiết.
+  - Các bên thực hiện challenge-response bằng nonce ngẫu nhiên, có chữ ký từ Agent Private Key; bên xác minh kiểm tra chữ ký bằng Public Key đã được xác thực. Không chấp nhận chỉ vì bên gửi tự khai Agent ID/Public Key.
+  - Challenge phải gắn ngữ cảnh giao thức, Ring ID, Ring Epoch và mục đích xác thực; chống replay, giả mạo, tráo phiên và downgrade.
+  - Việc gia nhập Ring còn phải qua kiểm tra điều kiện membership và cơ chế đồng thuận phân tán đã thống nhất. Xác thực mật mã chứng minh quyền kiểm soát khóa, không tự nó cấp quyền gia nhập Ring.
+  - Danh tính Agent không thay đổi chỉ vì Agent đổi IP, thiết bị mạng hoặc vị trí kết nối. Xử lý clone/khôi phục danh tính theo các nguyên tắc identity/recovery đã thống nhất.
+- **Phân loại và chia sẻ dữ liệu:**
+  - Phân biệt dữ liệu công khai/được phép chia sẻ trong Ring với dữ liệu riêng tư/bí mật chỉ Agent chủ sở hữu được phép truy cập.
+  - Không chia sẻ Agent Private Key, User Private Key, seed, token bí mật, thông tin xác thực hoặc dữ liệu riêng tư chỉ vì Agent đã gia nhập cùng Ring.
+  - Dữ liệu được phép chia sẻ phải có schema, chủ sở hữu/nguồn phát hành, phạm vi người nhận, phiên bản, thời hạn hoặc freshness khi phù hợp và chữ ký số để kiểm tra nguồn gốc/tính toàn vẹn.
+  - Chứng chỉ công khai dùng để xác minh chữ ký/danh tính không cần che giấu nội dung vốn được thiết kế để công khai; vẫn phải xác minh chữ ký, issuer, scope, validity, serial/revision và trạng thái hiện hành. Kênh truyền và bản lưu cục bộ vẫn được bảo vệ.
+  - Dữ liệu chia sẻ có tính nhạy cảm phải mã hóa cho đúng người nhận được phép. Phương án mặc định ưu tiên mã hóa envelope: dữ liệu mã hóa bằng khóa dữ liệu ngẫu nhiên (DEK) với AEAD; DEK được bọc riêng cho từng thành viên nhận bằng cơ chế mã hóa khóa công khai phù hợp; nội dung được ký bởi Agent phát hành. Không gửi hoặc dùng chung Agent Private Key.
+  - Agent nhận chỉ giải mã bằng khóa riêng của mình, sau đó kiểm tra chữ ký, quyền truy cập, Ring ID/Epoch, phiên bản và freshness trước khi sử dụng.
+- **Quản lý khóa và thay đổi membership:**
+  - Tách khóa định danh/chữ ký của Agent khỏi khóa mã hóa dữ liệu; không dùng trực tiếp cùng một khóa cho nhiều mục đích.
+  - Mọi khóa nhóm (nếu dùng cho broadcast hoặc tối ưu truyền dữ liệu) phải có phạm vi Ring và epoch, có quy trình cấp, xoay vòng, thu hồi và đồng bộ; không được là khóa toàn mạng dùng chung.
+  - Ưu tiên mã hóa theo từng người nhận cho dữ liệu cần kiểm soát quyền đọc; khóa nhóm chỉ được dùng khi mô hình quyền và giới hạn rủi ro được chứng minh phù hợp.
+  - Khi Agent gia nhập, chỉ cấp quyền đọc dữ liệu được phép từ thời điểm có hiệu lực; khi Agent rời Ring, cập nhật membership, xoay khóa/phạm vi mã hóa cho dữ liệu mới và chặn cấp phát tiếp theo cho Agent đó.
+  - Không tuyên bố có thể thu hồi tri thức hoặc plaintext mà Agent cũ đã đọc/lưu trước khi rời Ring; chỉ có thể kiểm soát dữ liệu mới và các bản sao còn nằm trong phạm vi quản lý giao thức.
+- **Bảo vệ truyền tải và lưu trữ:**
+  - Kênh P2P dùng xác thực hai chiều và mã hóa truyền tải; lớp bảo vệ kênh không thay thế chữ ký trên dữ liệu cần xác minh độc lập.
+  - Bản sao dữ liệu nhạy cảm lưu trên máy từng Agent tiếp tục tuân thủ #069: mã hóa at rest bằng khóa được bảo vệ và gắn với Agent nhận; không lưu plaintext bí mật trong log/cache/tệp tạm.
+  - Chống replay, thay thế, rollback, trùng lặp và dữ liệu từ Ring/Epoch cũ; xử lý đồng bộ idempotent.
+- **Nguyên tắc mật mã:** Không tự chế thuật toán. Chọn primitive và giao thức đã được kiểm chứng, dùng thư viện triển khai chuẩn; tách key purpose, quản lý nonce đúng quy tắc, xác minh chữ ký và AEAD trước khi tin dữ liệu. Chi tiết thuật toán, định dạng thông điệp, key lifecycle và threat model sẽ được đặc tả trước khi triển khai.
+- **Trạng thái:** **Đã thống nhất mục tiêu và kiến trúc bảo mật cấp cao; chưa chốt wire protocol/schema, bộ thuật toán/thư viện cụ thể, key rotation/recovery, triển khai hoặc kiểm thử.**
+- **Liên hệ:** #067–#069; Agent ID/Agent Key Pair; Ring ID/Ring Epoch; distributed membership consensus; P2P transport; local encryption at rest.
+
