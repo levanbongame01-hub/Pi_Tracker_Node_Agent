@@ -217,8 +217,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Hạng mục:** Kiến trúc thông tin và bố cục Dashboard Pi Node Agent.
 - **Nội dung thay đổi / yêu cầu đã thống nhất:**
   - Dashboard được tổ chức thành bốn khu vực chính:
-    1. **Tổng quan hệ thống:** trạng thái Agent và các chỉ số tổng quan có nguồn dữ liệu hợp lệ.
-    2. **Pi Node Monitoring:** các chỉ số Pi Node/Horizon đã xác minh, kèm trạng thái chưa có dữ liệu khi chưa có nguồn hợp lệ.
+    1. **Tổng quan hệ thống:** trạng thái Agent và các chỉ số tổng quan có nguồn dữ liệu hợp lệ.    2. **Pi Node Monitoring:** các chỉ số Pi Node/Horizon đã xác minh, kèm trạng thái chưa có dữ liệu khi chưa có nguồn hợp lệ.
     3. **P2P Network:** khu vực chính độc lập, có vị trí ngang hàng với Pi Node Monitoring; hiển thị trạng thái mạng, Agent/peer kết nối và hoạt động điểm danh khi các tính năng tương ứng đã được triển khai và xác minh.
     4. **System Information:** thông tin Windows, Docker, CPU, RAM, dung lượng lưu trữ và trạng thái Agent.
   - P2P Network không phải tiện ích phụ hoặc mục con của Pi Node Monitoring; đây là một phần cốt lõi của sản phẩm.
@@ -426,8 +425,7 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Nội dung thống nhất:**
   - Trạng thái online/offline được xác định bằng heartbeat thực tế có chữ ký hợp lệ, nhận đúng lượt và trong thời hạn quy định; không dựa vào giờ Windows của Agent.
   - Dùng Monotonic Clock để đo thời gian chờ heartbeat và tính timeout. Đồng hồ đơn điệu đo thời gian trôi qua, không bị ảnh hưởng khi đồng hồ lịch của máy bị chỉnh.
-  - Timestamp ghi trong heartbeat/khối sử dụng mốc thời gian chung đã được mạng xác minh; không lấy giờ máy cục bộ làm căn cứ thời gian chính thức.
-  - Chỉ tạo báo cáo vắng mặt khi không nhận được heartbeat hợp lệ sau thời hạn. Giữ cơ chế xác minh chéo của Node kế tiếp trước khi gửi cảnh báo.
+  - Timestamp ghi trong heartbeat/khối sử dụng mốc thời gian chung đã được mạng xác minh; không lấy giờ máy cục bộ làm căn cứ thời gian chính thức.  - Chỉ tạo báo cáo vắng mặt khi không nhận được heartbeat hợp lệ sau thời hạn. Giữ cơ chế xác minh chéo của Node kế tiếp trước khi gửi cảnh báo.
   - Mục tiêu ưu tiên: Agent vẫn hoạt động và gửi heartbeat hợp lệ thì không bị báo offline chỉ vì đồng hồ máy tính bị lệch.
 - **Lý do:** Tách việc ghi nhận thời điểm sự kiện khỏi việc đo thời gian chờ phản hồi, tránh báo offline giả do sai lệch đồng hồ hệ thống.
 - **Trạng thái:** Đã thống nhất nguyên tắc; chưa triển khai và kiểm thử. Chi tiết tạo/duy trì mốc thời gian chung và ngưỡng timeout vẫn tuân theo đặc tả, sẽ chốt ở bước kỹ thuật.
@@ -653,3 +651,66 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giữ số lượng Agent tham gia mạng ở mức cao, tăng khả năng hỗ trợ lẫn nhau và sức khỏe mạng P2P; đồng thời vẫn bảo vệ mô hình dịch vụ trả phí đối với chức năng cung cấp cho người dùng cuối.
 - **Trạng thái:** Người dùng đã xác nhận nguyên tắc phân tách quyền P2P và quyền dịch vụ. Cấu trúc chứng chỉ, giao thức lấy lệnh một chiều, xác minh thời gian đáng tin cậy, chống phát lại, đồng bộ gia hạn và chính sách cảnh báo sẽ do ChatGPT đặc tả tiếp. Chưa triển khai/chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #045–#047; không thay đổi quyền thành viên P2P, quy tắc đồng thuận tách vòng hoặc quy tắc Agent tự rời đi.
+
+## #049 — 2026-12-25: Cập nhật kiến trúc P2P, danh tính Agent, chứng chỉ dịch vụ, Global Notice Ledger và quy mô Ring
+
+- **Hạng mục:** Giao thức giao tiếp P2P, mở rộng mạng, định danh/chống sao chép Agent, chứng chỉ dịch vụ, thông báo chung và tổ chức Ring.
+- **Nội dung / quyết định người dùng đã đồng ý:**
+
+  **1. Tái sử dụng giao thức P2P đã được kiểm chứng**
+  - Không tự phát minh toàn bộ giao thức mạng từ đầu; ưu tiên tái sử dụng các giao thức, thuật toán và thư viện đã được triển khai rộng rãi, có tài liệu và đã được kiểm chứng trong các mạng phân tán.
+  - Chọn **libp2p** làm nền tảng P2P để xây dựng overlay network riêng cho Pi Node Agent.
+  - Định hướng các thành phần giao thức:
+    - **Kademlia DHT** cho khám phá/tìm kiếm peer.
+    - **QUIC** làm transport ưu tiên.
+    - **TLS 1.3** bảo vệ kênh truyền.
+    - **GossipSub** lan truyền thông báo/sự kiện phù hợp.
+    - **Request–Response** cho trao đổi dữ liệu có mục tiêu.
+    - **AutoNAT, hole punching và Circuit Relay** để hỗ trợ Agent sau NAT/CGNAT/Firewall.
+    - Đồng bộ dữ liệu theo hash, sequence, checkpoint và chỉ yêu cầu phần dữ liệu còn thiếu/thay đổi (delta), tránh tải lại toàn bộ khi không cần.
+  - Các Agent kết nối thưa, có giới hạn; **không thiết kế full-mesh** và không yêu cầu mỗi Agent kết nối trực tiếp với tất cả Agent trong Ring hoặc toàn mạng.
+  - libp2p là bộ công cụ nền tảng, không tự bảo đảm hệ thống nhẹ; phải cấu hình giới hạn peer, luồng đồng thời, fanout, kích thước thông điệp, cache, tốc độ gửi và xử lý churn để phù hợp máy tính gia đình và mục tiêu mở rộng đến hàng triệu Agent.
+  - Pi Node Agent chạy overlay P2P riêng; không mặc định có quyền truy cập hoặc tái sử dụng giao thức nội bộ, API hay dữ liệu mạng riêng của Pi Core Team. Việc này không được làm ảnh hưởng container, dữ liệu hoặc cấu hình Pi Core Team theo #011.
+  
+  **2. Danh tính Agent và chống sao chép**
+  - **Agent ID và Agent Key Pair** do hệ thống Pi Node Agent quản lý là định danh chính; Agent Private Key chứng minh quyền sở hữu danh tính và không được rời khỏi Agent.
+  - **Pi Node ID** do Pi Core Team cấp (nếu có và có thể xác minh độc lập) chỉ là định danh bổ sung tùy chọn, không bắt buộc để Agent tham gia mạng và không thay thế Agent ID/Agent Key Pair.
+  - Mỗi Agent ID chỉ được công nhận **một phiên bản hoạt động hợp lệ**. Nếu phát hiện nhiều bản sao cùng Agent ID, không cho phép các bản sao đồng thời hoạt động dưới cùng danh tính.
+  - Việc xác định bản hợp lệ phải dựa trên bằng chứng mật mã và trạng thái mạng có thể kiểm chứng; không lựa chọn chỉ dựa vào IP, thời điểm online hoặc một tín hiệu đơn lẻ. Nếu bằng chứng chưa đủ hoặc mâu thuẫn, phải đánh dấu nghi vấn và hạn chế thao tác nhạy cảm cho đến khi xác minh.
+  - TPM/hardware-backed key hoặc attestation có thể là tín hiệu tăng độ tin cậy khi thiết bị hỗ trợ, nhưng không được tuyên bố là bảo đảm tuyệt đối chống sao chép/clone.
+  
+  **3. Chứng chỉ gói dịch vụ và quyền P2P**
+  - Chứng chỉ dịch vụ do máy chủ phát hành và ký bằng Master Keypair; Master Private Key không được phân phối cho Agent. Agent tự lưu chứng chỉ của mình; Agent khác không lưu hộ hoặc khôi phục chứng chỉ thay Agent.
+  - Chứng chỉ phải gắn với Agent ID, Agent Public Key, Package ID, Certificate ID, phiên bản và thời hạn; việc xác minh chữ ký phát hành phải tách biệt với bằng chứng Agent đang nắm Agent Private Key.
+  - Chứng chỉ gói dịch vụ tiêu chuẩn có thời hạn 1 tháng hoặc 3 tháng; gói Early Supporter được thống nhất thời hạn chứng chỉ 1 năm. Nếu mất chứng chỉ dịch vụ, Agent mất quyền dịch vụ tương ứng cho đến khi được cấp lại theo chính sách; điều này không tự động làm mất danh tính hoặc tư cách thành viên P2P.
+  - Hết hạn chứng chỉ chỉ giới hạn dịch vụ cung cấp cho người dùng cuối. Agent hết hạn vẫn phải điểm danh, đồng bộ, xác minh, tham gia hoạt động P2P và hỗ trợ Agent khác; Agent còn hạn vẫn phải hỗ trợ Agent hết hạn. Không được dùng trạng thái gói dịch vụ để loại Agent khỏi Ring hoặc tước quyền tham gia P2P.
+  - Ưu tiên kiểm soát chặt khâu cấp chứng chỉ để giảm nhu cầu thu hồi. Thu hồi là cơ chế ngoại lệ; trạng thái không thể xác minh phải được phân biệt với trạng thái đã thu hồi.
+  - Gói Early Supporter là chương trình giới hạn số lượng ở mức **vài nghìn gói** và thời gian phát hành trong vòng 1 năm; mỗi chứng chỉ thuộc gói này có kỳ hạn 1 năm. Số lượng chính xác chưa được chốt. Việc kết thúc thời gian phát hành không tự động thu hồi chứng chỉ đã cấp còn hiệu lực.
+  
+  **4. Global Notice Ledger (GNL)**
+  - Thống nhất sử dụng **Global Notice Ledger** làm sổ cái/thành phần lưu trữ các thông báo chung của toàn mạng; lưu toàn bộ lịch sử thông báo vì số lượng thông báo chung dự kiến không lớn.
+  - GNL chứa các thông báo chung như thu hồi hàng loạt theo Package ID/nhóm phát hành, thông báo thu hồi chứng chỉ cá nhân/nhóm, cập nhật phiên bản phần mềm/giao thức, thông báo bảo mật/bảo trì và chính sách chung.
+  - Mỗi thông báo cần có ID duy nhất, sequence, loại/phạm vi áp dụng, thời điểm phát hành/hiệu lực, liên kết hash với sự kiện trước và chữ ký hợp lệ. Sửa đổi/đính chính phải tạo sự kiện mới tham chiếu thông báo cũ; không âm thầm sửa hoặc xóa lịch sử.
+  - GNL không phải nơi lưu toàn bộ hồ sơ cá nhân, chứng chỉ riêng, heartbeat, hoạt động từng Agent hoặc Ring Ledger. Chứng chỉ riêng vẫn do Agent sở hữu tự lưu.
+  - Có thể dùng checkpoint và đồng bộ delta để giảm chi phí tải; checkpoint không có nghĩa là xóa lịch sử thông báo.
+  
+  **5. Điều chỉnh quy mô Ring**
+  - Bộ thông số cũ **100 / 50 / 56** tại #016–#020 được thay thế bằng bộ thông số mới do người dùng xác nhận:
+    - **32 Agent:** giới hạn tối đa mỗi Ring.
+    - **16 Agent:** mốc/quy mô Ring chuyển tiếp.
+    - **22 Agent:** ngưỡng kích hoạt tách Ring.
+  - Khi Ring chuyển tiếp đạt 22 Agent, thực hiện phân chia **16 + 6**: 16 Agent tạo Ring mới; 6 Agent còn lại tiếp tục làm nhóm chuyển tiếp theo chu kỳ mở rộng.
+  - Giữ nguyên các nguyên tắc đã thống nhất về đồng thuận phân tán, danh sách biểu quyết được khóa, thời hạn biểu quyết 5 phút, ngưỡng đồng ý 1/3 làm tròn lên và lựa chọn 6 phiếu đồng ý hợp lệ sớm nhất, trừ khi có bản ghi sau thay đổi rõ ràng. Với tập biểu quyết gồm 22 Agent, ngưỡng 1/3 tương ứng tối thiểu 8 phiếu đồng ý hợp lệ.
+  - Ring mới có Ring ID/Ring Epoch riêng và Ring Ledger độc lập; không trộn lịch sử Ring Ledger giữa các vòng.
+  - Không bắt buộc kết nối trực tiếp toàn bộ thành viên. Lớp P2P định tuyến bằng kết nối thưa và các giao thức đã chọn ở mục 1.
+  - Quy tắc Agent khi tách vòng, rời vòng hoặc gia nhập vòng chỉ lưu Global Ledger, không lưu Ring Ledger cũ hoặc mới, tiếp tục áp dụng theo #046–#047.
+- **Lý do:** Tận dụng giao thức P2P đã được kiểm chứng để giảm rủi ro tự thiết kế sai; hạn chế tài nguyên mạng và máy tính gia đình; bảo vệ danh tính Agent; tách quyền dịch vụ khỏi quyền thành viên P2P; lưu thông báo chung có thể xác minh; giảm kích thước Ring để cải thiện khả năng kết nối và đồng bộ.
+- **Trạng thái:** Các nguyên tắc và lựa chọn kiến trúc nêu trên đã được người dùng đồng ý. **Chưa triển khai, chưa kiểm thử tải và chưa chứng minh hiệu năng ở quy mô hàng triệu Agent.** Các tham số cấu hình libp2p, thuật toán/định dạng thông điệp ứng dụng, cơ chế xác minh clone, định dạng GNL, quy trình thu hồi ngoại lệ và chi tiết đồng bộ vẫn cần được đặc tả kỹ thuật.
+- **Các nội dung chưa được chốt, không được tự suy diễn thành quyết định cuối cùng:**
+  1. Số lượng peer kết nối trực tiếp tối ưu cho mỗi Agent; mọi con số dùng trong thử nghiệm chỉ là tham số thử nghiệm cho đến khi đo kiểm.
+  2. Số lượng phát hành chính xác của Early Supporter (mới thống nhất “vài nghìn”).
+  3. Chi tiết cơ chế thu hồi chứng chỉ và bằng chứng trạng thái mới nhất; ưu tiên kiểm soát khâu cấp phát, chưa chốt toàn bộ giao thức thu hồi.
+  4. Mọi bảo đảm kỹ thuật cụ thể của Pi Core Team đối với Pi Node ID; Pi Node ID chỉ được dùng làm tín hiệu bổ sung nếu có bằng chứng xác minh được.
+  5. Cơ chế lưu trữ/phân phối Ring Ledger và truy xuất bằng chứng vòng mà vẫn tuân thủ #046–#047.
+- **Liên hệ:** Cập nhật quy mô Ring đã ghi tại #016–#020; bổ sung kiến trúc dữ liệu tại #045–#047 và phân tách quyền dịch vụ/P2P tại #048. Các bản ghi cũ được giữ nguyên làm lịch sử; khi có khác biệt, áp dụng quyết định mới tại bản ghi này đối với các nội dung được nêu rõ.
+
