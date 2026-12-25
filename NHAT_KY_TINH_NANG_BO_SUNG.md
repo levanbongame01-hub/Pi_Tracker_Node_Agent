@@ -643,3 +643,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Duy trì khả năng đăng ký thành viên khi máy chủ trung tâm gián đoạn, nhưng vẫn kiểm soát được quyền ủy nhiệm và cho phép chủ sở hữu lấy lại quyền điều hành trung tâm một cách an toàn.
 - **Trạng thái:** Đã thống nhất quy tắc nghiệp vụ và phân công trách nhiệm kỹ thuật; giao thức ủy nhiệm, phạm vi/thời hạn/thu hồi quyền, định dạng chứng chỉ, chống cấp trùng, xử lý xung đột và quy trình đồng bộ/khôi phục sẽ do thiết kế kỹ thuật cụ thể hóa. Chưa triển khai, chưa kiểm thử.
 - **Ghi chú:** Bản ghi này không thay đổi cơ chế đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái đã thống nhất ở #019–#041.
+
+
+## #043 — 2026-12-25: Xác minh quyền sở hữu bằng đồng thuận đa Agent, co giãn theo quy mô mạng
+
+- **Hạng mục:** Khôi phục quyền điều hành trung tâm, xác minh quyền sở hữu, quản lý Master Key và lan truyền thông tin P2P.
+- **Nội dung / quyết định người dùng đã thống nhất:**
+  - Master Public Key được tích hợp sẵn trong Agent làm khóa công khai gốc để mọi Agent có thể độc lập kiểm tra chữ ký trong yêu cầu chứng minh quyền sở hữu/khôi phục quyền điều hành.
+  - Master Private Key chỉ do chủ sở hữu kiểm soát; không phân phối cho máy chủ, Agent tin cậy hoặc các Agent xác minh.
+  - Việc khôi phục quyền điều hành **không được chỉ do một Agent tin cậy hoặc riêng nhóm Agent tin cậy quyết định**. Phải có sự xác minh và công nhận của một số lượng Agent độc lập khác trong mạng theo cơ chế đồng thuận.
+  - Cơ chế xác minh phải hoạt động ở mọi quy mô mạng, từ giai đoạn khởi đầu chỉ có ít Agent đến mạng có hàng triệu Agent; không cố định một quy mô hội đồng duy nhất.
+  - Quy mô hội đồng, thành phần Agent đủ điều kiện và ngưỡng đồng thuận phải tự điều chỉnh theo quy mô thực tế, đồng thời không được tính nhiều phiếu từ cùng một danh tính Agent.
+  - Thông tin yêu cầu xác minh và kết quả đồng thuận được lan truyền qua mạng P2P; toàn bộ Agent có thể tự kiểm tra chứng nhận kết quả thay vì phải tham gia trực tiếp vào mọi vòng bỏ phiếu.
+- **Định hướng kỹ thuật được giao cho ChatGPT:**
+  - Tự thiết kế cơ chế chọn hội đồng, ngưỡng biểu quyết, xác minh độc lập, chống Sybil, chống phát lại, quản lý epoch và lan truyền Gossip phù hợp với từng quy mô.
+  - Tách biệt đồng thuận khôi phục quyền sở hữu/quyền điều hành với đồng thuận tách vòng tại #019–#020; không tự động áp dụng ngưỡng của cơ chế tách vòng cho việc khôi phục quyền điều hành.
+  - Thiết kế riêng quy trình khẩn cấp khi Master Private Key bị lộ hoặc bị đánh cắp, bao gồm thay/thu hồi khóa an toàn. Chữ ký hợp lệ từ Master Key tự nó chỉ chứng minh quyền kiểm soát khóa riêng tương ứng, không thể chứng minh khóa đó chưa bị đánh cắp.
+  - Không để một Agent, một nhóm Agent ủy quyền hoặc máy chủ trung tâm đơn phương thay đổi Master Public Key hay chiếm quyền sở hữu.
+- **Lý do:** Bảo vệ quyền sở hữu trước nguy cơ Agent tin cậy hoặc hạ tầng trung tâm bị tấn công; đồng thời bảo đảm quy trình xác minh không đòi hỏi mạng phải đạt trước một số lượng Agent lớn cố định và có thể mở rộng đến hàng triệu Agent.
+- **Trạng thái:** **Đã thống nhất nguyên tắc nghiệp vụ và giao trách nhiệm thiết kế kỹ thuật; chưa chốt giao thức/thuật toán cụ thể, chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung cho #042 về ủy quyền Agent tin cậy và khôi phục quyền điều hành khi máy chủ trung tâm gián đoạn. Không thay thế các quy tắc tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
