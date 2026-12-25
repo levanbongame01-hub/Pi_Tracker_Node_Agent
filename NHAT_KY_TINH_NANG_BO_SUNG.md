@@ -227,24 +227,11 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã thống nhất cấu trúc bốn khu vực; chưa thiết kế UI chi tiết, chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cách trình bày cho phạm vi metrics tại #012; tiếp tục tuân thủ ranh giới dữ liệu và Docker tại #011.
 
-## 2026-12-24 — Bản ghi #014: Lưu trữ lịch sử điểm danh phân tán giữa các Agent và xoay vòng dữ liệu
+## 2026-12-24 — Bản ghi #014: Lưu trữ lịch sử điểm danh — quy tắc hiện hành được cập nhật tại #040
 
-- **Hạng mục:** P2P Network, xác thực điểm danh, lưu trữ lịch sử và tối ưu dung lượng.
-- **Nội dung / yêu cầu người dùng đã nêu:**
-  - Lịch sử điểm danh không được ghi và phụ thuộc vào máy chủ trung tâm làm nơi lưu trữ chính. Các Agent trong mạng P2P tự lưu trữ và trao đổi lịch sử điểm danh của nhau theo mô hình phân tán, lấy cảm hứng từ nguyên lý blockchain.
-  - Bản ghi điểm danh cần gắn với danh tính Agent và được ký bằng khóa bí mật tương ứng để các Agent khác có thể xác minh tính xác thực; không được giả mạo hoặc tự ý sửa lịch sử của Agent khác.
-  - Dữ liệu lịch sử cần có cơ chế liên kết/kiểm chứng tính toàn vẹn và trình tự, để có thể phát hiện bản ghi bị sửa đổi hoặc thiếu hụt.
-  - Áp dụng chu kỳ 100 vòng điểm danh: sau khi hoàn thành 100 vòng, hệ thống rút gọn phần dữ liệu chi tiết của 90 vòng cũ, chỉ giữ 10 vòng gần nhất ở dạng chi tiết; tiếp tục áp dụng chu kỳ tương tự cho các vòng tiếp theo nhằm hạn chế tăng dung lượng lưu trữ.
-  - Khi rút gọn dữ liệu cũ, cần nghiên cứu cơ chế checkpoint/tóm tắt mật mã để vẫn kiểm chứng được tính liên tục và toàn vẹn của lịch sử đã được rút gọn, thay vì xóa dấu vết kiểm chứng.
-- **Lý do:** Bảo đảm lịch sử điểm danh tiếp tục tồn tại và được xác minh trong mạng P2P mà không phụ thuộc máy chủ trung tâm; hạn chế dung lượng lưu trữ tăng không kiểm soát khi số Agent và số vòng điểm danh ngày càng lớn.
-- **Trạng thái:** **Đã ghi nhận yêu cầu kiến trúc; chưa chốt mô hình phân phối/lưu bản sao giữa các Agent, cấu trúc bản ghi/checkpoint, quy tắc xác minh và phục hồi; chưa triển khai, chưa kiểm thử.**
-- **Các điểm cần thiết kế tiếp:**
-  1. Xác định mỗi Agent lưu toàn bộ lịch sử của mạng hay chỉ lưu một phần lịch sử theo cơ chế phân phối dữ liệu.
-  2. Định nghĩa chính xác “100 vòng” là chu kỳ điểm danh nào, cách đánh số vòng và xử lý Agent offline/tham gia muộn.
-  3. Thiết kế cấu trúc bản ghi có chữ ký, sequence/round, định danh sự kiện và liên kết hash; quy tắc chống phát lại, trùng lặp và rollback.
-  4. Thiết kế checkpoint cho 90 vòng được rút gọn, cách các Agent xác minh checkpoint và cách khôi phục/đối chiếu khi các bản sao không đồng nhất.
-  5. Xác định chính sách sao chép, số bản sao tối thiểu, lựa chọn Agent lưu trữ và xử lý trường hợp Agent mất dữ liệu hoặc rời mạng.
-- **Liên hệ:** Bản ghi này cụ thể hóa yêu cầu P2P Network tại #013. Cần được đối chiếu với đặc tả P2P gốc và các giao thức hiện có trước khi chốt thiết kế; không tự ý thay thế hoặc làm thay đổi giao thức cũ khi chưa đối chiếu.
+- **Quy tắc hiện hành:** Mỗi Agent duy trì bản sao sổ cái theo phạm vi được phép đồng bộ. Đối với Ring Ledger, áp dụng chính sách theo #040: mỗi chu kỳ 100 vòng điểm danh, cắt bỏ 90 vòng cũ và giữ 10 vòng mới nhất, sau khi checkpoint và điều kiện xác minh đã đạt.
+- Các mô tả lưu trữ cũ theo cửa sổ 6 giờ hoặc các biến thể trước đây không còn hiệu lực; không dùng chúng khi thiết kế hoặc triển khai.
+- **Trạng thái:** #040 là nguồn quy tắc hiện hành về lưu trữ Ring Ledger. Global Ledger có chính sách lưu trữ riêng, không tự động áp dụng quy tắc 100/90/10.
 
 ## 2026-12-24 — Bản ghi #015: Vòng đầu tiên là vòng chuyển tiếp khi mạng mới khởi chạy
 
@@ -364,135 +351,48 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Trạng thái:** **Đã thống nhất ngưỡng duy trì tối thiểu 3 Agent hoạt động; cách xử lý khi số Agent hoạt động giảm xuống dưới 3, cũng như cơ chế Agent cũ quay lại, vẫn cần được thống nhất; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung cho quy tắc tách vòng 56 → 50 + 6 và vòng mới có sức chứa 100 tại #016, #017, #018 và #020. Không thay đổi ngưỡng biểu quyết 1/3 hoặc thời hạn 5 phút tại #020.
 
-## 2026-12-24 — Bản ghi #022: Biểu quyết giải thể vòng khi số Agent hoạt động dưới 3 và quy trình Agent khởi động lại
+## 2026-12-24 — Bản ghi #022: Agent tự rời đi khi vòng không còn đủ thành viên
 
-- **Hạng mục:** P2P Network, xử lý vòng thiếu thành viên, giải thể vòng và phục hồi sau sự cố mất kết nối/nguồn điện.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Ngưỡng duy trì hoạt động bình thường của vòng là **ít nhất 3 Agent đang hoạt động**, tiếp nối quy tắc tại #021. Khi số Agent hoạt động giảm xuống **dưới 3**, vòng có quyền kích hoạt quy trình biểu quyết giải thể.
-  - **Khi còn 2 Agent hoạt động:** cả hai phải đồng ý giải thể và ký xác nhận. Nếu một Agent mất kết nối trong lúc biểu quyết, Agent còn lại là Agent cuối cùng và có quyền đưa ra quyết định cuối cùng.
-  - **Khi chỉ còn 1 Agent hoạt động:** Agent đó có quyền biểu quyết quyết định giải thể; không phải chờ các Agent mất kết nối thức dậy.
-  - Khi quyết định giải thể đã đáp ứng điều kiện và có chữ ký hợp lệ theo quy tắc tương ứng, máy chủ có trách nhiệm xác minh và ghi nhận, không có quyền tùy ý phủ quyết quyết định hợp lệ. Máy chủ chỉ được từ chối ghi nhận khi phát hiện lỗi giao thức/xác thực, ví dụ chữ ký không hợp lệ, sai Ring Epoch hoặc yêu cầu trùng lặp/đã xử lý.
-  - Quyết định giải thể phải gắn với định danh vòng, Ring Epoch và thông tin phiên/yêu cầu; chữ ký được tạo bằng khóa riêng của Agent.
-  - Nếu Agent đã ký quyết định nhưng chưa kịp gửi lên máy chủ trước khi mất kết nối hoặc sụp nguồn, quyết định/chữ ký phải được lưu bền vững trên thiết bị. Khi khởi động lại, Agent có thể gửi lại để máy chủ xác minh và ghi nhận; không làm mất quyết định chỉ vì gián đoạn kết nối.
-  - **Trình tự bắt buộc khi Agent thức dậy/khởi động lại:**
-    1. Trước tiên kiểm tra với máy chủ xem vòng của mình đã có quyết định giải thể được ghi nhận hay chưa; đồng thời đối chiếu Ring ID và Ring Epoch để không tự khôi phục một cấu trúc đã hết hiệu lực.
-    2. Nếu thiết bị có quyết định giải thể đã ký đang chờ gửi/ghi nhận, khôi phục và gửi lại để xác minh theo giao thức.
-    3. Nếu vòng chưa được ghi nhận giải thể, Agent kiểm tra lại danh sách thành viên và đếm số Agent đang hoạt động.
-    4. Nếu số Agent hoạt động vẫn dưới 3, Agent có quyền tham gia/kích hoạt biểu quyết giải thể theo quy tắc nêu trên; nếu từ 3 trở lên thì không khởi tạo biểu quyết giải thể chỉ dựa trên trạng thái thiếu thành viên trước khi sụp.
-    5. Chỉ chuyển về vòng chuyển tiếp sau khi quyết định giải thể hợp lệ đã được xác minh và ghi nhận; Agent không tự ý chuyển vòng hoặc tự khôi phục cấu trúc cũ chỉ dựa trên dữ liệu cục bộ.
-  - Nếu nhiều Agent thức dậy cùng lúc, từng Agent đều phải tuân thủ trình tự kiểm tra trạng thái giải thể trước, sau đó mới đếm lại số thành viên hoạt động và xác định có đủ điều kiện biểu quyết hay không. Việc thức dậy đồng thời không được tự tạo ra hai cấu trúc vòng có hiệu lực.
-- **Lý do:** Tránh vòng bị treo vô thời hạn khi chỉ còn một hoặc hai Agent; cho phép thành viên còn hoạt động xử lý tình trạng thiếu thành viên, đồng thời ngăn Agent khởi động lại sử dụng nhầm cấu trúc vòng cũ hoặc tạo ra trạng thái split-brain.
-- **Trạng thái:** **Đã thống nhất các nguyên tắc nghiệp vụ nêu trên; giao thức xác định số Agent hoạt động, thời điểm chốt biểu quyết, xử lý đồng thời, chứng chỉ/quyết định giải thể, cơ chế máy chủ xác minh và chống split-brain vẫn cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
-- **Các điểm cần đặc tả tiếp:**
-  1. Cách xác định một Agent thực sự đang hoạt động và cách các Agent xác minh cùng một tập hợp thành viên tại thời điểm biểu quyết.
-  2. Cách xử lý trường hợp Agent cuối cùng quyết định giải thể nhưng mạng bị phân vùng hoặc máy chủ tạm thời không truy cập được.
-  3. Định dạng quyết định/chứng chỉ giải thể, chữ ký, Ring Epoch, mã phiên, chống phát lại và lưu trữ bền vững trên thiết bị.
-  4. Cách xử lý nhất quán khi quyết định đã được hai Agent ký trước khi sụp nhưng nhiều Agent thức dậy đồng thời; phải tuân thủ trình tự kiểm tra trạng thái giải thể trước, rồi đếm lại thành viên hoạt động, không tự suy diễn kết quả ngoài giao thức.
-  5. Cơ chế máy chủ xác minh và phát hành xác nhận ghi nhận mà không trở thành chủ thể có quyền tùy ý quyết định thay mạng P2P.
-- **Liên hệ:** Bổ sung và cụ thể hóa phần xử lý dưới ngưỡng 3 Agent còn để mở tại #021; tiếp tục áp dụng nguyên tắc đồng thuận phân tán, chữ ký Agent và Ring Epoch tại #019–#020. Không thay đổi quy tắc tách vòng 56 → 50 + 6 hoặc ngưỡng biểu quyết tách vòng 1/3 tại #020; đây là quy trình riêng cho biểu quyết giải thể vòng khi số Agent hoạt động dưới 3.
+- **Ngưỡng duy trì:** Vòng cần ít nhất 3 Agent hoạt động để tiếp tục vận hành bình thường. Khi số Agent hoạt động có thể xác minh thấp hơn 3, từng Agent còn giữ tư cách thành viên bắt đầu quy trình xác minh trước khi tự rời đi.
+- **Thời gian xác minh hiện hành: 10 phút.** Trong khoảng này, Agent kiểm tra heartbeat có chữ ký hợp lệ, khả năng liên lạc, Ring ID, Ring Epoch và trạng thái thành viên được ghi nhận trong Ring Ledger. Nếu xác minh lại được ít nhất 3 Agent hoạt động hợp lệ, hủy quy trình tự rời đi.
+- Hết 10 phút mà vẫn dưới ngưỡng, xử lý theo số thành viên có thể xác minh:
+  - Còn 2 Agent: cần cả hai đồng ý/ký xác nhận tự rời đi. Nếu một Agent mất kết nối trong quá trình quyết định, Agent còn lại có quyền quyết định cuối cùng theo quy tắc đã thống nhất.
+  - Chỉ còn 1 Agent: Agent đó tự quyết định rời vòng sau khi hoàn tất xác minh.
+- **Không có lệnh giải thể tập trung:** Agent tự xác minh và tự rời đi; không cần máy chủ hoặc Global Ledger cho phép, ghi nhận hay phát lệnh. Không tạo sự kiện tự rời đi/giải thể trên Global Ledger.
+- Agent thức dậy sau phải đọc Ring Ledger cũ đang lưu trên thiết bị, kiểm tra các bản ghi tự rời đi có chữ ký hợp lệ của thành viên trước đó và xác minh đúng Ring ID/Ring Epoch. Nếu mọi thành viên khác đã tự rời đi, Agent cuối cùng thực hiện quy trình xác minh 10 phút rồi tự rời đi.
+- Không được coi mất heartbeat, tắt máy, ngủ hoặc mất kết nối tạm thời là bằng chứng một Agent đã tự rời đi. Nếu dữ liệu sổ cái thiếu, hỏng hoặc chưa xác minh được, không được kết luận rằng thành viên đó đã rời đi.
+- **Trạng thái:** Quy tắc nghiệp vụ và thời gian 10 phút đã được người dùng đồng ý. Giao thức chứng minh trạng thái rời đi, xử lý phân vùng mạng và chống hai nhóm cùng nhận một Ring Epoch còn hiệu lực phải được đặc tả trước khi triển khai.
 
-## 2026-12-24 — Bản ghi #023: Agent giữ danh tính khi quay về vòng chuyển tiếp sau giải thể
+## 2026-12-24 — Bản ghi #023: Agent giữ danh tính khi tự rời vòng và gia nhập vòng khác
 
-- **Hạng mục:** P2P Network, tái gia nhập vòng chuyển tiếp sau khi vòng cũ được giải thể.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Khi vòng cũ được giải thể hợp lệ và Agent chuyển về vòng chuyển tiếp, Agent **giữ nguyên danh tính và cặp khóa riêng/công khai** của mình; không tạo danh tính Agent mới chỉ vì thay đổi vòng.
-  - Agent được cấp **vị trí thành viên mới** trong vòng chuyển tiếp theo **thứ tự gia nhập/yêu cầu tái gia nhập được giao thức xác minh**.
-  - Vị trí thành viên trong vòng cũ không được mặc nhiên giữ nguyên hoặc dùng lại làm vị trí trong vòng chuyển tiếp.
-- **Lý do:** Bảo toàn danh tính lâu dài của Agent trong mạng P2P, đồng thời bảo đảm việc sắp xếp thành viên của vòng chuyển tiếp phản ánh đúng thứ tự gia nhập sau khi giải thể.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cách ghi nhận thứ tự yêu cầu tái gia nhập một cách có thể xác minh và cách cấp vị trí trong vòng chuyển tiếp cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung cho quy trình giải thể và khởi động lại tại #022. Không thay đổi danh tính Agent, chữ ký bằng khóa riêng hoặc nguyên tắc Ring Epoch tại #019–#022.
+- Agent tự rời đi vẫn giữ nguyên Agent ID và cặp khóa của mình; việc rời một vòng không tạo danh tính Agent mới.
+- Khi gia nhập vòng chuyển tiếp hoặc vòng khác theo quy trình được xác minh, Agent nhận vị trí thành viên mới theo thứ tự gia nhập hợp lệ; không sử dụng lại vị trí của vòng cũ.
+- Việc tự rời đi và gia nhập vòng khác là hai trạng thái riêng; không được nhập lịch sử Ring Ledger cũ vào Ring Ledger của vòng mới.
+- **Trạng thái:** Nguyên tắc giữ danh tính và cấp vị trí mới được giữ nguyên. Cách chứng minh thứ tự gia nhập và chuyển trạng thái thành viên cần được đặc tả; chưa triển khai.
 
-## 2026-12-24 — Bản ghi #024: Vòng đã giải thể mất hiệu lực vĩnh viễn
+## 2026-12-24 — Bản ghi #024: Agent đã tự rời vòng không tự khôi phục tư cách thành viên cũ
 
-- **Hạng mục:** P2P Network, hiệu lực vòng và xử lý Agent cũ quay lại sau giải thể.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Khi một vòng được giải thể hợp lệ, vòng đó **mất hiệu lực**.
-  - Vòng đã mất hiệu lực không được khôi phục hoặc tái hoạt động, kể cả khi các Agent thành viên cũ cùng khởi động lại hoặc kết nối trở lại.
-  - Agent cũ muốn tiếp tục tham gia mạng phải gia nhập lại vòng chuyển tiếp theo quy trình tái gia nhập đã thống nhất tại #023: giữ nguyên danh tính/cặp khóa, nhưng nhận vị trí thành viên mới theo thứ tự yêu cầu được giao thức xác minh.
-  - Không được dùng dữ liệu thành viên, vị trí hoặc trạng thái cũ để tự phục hồi vòng đã giải thể.
-- **Lý do:** Bảo đảm quyết định giải thể có hiệu lực dứt khoát, tránh tái xuất hiện cấu trúc vòng cũ và ngăn trạng thái split-brain khi các Agent cũ thức dậy ở những thời điểm khác nhau.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế kỹ thuật đánh dấu vòng hết hiệu lực, lan truyền/xác minh quyết định giải thể và từ chối mọi thông điệp phục hồi thuộc Ring ID/Ring Epoch cũ cần được đặc tả; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Cụ thể hóa quy trình sau giải thể tại #022 và quy tắc tái gia nhập tại #023.
+- Khi Agent đã tự rời một vòng, Agent không tự khôi phục tư cách thành viên cũ chỉ vì máy tính khởi động lại hoặc kết nối trở lại.
+- Nếu muốn tham gia mạng tiếp, Agent phải thực hiện quy trình gia nhập vòng phù hợp, giữ nguyên danh tính/khóa nhưng nhận vị trí thành viên mới.
+- **Phân biệt quan trọng:** Việc một Agent rời đi không làm vòng hoặc Ring Ledger biến mất. Vòng vẫn tồn tại trong khi còn thành viên, kể cả thành viên đang ngoại tuyến và còn giữ bản sao Ring Ledger.
+- **Trạng thái:** Quy tắc tự rời đi và gia nhập lại được giữ; điều kiện xác minh thành viên cuối cùng được quy định tại mục #047 hiện hành.
 
+## 2026-12-24 — Bản ghi #025: Giữ Ring Ledger cho đến khi thành viên cuối cùng tự rời đi
 
-## 2026-12-24 — Bản ghi #025: Lịch sử điểm danh không bị xóa khi vòng giải thể
+- Ring Ledger của một vòng phải được giữ nguyên trong khi còn bất kỳ thành viên nào chưa tự rời đi, bao gồm Agent đang tắt máy, ngủ hoặc mất kết nối nhưng vẫn lưu bản sao sổ cái.
+- Bản ghi tự rời đi của từng thành viên phải được ghi vào Ring Ledger cũ và có thể xác minh bằng chữ ký, Ring ID và Ring Epoch. Các bản ghi này chỉ đồng bộ trong phạm vi vòng, không đưa lên Global Ledger.
+- Chỉ sau khi Agent giữ bản sao cuối cùng thức dậy, đọc và xác minh trạng thái rời đi của tất cả thành viên khác, hoàn tất quy trình xác minh 10 phút và tự rời đi, bản sao Ring Ledger cuối cùng mới được xóa khỏi thiết bị đó.
+- Không xóa Ring Ledger chỉ vì không thấy heartbeat hoặc không có Agent trực tuyến tại một thời điểm; ngoại tuyến không đồng nghĩa đã tự rời đi.
+- **Trạng thái:** Quy tắc hiện hành. Chi tiết chứng minh đầy đủ các bản ghi rời đi và xóa bản sao cuối cùng phải được đặc tả an toàn trước khi triển khai.
 
-- **Hạng mục:** P2P Network, bảo toàn và lưu trữ lịch sử điểm danh phân tán.
-- **Nội dung / quy tắc người dùng đã làm rõ và thống nhất:**
-  - Việc một vòng bị giải thể **không phải là lý do để xóa lịch sử điểm danh** của vòng đó. Lịch sử đã ghi nhận vẫn được giữ lại sau khi cấu trúc vòng mất hiệu lực.
-  - Lịch sử điểm danh vẫn tuân theo chính sách lưu trữ theo chu kỳ đã thống nhất tại **#014**: sau mỗi 100 vòng điểm danh, xóa 90 vòng điểm danh cũ nhất và giữ lại 10 vòng gần nhất ở dạng chi tiết.
-  - Vì vậy, lịch sử của vòng đã giải thể chỉ được loại bỏ khi đến lượt theo chính sách lưu trữ 100 vòng; không xóa ngay tại thời điểm giải thể và không được giữ vĩnh viễn trái với quy tắc dọn lịch sử đã thống nhất.
-  - Việc giải thể vòng và việc dọn lịch sử điểm danh là hai sự kiện độc lập: giải thể làm mất hiệu lực cấu trúc vòng, còn dọn lịch sử chỉ diễn ra theo chu kỳ lưu trữ.
-- **Lý do:** Bảo toàn dấu vết điểm danh để có thể đối chiếu hoạt động trong quá khứ, đồng thời kiểm soát dung lượng lưu trữ theo chính sách đã thống nhất.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; cơ chế đồng bộ/xóa lịch sử trên các Agent, bảo đảm các bản sao phân tán cùng áp dụng một mốc chu kỳ và tránh xóa nhầm dữ liệu vẫn cần được đặc tả; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Làm rõ cách áp dụng chính sách lưu trữ lịch sử tại #014 trong trường hợp vòng giải thể tại #022–#024. Không thay đổi quy tắc vòng đã giải thể mất hiệu lực vĩnh viễn tại #024.
+## 2026-12-24 — Bản ghi #030: Chuỗi khối độc lập theo từng vòng; phân biệt tách vòng và Agent tự rời đi
 
-
-## 2026-12-24 — Bản ghi #026: Dùng số thứ tự vòng điểm danh toàn mạng làm mốc lưu trữ
-
-- **Hạng mục:** P2P Network, đánh số vòng điểm danh và đồng bộ chính sách lưu trữ lịch sử phân tán.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Dùng **số thứ tự vòng điểm danh toàn mạng** làm mốc chung để xác định chu kỳ lưu trữ lịch sử; không dùng bộ đếm vòng riêng của từng Agent.
-  - Tất cả Agent phải dựa trên cùng một số thứ tự toàn mạng khi xác định thời điểm áp dụng quy tắc tại #014 và #025: sau mỗi 100 vòng điểm danh, xóa 90 vòng cũ nhất và giữ lại 10 vòng gần nhất ở dạng chi tiết.
-  - Số thứ tự vòng toàn mạng và dữ liệu dùng để xác minh thứ tự phải được thiết kế để các Agent có thể đối chiếu, tránh mỗi Agent tự tính ra mốc lưu trữ khác nhau.
-  - Cách tạo, xác minh và đồng bộ số thứ tự toàn mạng một cách phi tập trung vẫn cần được đặc tả kỹ thuật; bản ghi này chưa mặc định máy chủ là nguồn quyết định duy nhất.
-- **Lý do:** Bảo đảm các bản sao lịch sử điểm danh phân tán áp dụng cùng một mốc dọn dữ liệu, tránh xóa lệch chu kỳ hoặc xóa nhầm lịch sử.
-- **Trạng thái:** **Đã thống nhất dùng số thứ tự vòng điểm danh toàn mạng; cơ chế phi tập trung để cấp số, xác minh thứ tự và phối hợp việc dọn dữ liệu giữa các Agent cần được đặc tả; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung cho chính sách lưu trữ lịch sử tại #014 và #025; không thay đổi quy tắc vòng giải thể mất hiệu lực vĩnh viễn tại #024.
-
-## 2026-12-24 — Bản ghi #027: Lưu trữ cuốn chiếu theo cửa sổ thời gian 6 giờ, giữ lại 1 giờ
-
-- **Hạng mục:** P2P Network, lưu trữ lịch sử điểm danh phân tán và kiểm soát dung lượng.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Chuyển cách kích hoạt cắt dữ liệu chi tiết từ đếm số vòng sang **khoảng thời gian giữa bản ghi đầu tiên và bản ghi cuối cùng**.
-  - Khi khoảng thời gian dữ liệu đang lưu đạt **6 giờ**, thực hiện cắt bỏ **5 giờ dữ liệu cũ nhất**, chỉ giữ lại **1 giờ dữ liệu mới nhất** để tiếp tục ghi.
-  - Ví dụ: dữ liệu trải từ 1h đến 7h thì cắt đoạn 1h–6h và giữ lại đoạn 6h–7h.
-  - Tiếp tục ghi nối tiếp; khi khoảng thời gian từ bản ghi đầu tiên đến bản ghi cuối cùng của phần dữ liệu đang lưu lại đạt 6 giờ, lặp lại quy trình cắt 5 giờ, giữ 1 giờ.
-  - Trước khi xóa dữ liệu chi tiết cũ, phải tạo và lưu checkpoint/bằng chứng kiểm chứng để duy trì khả năng xác minh tính liên tục của lịch sử. Cách tạo, phân phối và xác minh checkpoint vẫn cần được đặc tả.
-- **Lý do:** Giới hạn dung lượng dữ liệu chi tiết theo thời gian, tránh để lịch sử tăng không giới hạn, đồng thời vẫn giữ một khoảng dữ liệu gần nhất để đối chiếu và tiếp tục ghi.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ 6 giờ – cắt 5 giờ – giữ 1 giờ; chưa triển khai, chưa kiểm thử.** Cơ chế checkpoint, cách xử lý ranh giới thời gian, đồng bộ cắt trên các bản sao phân tán và phục hồi khi Agent offline vẫn cần được đặc tả kỹ thuật.
-- **Liên hệ:** Bản ghi này **thay thế chính sách lưu trữ theo số vòng (mỗi 100 vòng xóa 90, giữ 10) tại #014, #025 và mốc lưu trữ theo số vòng toàn mạng tại #026**. Số thứ tự vòng điểm danh toàn mạng vẫn có thể được dùng cho việc định danh/thứ tự vòng, nhưng không còn là điều kiện kích hoạt cắt lịch sử chi tiết.
-
-## 2026-12-24 — Bản ghi #028: Dùng mốc điểm danh mới nhất đã xác minh làm chuẩn cắt lịch sử
-
-- **Hạng mục:** P2P Network, xác định ranh giới thời gian và đồng bộ việc cắt lịch sử điểm danh phân tán.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Khi xác định thời điểm cắt lịch sử, sử dụng **thời điểm của bản ghi điểm danh mới nhất đã được xác minh trong toàn mạng** làm mốc kết thúc của cửa sổ thời gian; không lấy bản ghi cũ nhất trên một Agent hoặc đồng hồ riêng của Agent làm mốc chính.
-  - Từ mốc mới nhất đó, xác định cửa sổ 6 giờ lùi về trước. Theo quy tắc tại #027, cắt bỏ 5 giờ đầu của cửa sổ và giữ lại 1 giờ cuối.
-  - Ví dụ: nếu bản ghi mới nhất đã xác minh có thời điểm 8h, cửa sổ xét là 2h–8h; cắt phần 2h–7h và giữ phần 7h–8h.
-  - Mốc mới nhất phải là bản ghi điểm danh hợp lệ đã được xác minh theo giao thức, không được suy ra chỉ từ giờ hệ thống của một Agent.
-  - Nếu chưa xác định được mốc mới nhất đáng tin cậy hoặc dữ liệu xác minh không nhất quán, chưa thực hiện cắt; tránh xóa dữ liệu dựa trên một mốc thời gian không chắc chắn.
-  - Trước khi xóa dữ liệu chi tiết, vẫn phải bảo đảm checkpoint/bằng chứng kiểm chứng theo #027.
-- **Lý do:** Dùng một mốc kết thúc chung, mới nhất và có thể xác minh để các Agent xác định cùng một cửa sổ cắt, hạn chế sai lệch do mỗi Agent lưu lịch sử ở những khoảng thời gian khác nhau hoặc có đồng hồ máy không đồng bộ.
-- **Trạng thái:** **Đã thống nhất nguyên tắc xác định mốc thời gian; chưa đặc tả thuật toán xác định bản ghi mới nhất toàn mạng, cơ chế đồng thuận/xác minh mốc, checkpoint và đồng bộ cắt giữa các Agent; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung và làm rõ cách xác định ranh giới cắt tại #027. Giữ nguyên quy tắc 6 giờ – cắt 5 giờ – giữ 1 giờ; bản ghi này chỉ xác định cách chọn mốc kết thúc của cửa sổ thời gian.
-
-## 2026-12-24 — Bản ghi #029: Loại trừ vòng đã giải thể khi xác định mốc điểm danh mới nhất
-
-- **Hạng mục:** P2P Network, xác định mốc thời gian mới nhất để cắt lịch sử điểm danh phân tán.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Khi xác định bản ghi điểm danh mới nhất làm mốc kết thúc cửa sổ cắt theo #028, chỉ xét các Agent thuộc những vòng **đang hoạt động hợp lệ**.
-  - Agent/lịch sử thuộc một vòng đã được giải thể hợp lệ không được tham gia xác định mốc mới nhất, kể cả khi lịch sử của vòng đó có dấu thời gian muộn hơn các vòng đang hoạt động.
-  - Lịch sử của vòng đã giải thể vẫn phải được bảo tồn và có thể dùng để kiểm chứng/đối chiếu theo chính sách lưu trữ; việc loại trừ chỉ áp dụng cho việc chọn mốc thời gian mới nhất để cắt lịch sử hiện hành.
-  - Nếu Agent cũ tái gia nhập một vòng đang hoạt động hợp lệ, Agent đó được xem xét trở lại trong phạm vi tư cách thành viên và các bản ghi hợp lệ của vòng mới. Lịch sử thuộc vòng cũ đã giải thể không tự động trở thành lịch sử mới của vòng mới.
-  - Ví dụ: vòng A đã giải thể có bản ghi cuối lúc 10h; vòng B đang hoạt động có bản ghi mới nhất lúc 8h; vòng C đang hoạt động có bản ghi mới nhất lúc 9h. Mốc dùng để tính cửa sổ cắt là 9h, không phải 10h.
-- **Lý do:** Ngăn lịch sử của cấu trúc vòng đã mất hiệu lực làm đẩy sai mốc thời gian cắt dữ liệu của mạng đang hoạt động; đồng thời bảo toàn lịch sử cũ để kiểm chứng mà không nhầm lẫn giữa trạng thái lịch sử và trạng thái thành viên hiện hành.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; tiêu chí xác minh trạng thái vòng đang hoạt động, thời điểm hiệu lực giải thể và cách xử lý Agent tái gia nhập cần được đặc tả kỹ thuật; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ:** Bổ sung điều kiện phạm vi cho cách chọn mốc mới nhất tại #028 và chính sách lưu trữ 6 giờ – cắt 5 giờ – giữ 1 giờ tại #027. Không xóa lịch sử vòng đã giải thể theo quy tắc tại #024–#025.
-
-## 2026-12-24 — Bản ghi #030: Chuỗi khối độc lập theo từng vòng; Node chuyển vòng xóa lịch sử khối cũ
-
-- **Hạng mục:** P2P Network, quản lý chuỗi khối khi tách vòng, giải thể vòng và tái gia nhập.
-- **Nội dung / quy tắc người dùng đã thống nhất:**
-  - Mỗi vòng có **chuỗi khối riêng biệt**, không dùng chung khối với bất kỳ vòng nào khác. Khối của vòng này không trở thành khối thuộc chuỗi của vòng khác.
-  - Khi một Node tách khỏi vòng hiện tại hoặc rời vòng do giải thể, Node đó được xem là **Node vô gia cư/bắt đầu một lần tham gia mới**: giữ nguyên danh tính Agent và các khóa đã được cấp, nhưng xóa toàn bộ lịch sử khối cũ đang lưu trên chính Node đó.
-  - Sau khi trở thành Node vô gia cư, Node gia nhập vòng chuyển tiếp và đồng bộ lại chuỗi khối của vòng chuyển tiếp; không mang lịch sử khối cũ sang và không nối/hợp nhất chuỗi khối cũ với chuỗi khối mới.
-  - Khi nhóm 6 Agent tách khỏi vòng chuyển tiếp để hình thành một vòng mới, cả nhóm xóa lịch sử chuỗi khối của vòng chuyển tiếp cũ trên các Node thuộc nhóm tách ra, sau đó khởi tạo chuỗi khối riêng của vòng 6 Agent từ khối đầu tiên. Các Agent gia nhập sau phải đồng bộ chuỗi khối riêng của vòng mới này.
-  - Việc xóa chỉ áp dụng trên các Node chuyển vòng/tách vòng. Các Node tiếp tục ở vòng cũ không vì việc chuyển vòng của nhóm khác mà phải xóa chuỗi khối cục bộ của mình.
-  - Nhật ký điểm danh và bằng chứng hoạt động được ghi/ký trong các khối cũ nên cũng bị xóa khỏi Node chuyển vòng cùng với các khối đó. Không giữ bản sao lịch sử khối cũ trên Node đã chuyển vòng.
-- **Lý do:** Tách biệt tuyệt đối dữ liệu lịch sử giữa các vòng, tránh phải đánh số lại, nối chuỗi hoặc hợp nhất lịch sử của nhiều vòng; mỗi Node chỉ đồng bộ và lưu chuỗi khối của vòng mà nó đang tham gia.
-- **Trạng thái:** **Đã thống nhất quy tắc nghiệp vụ; chưa đặc tả đầy đủ giao thức khởi tạo khối đầu tiên, đồng bộ chuỗi khối sau khi chuyển vòng và xác minh tư cách thành viên; chưa triển khai, chưa kiểm thử.**
-- **Liên hệ và điều chỉnh quyết định trước:** Bản ghi này làm rõ và thay đổi phạm vi áp dụng của #023–#025 và #027–#029: lịch sử khối/điểm danh cũ không được bảo tồn trên chính Node đã chuyển vòng; quy tắc lưu trữ cuốn chiếu 6 giờ – cắt 5 giờ – giữ 1 giờ tiếp tục áp dụng cho lịch sử của vòng hiện tại. Các Node còn ở vòng cũ vẫn quản lý lịch sử riêng của vòng đó. Các bản ghi trước được giữ lại làm lịch sử quyết định, không còn được hiểu là yêu cầu giữ lịch sử cũ trên Node đã chuyển vòng.
+- Mỗi vòng có Ring Ledger riêng; không trộn hoặc hợp nhất lịch sử điểm danh giữa các vòng.
+- **Khi tách vòng:** sáu Agent được chọn chuyển sang vòng mới và khởi tạo Ring Ledger mới theo quy tắc tách vòng đã thống nhất. Việc tạo vòng mới không đồng bộ phiếu bầu tách vòng lên Global Ledger; dữ liệu biểu quyết tạm thời được xóa sau khi kết quả có hiệu lực.
+- **Khi Agent tự rời đi do vòng thiếu thành viên:** Agent rời tư cách thành viên hiện hành nhưng vẫn giữ bản sao Ring Ledger cũ nếu nó là thành viên ngoại tuyến/thức dậy sau hoặc còn cần sổ cái để xác minh các lần tự rời đi. Không xóa bản sao cuối cùng cho đến khi thành viên cuối cùng xác minh và tự rời đi theo #025 và #047.
+- Agent gia nhập một vòng khác giữ nguyên danh tính và khóa, nhưng đồng bộ Ring Ledger của vòng mới; không nhập lịch sử điểm danh của vòng cũ vào vòng mới.
+- Agent ở lại vòng cũ tiếp tục duy trì Ring Ledger của vòng đó. Việc một nhóm tách vòng không làm các Agent ở lại phải xóa sổ cái cục bộ của họ.
+- **Trạng thái:** Phân biệt tách vòng với tự rời đi là quy tắc hiện hành. Cơ chế khởi tạo/checkpoint và đồng bộ Ring Ledger sau chuyển vòng cần được đặc tả; chưa triển khai.
 
 ## 2026-12-24 — Bản ghi #031: Chuỗi khối vòng dùng để điểm danh và phát hiện Node vắng mặt
 
@@ -707,76 +607,36 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Liên hệ:** Bổ sung cho #040–#044 về sổ cái riêng được đồng bộ, vận hành P2P khi máy chủ gián đoạn, ủy quyền Agent tin cậy và phục hồi máy chủ. Không làm thay đổi các quy tắc đồng thuận tách vòng/giải thể vòng hoặc xác minh quyền sở hữu đã thống nhất trước đó.
 
 
-## #046 — 2026-12-25: Tách kiến trúc thành hai sổ cái với phạm vi đồng bộ khác nhau
+## #046 — 2026-12-25: Hai sổ cái riêng biệt và phạm vi đồng bộ
 
-- **Hạng mục:** Kiến trúc sổ cái phân tán, đồng bộ toàn mạng và đồng bộ theo vòng.
-- **Nội dung / quyết định người dùng đã xác nhận:**
-  - Hệ thống có **hai cuốn sổ cái riêng biệt**, không gộp thành một sổ cái duy nhất:
-    1. **Sổ cái lớn – Global Ledger:** chứa dữ liệu chung và sự kiện có phạm vi toàn mạng; được đồng bộ cho mọi Agent thuộc mạng, không phụ thuộc Agent đang ở vòng nào.
-    2. **Sổ cái nhỏ – Ring Ledger:** mỗi vòng có sổ cái điểm danh riêng; chỉ các Agent thuộc vòng tương ứng đồng bộ sổ cái đó. Không yêu cầu Agent ở vòng khác tải toàn bộ lịch sử điểm danh của vòng này.
-  - Global Ledger dự kiến ghi nhận ID danh tính, khóa công khai, chứng nhận thành viên, chứng nhận gói dịch vụ/thời điểm hết hạn, gia hạn/thay đổi trạng thái gói, sự kiện tạo/tách/giải thể vòng và các sự kiện quản trị toàn mạng đã được xác minh.
-  - Ring Ledger ghi nhận lịch sử điểm danh, chữ ký heartbeat, tình trạng hoạt động, các phép kiểm tra sức khỏe, độ trễ/synchronization, tình trạng port, bằng chứng cảnh báo và phục hồi cùng dữ liệu vận hành riêng của vòng.
-  - Hai sổ cái có phạm vi, mục đích và nhóm Agent đồng bộ khác nhau; sự kiện toàn mạng có thể tham chiếu đến vòng/epoch liên quan nhưng không làm biến Ring Ledger thành một phần của Global Ledger.
-- **Nguyên tắc kỹ thuật cần bảo đảm:**
-  - Mỗi Agent lưu bản sao Global Ledger và tự xác minh tính hợp lệ; các Agent trong cùng một vòng duy trì và đồng bộ Ring Ledger của vòng đó.
-  - Sự kiện thay đổi thành viên/vòng phải được ghi nhận theo trình tự có thể kiểm chứng trong Global Ledger; việc chuyển Agent giữa các vòng phải xác định rõ mốc hiệu lực và Ring Epoch để tránh một Agent đồng thời thuộc hai vòng.
-  - Ring Ledger phải gắn định danh vòng và epoch; dữ liệu từ vòng đã giải thể không được nhập nhầm vào sổ cái của vòng mới.
-  - Cơ chế đồng bộ, checkpoint, xác minh và lưu trữ cuốn chiếu 100 vòng/cắt 90/giữ 10 tại #040 tiếp tục áp dụng cho Ring Ledger theo phạm vi vòng; không tự động áp dụng chính sách đó cho Global Ledger.
-  - Việc cập nhật Global Ledger và Ring Ledger cần có tham chiếu chéo/định danh sự kiện đủ để kiểm tra tính nhất quán, nhưng không bắt buộc mọi Agent tải dữ liệu điểm danh của mọi vòng.
-- **Lý do:** Bảo đảm mọi Agent có cùng nền tảng danh tính và quản trị toàn mạng, đồng thời giới hạn lưu lượng và dung lượng lịch sử điểm danh trong phạm vi từng vòng.
-- **Trạng thái:** Đã thống nhất mô hình hai sổ cái và phạm vi đồng bộ; cấu trúc block/event, quy tắc tham chiếu chéo, đồng bộ khi tách/giải thể vòng và chính sách lưu trữ chi tiết sẽ do ChatGPT thiết kế tiếp. Chưa triển khai, chưa kiểm thử.
-- **Liên hệ:** Cụ thể hóa kiến trúc dữ liệu tại #045; kế thừa mô hình mỗi Node có bản sao sổ cái và đồng bộ dữ liệu tại #040–#041. Chính sách 100 vòng/cắt 90/giữ 10 áp dụng cho Ring Ledger, không mặc nhiên áp dụng cho Global Ledger.
+- **Global Ledger (sổ cái lớn):** mọi Agent trong mạng đều đồng bộ. Chỉ chứa dữ liệu chung tối thiểu cần cho danh tính, khóa công khai, chứng nhận thành viên, chứng nhận gói dịch vụ/thời hạn, gia hạn và các thay đổi quản trị toàn mạng được phép.
+- **Ring Ledger (sổ cái nhỏ):** mỗi vòng có sổ cái điểm danh riêng; chỉ thành viên của vòng đó đồng bộ. Chứa heartbeat, điểm danh, trạng thái hoạt động, kiểm tra sức khỏe, độ trễ, tình trạng port và các bằng chứng vận hành nội bộ.
+- **Không đưa hoạt động nội bộ tách vòng hoặc tự rời đi lên Global Ledger.** Không đồng bộ phiếu bầu, dữ liệu biểu quyết tách vòng, bản ghi tự rời đi hay sự kiện vòng hết thành viên lên sổ cái lớn.
+- Ring Ledger phải gắn Ring ID và Ring Epoch. Việc chuyển vòng phải xác định được tư cách thành viên có hiệu lực để không cho một Agent đồng thời hoạt động trong hai vòng.
+- Chính sách lưu trữ 100 vòng/cắt 90/giữ 10 tại #040 áp dụng cho Ring Ledger sau khi đạt điều kiện checkpoint; không tự động áp dụng cho Global Ledger.
+- **Trạng thái:** Mô hình hai sổ cái và phạm vi đồng bộ này là quy tắc hiện hành; cấu trúc block/event, checkpoint và đồng bộ khi chuyển vòng cần được đặc tả trước khi triển khai.
 
+## #047 — 2026-12-25: Quy tắc hiện hành về tách vòng, Agent tự rời đi và vòng đời Ring Ledger
 
-## #047 — 2026-12-25: Giảm dữ liệu sổ cái — tách vòng và Agent tự rời đi trong phạm vi vòng
+- **Phạm vi sổ cái:**
+  - Global Ledger được đồng bộ cho mọi Agent; không chứa phiếu bầu tách vòng, bản ghi Agent tự rời đi hoặc sự kiện vòng không còn thành viên.
+  - Ring Ledger được đồng bộ trong phạm vi từng vòng; mọi bằng chứng điểm danh và trạng thái thành viên liên quan đến vòng chỉ lưu tại đây.
+- **Tách vòng:**
+  - Biểu quyết tách vòng chỉ diễn ra nội bộ trong vòng hiện tại.
+  - Sau khi kết quả tách vòng được xác minh và cấu trúc mới có hiệu lực, dữ liệu phiếu bầu/chữ ký biểu quyết tạm thời được xóa; không đưa lên Global Ledger.
+  - Quy tắc phân chia thành viên và khởi tạo Ring Ledger mới tiếp tục theo các quyết định tách vòng đã chốt tại #016–#020.
+- **Agent tự rời đi khi vòng thiếu thành viên:**
+  - Vòng cần ít nhất 3 Agent hoạt động để vận hành bình thường. Khi số Agent hoạt động có thể xác minh thấp hơn 3, Agent bắt đầu thời gian xác minh thống nhất **10 phút**.
+  - Trong 10 phút, Agent kiểm tra heartbeat có chữ ký hợp lệ, khả năng liên lạc, Ring ID, Ring Epoch và các bản ghi thành viên trong Ring Ledger. Nếu xác minh được ít nhất 3 Agent hoạt động hợp lệ, hủy quy trình tự rời đi.
+  - Hết 10 phút vẫn không đủ: nếu còn 2 Agent thì cần cả hai đồng ý/ký; nếu một Agent mất kết nối trong quá trình quyết định, Agent còn lại có quyền quyết định cuối cùng theo quy tắc đã thống nhất; nếu chỉ còn 1 Agent thì Agent đó tự quyết định rời vòng.
+  - Agent tự rời đi chỉ chấm dứt tư cách thành viên của chính Agent đó. Không có máy chủ, Global Ledger hoặc Agent đơn lẻ nào phát lệnh rời vòng cho toàn bộ thành viên.
+- **Agent thức dậy muộn và Ring Ledger cuối cùng:**
+  - Agent mất kết nối/tắt máy vẫn giữ bản sao Ring Ledger cũ trên thiết bị.
+  - Khi thức dậy, Agent đọc và xác minh Ring Ledger cũ, kiểm tra chữ ký, Ring ID, Ring Epoch và các bản ghi tự rời đi của thành viên khác.
+  - Nếu các bản ghi hợp lệ chứng minh tất cả thành viên khác đã tự rời đi, Agent cuối cùng vẫn phải thực hiện thời gian xác minh 10 phút rồi mới tự rời đi.
+  - Chỉ sau khi thành viên cuối cùng tự rời đi, bản sao Ring Ledger cuối cùng mới được xóa. Trước thời điểm đó, sổ cái phải được giữ để thành viên ngoại tuyến thức dậy còn có dữ liệu kiểm tra.
+  - Không được kết luận thành viên đã rời đi chỉ vì không có heartbeat, mất kết nối, tắt máy hoặc không thấy Agent trực tuyến. Nếu dữ liệu thiếu/hỏng/chưa xác minh được, không xóa sổ cái và tiếp tục khôi phục/xác minh.
+- **Phân biệt với tách vòng:** Việc sáu Agent chuyển sang vòng mới là một thay đổi cấu trúc theo giao thức tách vòng, không phải quy trình tự rời đi do thiếu thành viên. Không nhập lịch sử Ring Ledger cũ vào sổ cái vòng mới; Agent ở lại tiếp tục duy trì sổ cái vòng cũ.
+- **Lưu trữ Ring Ledger:** Quy tắc hiện hành là mỗi 100 vòng điểm danh cắt 90 và giữ 10 theo #040, có checkpoint và xác minh trước khi xóa dữ liệu cũ. Quy tắc này không cho phép xóa toàn bộ Ring Ledger khi vẫn còn thành viên giữ bản sao.
+- **An toàn và trạng thái triển khai:** Cần thiết kế giao thức chứng minh bản ghi tự rời đi, xác minh thành viên cuối cùng, xử lý phân vùng mạng và chống hai nhóm cùng nhận một Ring Epoch có hiệu lực. Các nguyên tắc nghiệp vụ ở trên đã được người dùng xác nhận; chưa triển khai/chưa kiểm thử.
 
-- **Hạng mục:** Tối ưu dung lượng Global Ledger/Ring Ledger; quy trình Agent tự rời khỏi vòng khi không còn đủ thành viên hoạt động.
-- **Nội dung / quyết định người dùng đã xác nhận:**
-  - **Không ghi sự kiện tách vòng lên Global Ledger.** Việc tách vòng và biểu quyết là hoạt động nội bộ của vòng, không phải dữ liệu cần phát tán đến toàn mạng.
-  - Phiếu bầu và dữ liệu biểu quyết tách vòng chỉ được dùng trong quá trình xác minh nội bộ. Sau khi kết quả tách vòng được xác nhận và cấu trúc vòng mới có hiệu lực, dữ liệu biểu quyết tạm thời được xóa; không đồng bộ lên Global Ledger.
-  - **Không ghi sự kiện Agent tự rời đi hoặc tình trạng vòng không còn Agent hoạt động lên Global Ledger.** Mỗi Agent tự xác minh và tự rời khỏi vòng theo quy tắc nội bộ; không cần máy chủ hoặc Global Ledger ban hành/xác nhận lệnh.
-  - Ring Ledger cũ được giữ lại làm lịch sử, không bị xóa khi Agent rời đi hoặc khi không còn Agent nào tiếp tục hoạt động trong vòng. Agent đã rời vòng ngừng sử dụng/đồng bộ sổ cái đó cho hoạt động hiện tại; việc lưu giữ lịch sử tách biệt với tư cách thành viên đang hoạt động.
-  - Agent thức dậy sau sẽ tự kiểm tra các thành viên còn hoạt động và điều kiện tiếp tục tham gia vòng. Nếu vòng không còn đủ điều kiện, Agent đó cũng tự rời đi; quá trình tiếp diễn cho đến khi không còn Agent nào hoạt động trong vòng cũ.
-  - **Thời gian xác minh trước khi tự rời đi: 10 phút**, áp dụng thống nhất. Khi phát hiện số Agent hoạt động có thể xác minh thấp hơn ngưỡng tối thiểu 3, Agent bắt đầu khoảng xác minh; trong thời gian đó tiếp tục kiểm tra heartbeat có chữ ký hợp lệ và khả năng liên lạc. Nếu xác minh lại thấy đủ ít nhất 3 Agent hoạt động thì hủy quy trình tự rời đi.
-  - Hết 10 phút mà vẫn không đủ điều kiện: áp dụng quy tắc đã thống nhất tại #022 — nếu còn 2 Agent thì cần sự đồng ý/chữ ký của cả hai; nếu một Agent mất kết nối trong quá trình quyết định thì Agent còn lại có quyền quyết định cuối cùng; nếu chỉ còn 1 Agent thì Agent đó tự quyết định rời vòng.
-- **Nguyên tắc kỹ thuật cần bảo đảm:**
-  - Không được coi một lần mất heartbeat hoặc một lần không liên lạc được là bằng chứng đủ để tự rời đi; phải có khoảng xác minh 10 phút và kiểm tra nhất quán Ring Epoch/trạng thái vòng để giảm nguy cơ rời nhầm do gián đoạn mạng.
-  - Phải xử lý được trường hợp mạng bị phân vùng: các nhóm Agent không được tự tạo ra hai trạng thái vòng có hiệu lực mâu thuẫn. Điều kiện xác minh và quyết định cuối cùng phải gắn với epoch, bằng chứng hoạt động và quy tắc đồng thuận đã chốt.
-  - Việc giữ Ring Ledger cũ là lưu trữ lịch sử; không đồng nghĩa vòng cũ vẫn còn hoạt động hoặc Agent cũ vẫn là thành viên của vòng đó.
-  - Không áp dụng việc xóa dữ liệu biểu quyết tạm thời đối với lịch sử điểm danh đã được xác nhận trong Ring Ledger.
-- **Lý do:** Giảm tối đa dung lượng và lưu lượng đồng bộ toàn mạng; chỉ giữ dữ liệu chung thực sự cần thiết trong Global Ledger, còn hoạt động vận hành và lịch sử điểm danh được giới hạn trong phạm vi từng vòng.
-- **Trạng thái:** Đã được người dùng đồng ý về nguyên tắc và ngưỡng 10 phút; chưa triển khai, chưa kiểm thử. Chi tiết giao thức chống phân vùng mạng và xác minh điều kiện tự rời đi cần được thiết kế tiếp.
-- **Liên hệ:** Điều chỉnh phạm vi dữ liệu đã ghi tại #046: loại bỏ dữ liệu biểu quyết tách vòng và sự kiện Agent tự rời đi khỏi Global Ledger; giữ mô hình hai sổ cái và phạm vi đồng bộ riêng. Kế thừa ngưỡng tối thiểu 3 Agent tại #021 và các quy tắc phối hợp đã thống nhất trước đó; thuật ngữ “tự rời đi” được làm rõ tại #048.
-
-
-## #048 — 2026-12-25: Chuẩn hóa thuật ngữ “Agent tự rời đi”
-
-- **Quyết định:** Trong thiết kế hiện hành, dùng thuật ngữ **“Agent tự rời đi”** thay cho “Agent tự tự rời đi” hoặc cách diễn đạt khiến người đọc hiểu rằng một Agent có quyền tự rời đi toàn bộ vòng.
-- **Ý nghĩa chính xác:** Mỗi Agent tự xác minh điều kiện và quyết định rời khỏi tư cách thành viên của vòng theo giao thức đã thống nhất. Các Agent khác cũng tự thực hiện việc rời đi khi thức dậy và xác minh thấy vòng không còn đủ điều kiện duy trì. Khi không còn Agent nào ở lại, vòng cũ đơn giản là không còn Agent hoạt động; Ring Ledger cũ vẫn được giữ làm lịch sử.
-- **Không có quyết định tự rời đi tập trung:** Không cần máy chủ, Global Ledger hoặc một Agent đơn lẻ phát quyết định tự rời đi toàn bộ vòng. Không tạo sự kiện “tự rời đi vòng” trên Global Ledger.
-- **Thời gian xác minh:** Giữ nguyên ngưỡng 10 phút đã được người dùng đồng ý tại #047; quy tắc phối hợp khi còn 2 hoặc 1 Agent được kế thừa từ quyết định nghiệp vụ trước đó, nhưng phải được diễn đạt là quyết định tự rời đi của Agent.
-- **Phạm vi hiệu lực:** Đây là chỉnh sửa thuật ngữ và làm rõ chủ thể hành động cho thiết kế hiện hành; các mục lịch sử trước đây được giữ nguyên để bảo toàn nhật ký quyết định, nhưng khi thiết kế/coding tiếp theo phải áp dụng thuật ngữ và cách hiểu mới tại #047–#048.
-- **Trạng thái:** Người dùng đã yêu cầu và xác nhận chỉnh thuật ngữ; chưa triển khai/chưa kiểm thử.
-
-
-## #049 — 2026-12-25: Ring Ledger tiếp tục tồn tại cho đến khi thành viên cuối cùng rời vòng
-
-- **Quyết định làm rõ:** Một Agent tự rời đi không làm vòng biến mất và không làm Ring Ledger của vòng bị xóa. Vòng cùng Ring Ledger tiếp tục tồn tại trong thời gian vẫn còn thành viên ở lại.
-- Mỗi Agent tự rời đi chỉ chấm dứt tư cách thành viên của chính Agent đó; không có hành động xóa vòng hoặc xóa Ring Ledger do một Agent rời đi.
-- Ring Ledger chỉ đạt điều kiện kết thúc tồn tại khi **tất cả thành viên của vòng đã tự rời đi**, tức không còn thành viên nào ở lại.
-- Quy tắc này thay thế cách diễn đạt trước đó có thể bị hiểu là vòng/sổ cái cũ chấm dứt ngay khi một Agent tự rời đi.
-- **Điểm cần đặc tả trước khi triển khai:** xác định cách xác minh chắc chắn thành viên cuối cùng đã rời đi và cách xử lý bản sao Ring Ledger đang nằm trên các thiết bị đã rời vòng/đang ngoại tuyến, để không xóa nhầm khi còn Agent chưa thức dậy. Việc “không còn thành viên hoạt động” không tự động chứng minh “tất cả thành viên đã rời đi”.
-- **Trạng thái:** Nguyên tắc vòng và Ring Ledger tiếp tục tồn tại cho đến khi thành viên cuối cùng rời đi đã được người dùng làm rõ; cơ chế xác minh thành viên cuối cùng và thời điểm xử lý/xóa các bản sao sổ cái chưa được chốt, chưa triển khai/chưa kiểm thử.
-
-
-## #050 — 2026-12-25: Agent thức dậy sau đọc Ring Ledger cũ và tự rời đi; sổ cái biến mất khi không còn bản sao thành viên
-
-- **Làm rõ quy trình thành viên còn lại thức dậy muộn:**
-  - Khi một Agent thức dậy sau, Agent đọc bản Ring Ledger cũ mà nó đang lưu trên máy để kiểm tra lịch sử và trạng thái các thành viên.
-  - Nếu Ring Ledger cho thấy tất cả thành viên khác đã tự rời đi, Agent còn lại không cố khôi phục vòng cũ; Agent đó thực hiện quy trình xác minh 10 phút đã thống nhất và sau đó tự rời đi.
-  - Việc Agent cuối cùng tự rời đi kết thúc vòng cũ. Khi đó không còn Agent thành viên nào cần duy trì hoặc đồng bộ Ring Ledger này; bản sao Ring Ledger cuối cùng được xóa khỏi thiết bị của Agent cuối cùng sau khi quyết định tự rời đi đã được ghi nhận cục bộ an toàn.
-  - Vì Agent thức dậy muộn vẫn còn giữ bản sao sổ cái, Ring Ledger chưa biến mất ngay khi các Agent khác rời đi. Nó chỉ biến mất sau khi Agent giữ bản sao cuối cùng thức dậy, xác minh không còn thành viên khác và tự rời đi.
-- **Yêu cầu dữ liệu:** Các lần tự rời đi của thành viên phải được ghi nhận bằng bản ghi có thể xác minh trong Ring Ledger cũ để Agent thức dậy sau đọc được trạng thái. Các bản ghi này chỉ thuộc Ring Ledger của vòng, không đồng bộ lên Global Ledger.
-- **An toàn:** Agent phải xác minh đúng Ring ID, Ring Epoch và tính toàn vẹn/chuỗi chữ ký của Ring Ledger trước khi kết luận các thành viên khác đã rời đi. Nếu dữ liệu thiếu, hỏng hoặc chưa đồng bộ đến checkpoint cần thiết, Agent không được kết luận rằng không còn ai; phải tiếp tục khôi phục/xác minh thay vì xóa sổ cái.
-- **Phân biệt:** “Không thấy heartbeat gần đây” hoặc “không có Agent đang trực tuyến” không đồng nghĩa tất cả thành viên đã rời đi. Điều kiện để Agent cuối cùng tự rời đi là trạng thái rời đi của các thành viên khác được xác minh từ Ring Ledger, kết hợp thời gian xác minh 10 phút theo quy tắc đã chốt.
-- **Trạng thái:** Người dùng đã làm rõ hành vi mong muốn; nguyên tắc đã được ghi nhận, cơ chế ghi nhận/chứng minh trạng thái rời đi và xóa bản sao cuối cùng cần được đặc tả và kiểm thử trước khi triển khai.
