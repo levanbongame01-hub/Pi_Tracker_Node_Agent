@@ -1073,3 +1073,27 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã chốt nguyên tắc thiết kế gia hạn và xác minh liên-Agent; chi tiết giao thức mật mã, schema, trạng thái thu hồi và các chính sách thương mại còn cần hoàn thiện; chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung #061 về Master/Authorized Issuer, #062 về hồ sơ Agent, #063 về Pi Node Public Key, #064 về thông báo tổng thể Web App và #065 về thanh toán Pi SDK/tự động cấp Service Certificate. Không thay thế các mục này.
 
+## #067 — 2026-12-25: Chia sẻ chứng chỉ tạm thời theo Ring và dọn dữ liệu khi Agent rời Ring
+
+- **Hạng mục:** Kho chứng chỉ chia sẻ giữa các Agent trong cùng Ring; xử lý Agent rời Ring, mất kết nối và đồng bộ khi kết nối lại.
+- **Yêu cầu người dùng đã thống nhất:**
+  - Các Agent trong cùng Ring chia sẻ chứng chỉ của nhau để phục vụ việc xác minh nội bộ Ring. Việc xác minh chứng chỉ giữa các Agent là trách nhiệm của các Agent trong Ring qua P2P; máy chủ Cloud không tham gia quy trình xác minh này.
+  - Chứng chỉ của Agent khác được lưu trên một Agent chỉ là **bản sao chia sẻ tạm thời theo Ring**, không phải tài sản/chứng chỉ riêng thuộc quyền sở hữu của Agent lưu bản sao.
+  - Khi một Agent chính thức rời Ring, bản sao chứng chỉ của Agent rời phải được xóa khỏi kho chứng chỉ chia sẻ của Ring cũ; đồng thời Agent rời phải xóa các bản sao chứng chỉ của những Agent thuộc Ring cũ đang lưu trên chính nó.
+  - Khi Agent chỉ tạm thời mất kết nối nhưng chưa có quyết định rời Ring hợp lệ, không được xem việc offline là rời Ring và không tự động xóa dữ liệu thành viên chỉ vì mất kết nối.
+  - Khi Agent kết nối lại, nó phải đồng bộ với các Agent hiện thuộc Ring: xác minh Ring ID/Ring Epoch và trạng thái thành viên hiện hành; xóa bản sao chứng chỉ đã lỗi thời/không còn thuộc Ring; nhận hoặc cập nhật bản sao chứng chỉ của các thành viên hiện tại.
+- **Phân biệt dữ liệu phải xóa và dữ liệu được giữ:**
+  - Việc rời Ring chỉ yêu cầu xóa các bản sao chứng chỉ chia sẻ thuộc Ring cũ. Không xóa Service Certificate riêng của chính Agent rời Ring chỉ vì thay đổi Ring; Service Certificate tiếp tục chịu thời hạn, phạm vi, đình chỉ/thu hồi theo hệ thống Subscription và các quy tắc tại #061–#066.
+  - Việc dọn kho chứng chỉ chia sẻ không được xóa nhầm Agent Identity, Agent Key Pair, dữ liệu thuê bao riêng hoặc bằng chứng cần thiết để Agent tiếp tục tham gia P2P theo chính sách mạng.
+  - Dữ liệu kiểm toán tối thiểu về sự kiện thay đổi thành viên có thể được giữ theo chính sách ledger; không được giữ lại bản sao chứng chỉ chia sẻ đã bị yêu cầu xóa chỉ dưới danh nghĩa lịch sử kiểm toán.
+- **Quy tắc đồng bộ và chống phục hồi dữ liệu cũ:**
+  - Mỗi bản sao chứng chỉ chia sẻ phải được phân vùng/định danh theo Ring ID và gắn Ring Epoch cùng định danh Agent/phiên bản chứng chỉ. Không dùng một kho cache chung không phân biệt Ring.
+  - Việc chính thức rời Ring phải dựa trên thay đổi thành viên hợp lệ theo cơ chế đồng thuận phân tán và Ring Epoch đã thống nhất; một Agent đơn lẻ không được tự ý tuyên bố Agent khác rời Ring rồi buộc các Agent còn lại xóa dữ liệu.
+  - Khi đồng bộ lại, Agent phải đối chiếu trạng thái thành viên và epoch hiện hành trước khi dùng cache cũ. Dữ liệu cache không còn thuộc Ring hiện tại phải bị loại bỏ; dữ liệu chứng chỉ cũ không được tự động đưa trở lại chỉ vì còn tồn tại trong bản sao lưu hoặc hàng đợi offline.
+  - Nếu Agent không xác minh được epoch/trạng thái thành viên mới nhất, phải đánh dấu kho chứng chỉ chưa đồng bộ và không dùng bản cache cũ để khẳng định tư cách thành viên hoặc trạng thái hiện hành.
+  - Đồng bộ cần có khả năng tiếp tục sau gián đoạn, xử lý lặp idempotent và không tạo bản sao trùng; các thay đổi thành viên phải được áp dụng theo đúng thứ tự epoch/sự kiện hợp lệ.
+  - Với dữ liệu đã được đánh dấu xóa, hệ thống phải xóa khỏi kho cache đang hoạt động và các bản sao tạm/queue do Agent quản lý; cần hạn chế việc dữ liệu cũ được phục hồi qua cơ chế restore. Không tuyên bố có thể thu hồi/xóa mọi bản sao mà Agent khác đã xuất ra ngoài phạm vi kiểm soát của giao thức.
+- **Lý do:** Giữ kho chứng chỉ chia sẻ đúng phạm vi Ring, giảm dữ liệu không cần thiết và tránh Agent đã rời Ring tiếp tục giữ hoặc sử dụng chứng chỉ thành viên của Ring cũ; đồng thời cho phép Agent offline tạm thời quay lại mạng mà không bị hiểu nhầm là đã rời Ring.
+- **Trạng thái:** **Đã thống nhất yêu cầu và nguyên tắc thiết kế; chi tiết giao thức đồng bộ, cấu trúc cache, sự kiện xóa, chính sách lưu trữ và kiểm thử chưa hoàn tất; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung các quyết định Ring ID/Ring Epoch, đồng thuận thay đổi thành viên, Agent P2P và xác minh chứng chỉ tại các mục trước; phối hợp với #061–#066 nhưng không làm thay đổi quyền dịch vụ/Subscription của Agent.
+
