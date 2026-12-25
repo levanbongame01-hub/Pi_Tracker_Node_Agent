@@ -996,3 +996,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Danh tính Agent phải tồn tại độc lập với kênh thông báo và khóa mật mã; Cloud cần hồ sơ chuẩn để quản lý, xác minh và cấp chứng chỉ. Đồng thời phải ngăn kẻ khác sao chép danh tính để giả mạo hoặc vận hành nhiều bản dưới cùng một Agent ID.
 - **Trạng thái:** **Đã thống nhất các yêu cầu về danh tính riêng, hồ sơ Cloud, vai trò của token và căn cứ cấp chứng chỉ; yêu cầu chống nhân bản đã được xác định nhưng giải pháp kỹ thuật và nơi tạo Agent ID còn đang thảo luận. Chưa triển khai, chưa kiểm thử.**
 - **Liên hệ:** Bổ sung #061 về Master/Server Identity và ủy quyền cấp chứng chỉ; phải giữ nguyên các nguyên tắc Agent Key Pair, bảo vệ khóa riêng và phân biệt Agent Identity với Service Certificate ở các bản ghi trước.
+
+
+## #063 — 2026-12-25: Nhận diện Pi Node bằng Public Key công khai
+
+- **Hạng mục:** Pi Node Adapter, thu thập danh tính Node và liên kết hồ sơ Agent với Pi Node.
+- **Các điểm người dùng đã thống nhất:**
+  - Pi Node Agent cần có khả năng lấy **Pi Node Public Key** để nhận diện Node mà người dùng đang vận hành.
+  - Public Key là thông tin công khai; Agent có thể thu thập và gửi giá trị này lên Cloud để liên kết với hồ sơ Agent ID.
+  - Không được lấy, yêu cầu, truyền hoặc lưu Pi Node Private Key/Node Seed. Public Key không phải bí mật và không tự chứng minh quyền kiểm soát khóa riêng.
+  - Có thể sử dụng dữ liệu Node công khai trên Pi Blockexplorer để đối chiếu Public Key khi có phương thức truy vấn phù hợp.
+  - Ưu tiên Agent tự động lấy Public Key từ môi trường Pi Node cục bộ, tránh yêu cầu người dùng sao chép thủ công.
+- **Hướng khảo sát kỹ thuật (chưa chốt cách triển khai):**
+  1. Xác minh chính xác Public Key hiển thị trong Pi Desktop và trên Pi Blockexplorer có cùng định dạng/ý nghĩa và là cùng định danh Node hay không.
+  2. Tìm nguồn dữ liệu cục bộ được phép, ổn định để Agent đọc Public Key; không đọc Node Seed hoặc dữ liệu bí mật.
+  3. Xác minh có API/nguồn dữ liệu công khai chính thức, ổn định để tra cứu và đối chiếu Public Key trên Blockexplorer hay không; không phụ thuộc vào việc cào giao diện nếu có API phù hợp.
+  4. Thiết kế Cloud lưu quan hệ Agent ID ↔ Pi Node Public Key, có kiểm tra xung đột và quy trình thay đổi/liên kết lại rõ ràng.
+  5. Nếu cần chứng minh Agent đang kiểm soát Node, phải có cơ chế xác minh bổ sung; không coi việc gửi một Public Key công khai là bằng chứng sở hữu Private Key.
+- **Lý do:** Public Key công khai cung cấp một định danh Node có thể đối chiếu, giúp liên kết hồ sơ Agent với Pi Node mà không gắn danh tính Agent cố định vào phần cứng máy tính.
+- **Trạng thái:** **Đã thống nhất yêu cầu Agent phải lấy và sử dụng Pi Node Public Key; chưa xác minh nguồn đọc cục bộ/API Blockexplorer, chưa chốt giao thức chứng minh quyền kiểm soát, chưa triển khai và chưa kiểm thử.**
+- **Liên hệ:** Bổ sung #062 về hồ sơ Agent ID trên Cloud. Pi Node Public Key là định danh bổ sung của Node, không thay thế Agent ID hoặc Agent Key Pair; việc đối chiếu Public Key không tự giải quyết yêu cầu chống nhân bản Agent.
