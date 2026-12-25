@@ -860,3 +860,23 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Token là thông tin định tuyến có thể thay đổi và có thể bị lạm dụng để gửi thông báo; lưu lâu dài trong sổ cái vừa không cần thiết vừa làm tăng rủi ro riêng tư, lộ lọt và khó thu hồi.
 - **Trạng thái:** **Đã chốt: token thông báo chỉ lưu tạm thời, không ghi vào sổ cái.** Cấu hình TTL, cơ chế cache phân tán, nguồn cấp lại token sau restart và giao thức chuyển quyền thông báo sẽ được đặc tả ở bước kỹ thuật; chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Điều chỉnh #054–#055: các yêu cầu chia sẻ/thu hồi token trong Ring chỉ áp dụng với bản sao tạm thời, không tạo bản ghi token trong bất kỳ ledger nào.
+
+
+## #057 — 2026-12-25: Ngăn trích xuất token thông báo khỏi vùng lưu tạm để lưu trữ lâu dài
+
+- **Hạng mục:** Bảo vệ token thông báo trong bộ nhớ tạm và kiểm soát luồng dữ liệu.
+- **Quyết định người dùng:**
+  - Không chỉ cấm ghi token vào sổ cái; hệ thống phải có cơ chế ngăn token thông báo bị trích xuất khỏi vùng lưu tạm để đưa sang bất kỳ hình thức lưu trữ lâu dài nào.
+  - Token chỉ tồn tại tạm thời trong bộ nhớ phục vụ đúng chức năng thông báo; không được xuất thành bản sao bền vững.
+- **Yêu cầu bảo vệ bắt buộc khi thiết kế/triển khai:**
+  - Tạo vùng lưu token tạm riêng, giới hạn tiến trình và thành phần được phép truy cập; các thành phần khác chỉ thao tác qua API/hàm nội bộ tối thiểu, không cung cấp chức năng export, dump, backup hoặc truy vấn hàng loạt token.
+  - Không ghi token vào file, database, ledger, cấu hình, biến môi trường, command-line arguments, message queue bền vững, snapshot, backup, telemetry, crash report, debug log hoặc audit log.
+  - Không đưa token vào nội dung exception, trace, HTTP access log hay thông báo lỗi. Che/redact dữ liệu nhạy cảm ở mọi tầng logging.
+  - Hạn chế khả năng đọc bộ nhớ tiến trình và tạo memory dump/core dump; tắt core dump/debug dump trong môi trường Agent nếu nền tảng cho phép. Đánh giá nguy cơ swap, hibernation, pagefile và snapshot của host/container; không tuyên bố RAM tuyệt đối không thể bị ghi ra đĩa nếu hệ điều hành/host vẫn có thể paging. Chọn biện pháp giảm thiểu phù hợp từng nền tảng và ghi rõ giới hạn.
+  - Không cung cấp API/CLI/UI cho phép người dùng hoặc Agent khác xuất token thô. Việc chuyển token giữa Agent chỉ được thực hiện nếu thật sự cần, qua kênh mã hóa và xác thực, trong thời gian ngắn, đến đúng vùng RAM được cấp quyền; không tạo bản sao lưu hoặc bản ghi bền vững.
+  - Chỉ cấp quyền dùng token cho tác vụ gửi thông báo được ủy quyền; ưu tiên thao tác qua handle/tham chiếu nội bộ thay vì trả token thô cho các module không cần biết giá trị token.
+  - Áp dụng TTL, xóa khi hết hạn/đổi token/thu hồi quyền/rời Ring; giảm thời gian tồn tại và số bản sao trong RAM. Xóa/ghi đè vùng nhớ khi runtime và ngôn ngữ lập trình cho phép, đồng thời thừa nhận garbage collector và hệ điều hành có thể khiến việc zeroize tuyệt đối không được bảo đảm.
+  - Kiểm thử bảo mật bằng cách rà soát file system, database, log, telemetry, crash dump, backup và snapshot sau các luồng đăng ký, gửi thông báo, lỗi, restart và rời Ring; xác nhận không có token thô bị ghi bền vững.
+- **Lý do:** Token có khả năng định tuyến thông báo đến người dùng. Nếu có thể trích xuất và lưu lâu dài, việc xóa cache hoặc rời Ring không đủ để ngăn rò rỉ và lạm dụng về sau.
+- **Trạng thái:** **Đã chốt yêu cầu cấm trích xuất token ra khỏi vùng lưu tạm để lưu trữ lâu dài.** Chi tiết cô lập bộ nhớ, hạn chế dump/swap theo nền tảng, API sử dụng token và kiểm thử rò rỉ sẽ được thiết kế/triển khai sau; chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Siết chặt #056: token không được ghi vào ledger và đồng thời không được xuất ra bất kỳ kho lưu trữ bền vững nào.
