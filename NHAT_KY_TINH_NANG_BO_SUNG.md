@@ -728,22 +728,32 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Liên hệ:** Cụ thể hóa kiến trúc dữ liệu tại #045; kế thừa mô hình mỗi Node có bản sao sổ cái và đồng bộ dữ liệu tại #040–#041. Chính sách 100 vòng/cắt 90/giữ 10 áp dụng cho Ring Ledger, không mặc nhiên áp dụng cho Global Ledger.
 
 
-## #047 — 2026-12-25: Giảm dữ liệu sổ cái — xử lý tách vòng và giải thể hoàn toàn trong phạm vi vòng
+## #047 — 2026-12-25: Giảm dữ liệu sổ cái — tách vòng và Agent tự rời đi trong phạm vi vòng
 
-- **Hạng mục:** Tối ưu dung lượng Global Ledger/Ring Ledger; quy trình tự giải thể khi vòng không còn đủ Agent hoạt động.
+- **Hạng mục:** Tối ưu dung lượng Global Ledger/Ring Ledger; quy trình Agent tự rời khỏi vòng khi không còn đủ thành viên hoạt động.
 - **Nội dung / quyết định người dùng đã xác nhận:**
   - **Không ghi sự kiện tách vòng lên Global Ledger.** Việc tách vòng và biểu quyết là hoạt động nội bộ của vòng, không phải dữ liệu cần phát tán đến toàn mạng.
   - Phiếu bầu và dữ liệu biểu quyết tách vòng chỉ được dùng trong quá trình xác minh nội bộ. Sau khi kết quả tách vòng được xác nhận và cấu trúc vòng mới có hiệu lực, dữ liệu biểu quyết tạm thời được xóa; không đồng bộ lên Global Ledger.
-  - **Không ghi sự kiện giải thể vòng lên Global Ledger.** Khi điều kiện giải thể được đáp ứng, từng Agent tự xác minh và tự thực hiện giải thể theo quy tắc nội bộ; không cần máy chủ hoặc Global Ledger ban hành/xác nhận lệnh giải thể.
-  - Ring Ledger cũ được giữ lại làm lịch sử, không bị xóa chỉ vì vòng đã giải thể. Agent rời vòng ngừng sử dụng/đồng bộ sổ cái cũ cho hoạt động hiện tại; việc lưu giữ lịch sử phải tách biệt với trạng thái thành viên đang hoạt động.
-  - Agent thức dậy sau sẽ tự kiểm tra các thành viên còn hoạt động và điều kiện tồn tại của vòng. Nếu vòng không còn đủ điều kiện, Agent đó cũng tự giải thể; quá trình tiếp diễn cho đến khi không còn Agent nào tiếp tục hoạt động trong vòng cũ.
-  - **Thời gian xác minh trước khi tự giải thể: 10 phút**, áp dụng thống nhất. Khi phát hiện số Agent hoạt động có thể xác minh thấp hơn ngưỡng tối thiểu 3, Agent bắt đầu khoảng xác minh; trong thời gian đó tiếp tục kiểm tra heartbeat có chữ ký hợp lệ và khả năng liên lạc. Nếu xác minh lại thấy đủ ít nhất 3 Agent hoạt động thì hủy quy trình giải thể.
-  - Hết 10 phút mà vẫn không đủ điều kiện: áp dụng quy tắc đã thống nhất tại #022 — nếu còn 2 Agent thì cần sự đồng ý/chữ ký của cả hai; nếu một Agent mất kết nối trong quá trình quyết định thì Agent còn lại có quyền quyết định cuối cùng; nếu chỉ còn 1 Agent thì Agent đó tự quyết định giải thể.
+  - **Không ghi sự kiện Agent tự rời đi hoặc tình trạng vòng không còn Agent hoạt động lên Global Ledger.** Mỗi Agent tự xác minh và tự rời khỏi vòng theo quy tắc nội bộ; không cần máy chủ hoặc Global Ledger ban hành/xác nhận lệnh.
+  - Ring Ledger cũ được giữ lại làm lịch sử, không bị xóa khi Agent rời đi hoặc khi không còn Agent nào tiếp tục hoạt động trong vòng. Agent đã rời vòng ngừng sử dụng/đồng bộ sổ cái đó cho hoạt động hiện tại; việc lưu giữ lịch sử tách biệt với tư cách thành viên đang hoạt động.
+  - Agent thức dậy sau sẽ tự kiểm tra các thành viên còn hoạt động và điều kiện tiếp tục tham gia vòng. Nếu vòng không còn đủ điều kiện, Agent đó cũng tự rời đi; quá trình tiếp diễn cho đến khi không còn Agent nào hoạt động trong vòng cũ.
+  - **Thời gian xác minh trước khi tự rời đi: 10 phút**, áp dụng thống nhất. Khi phát hiện số Agent hoạt động có thể xác minh thấp hơn ngưỡng tối thiểu 3, Agent bắt đầu khoảng xác minh; trong thời gian đó tiếp tục kiểm tra heartbeat có chữ ký hợp lệ và khả năng liên lạc. Nếu xác minh lại thấy đủ ít nhất 3 Agent hoạt động thì hủy quy trình tự rời đi.
+  - Hết 10 phút mà vẫn không đủ điều kiện: áp dụng quy tắc đã thống nhất tại #022 — nếu còn 2 Agent thì cần sự đồng ý/chữ ký của cả hai; nếu một Agent mất kết nối trong quá trình quyết định thì Agent còn lại có quyền quyết định cuối cùng; nếu chỉ còn 1 Agent thì Agent đó tự quyết định rời vòng.
 - **Nguyên tắc kỹ thuật cần bảo đảm:**
-  - Không được coi một lần mất heartbeat hoặc một lần không liên lạc được là bằng chứng đủ để giải thể; phải có khoảng xác minh 10 phút và kiểm tra nhất quán Ring Epoch/trạng thái vòng để giảm nguy cơ giải thể nhầm do gián đoạn mạng.
-  - Phải xử lý được trường hợp mạng bị phân vùng: các nhóm Agent không được tự tạo ra hai trạng thái vòng hợp lệ mâu thuẫn. Điều kiện xác minh và quyết định cuối cùng phải gắn với epoch, bằng chứng hoạt động và quy tắc đồng thuận đã chốt.
-  - Việc giữ Ring Ledger cũ là lưu trữ lịch sử; không đồng nghĩa vòng cũ vẫn còn hiệu lực hoặc Agent cũ vẫn là thành viên của vòng đó.
+  - Không được coi một lần mất heartbeat hoặc một lần không liên lạc được là bằng chứng đủ để tự rời đi; phải có khoảng xác minh 10 phút và kiểm tra nhất quán Ring Epoch/trạng thái vòng để giảm nguy cơ rời nhầm do gián đoạn mạng.
+  - Phải xử lý được trường hợp mạng bị phân vùng: các nhóm Agent không được tự tạo ra hai trạng thái vòng có hiệu lực mâu thuẫn. Điều kiện xác minh và quyết định cuối cùng phải gắn với epoch, bằng chứng hoạt động và quy tắc đồng thuận đã chốt.
+  - Việc giữ Ring Ledger cũ là lưu trữ lịch sử; không đồng nghĩa vòng cũ vẫn còn hoạt động hoặc Agent cũ vẫn là thành viên của vòng đó.
   - Không áp dụng việc xóa dữ liệu biểu quyết tạm thời đối với lịch sử điểm danh đã được xác nhận trong Ring Ledger.
 - **Lý do:** Giảm tối đa dung lượng và lưu lượng đồng bộ toàn mạng; chỉ giữ dữ liệu chung thực sự cần thiết trong Global Ledger, còn hoạt động vận hành và lịch sử điểm danh được giới hạn trong phạm vi từng vòng.
-- **Trạng thái:** Đã được người dùng đồng ý về nguyên tắc và ngưỡng 10 phút; chưa triển khai, chưa kiểm thử. Chi tiết giao thức chống phân vùng mạng và xác minh giải thể cần được thiết kế tiếp.
-- **Liên hệ:** Điều chỉnh phạm vi dữ liệu đã ghi tại #046: loại bỏ sự kiện tách vòng/giải thể khỏi Global Ledger; giữ mô hình hai sổ cái và phạm vi đồng bộ riêng. Kế thừa quy tắc vòng dưới 3 Agent tại #021–#024; thay đổi cách xử lý lưu trữ khi chuyển vòng so với quy tắc xóa lịch sử cũ trước đây.
+- **Trạng thái:** Đã được người dùng đồng ý về nguyên tắc và ngưỡng 10 phút; chưa triển khai, chưa kiểm thử. Chi tiết giao thức chống phân vùng mạng và xác minh điều kiện tự rời đi cần được thiết kế tiếp.
+- **Liên hệ:** Điều chỉnh phạm vi dữ liệu đã ghi tại #046: loại bỏ dữ liệu biểu quyết tách vòng và sự kiện Agent tự rời đi khỏi Global Ledger; giữ mô hình hai sổ cái và phạm vi đồng bộ riêng. Kế thừa ngưỡng tối thiểu 3 Agent tại #021 và các quy tắc phối hợp đã thống nhất trước đó; thuật ngữ “tự rời đi” được làm rõ tại #048.
+
+
+## #048 — 2026-12-25: Chuẩn hóa thuật ngữ “Agent tự rời đi”
+
+- **Quyết định:** Trong thiết kế hiện hành, dùng thuật ngữ **“Agent tự rời đi”** thay cho “Agent tự giải thể” hoặc cách diễn đạt khiến người đọc hiểu rằng một Agent có quyền giải thể toàn bộ vòng.
+- **Ý nghĩa chính xác:** Mỗi Agent tự xác minh điều kiện và quyết định rời khỏi tư cách thành viên của vòng theo giao thức đã thống nhất. Các Agent khác cũng tự thực hiện việc rời đi khi thức dậy và xác minh thấy vòng không còn đủ điều kiện duy trì. Khi không còn Agent nào ở lại, vòng cũ đơn giản là không còn Agent hoạt động; Ring Ledger cũ vẫn được giữ làm lịch sử.
+- **Không có lệnh giải thể tập trung:** Không cần máy chủ, Global Ledger hoặc một Agent đơn lẻ phát lệnh giải thể toàn bộ vòng. Không tạo sự kiện “giải thể vòng” trên Global Ledger.
+- **Thời gian xác minh:** Giữ nguyên ngưỡng 10 phút đã được người dùng đồng ý tại #047; quy tắc phối hợp khi còn 2 hoặc 1 Agent được kế thừa từ quyết định nghiệp vụ trước đó, nhưng phải được diễn đạt là quyết định tự rời đi của Agent.
+- **Phạm vi hiệu lực:** Đây là chỉnh sửa thuật ngữ và làm rõ chủ thể hành động cho thiết kế hiện hành; các mục lịch sử trước đây được giữ nguyên để bảo toàn nhật ký quyết định, nhưng khi thiết kế/coding tiếp theo phải áp dụng thuật ngữ và cách hiểu mới tại #047–#048.
+- **Trạng thái:** Người dùng đã yêu cầu và xác nhận chỉnh thuật ngữ; chưa triển khai/chưa kiểm thử.
