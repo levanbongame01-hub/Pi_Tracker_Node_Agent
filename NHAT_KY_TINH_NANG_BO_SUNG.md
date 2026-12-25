@@ -767,3 +767,16 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - Quy tắc này thay thế cách diễn đạt trước đó có thể bị hiểu là vòng/sổ cái cũ chấm dứt ngay khi một Agent tự rời đi.
 - **Điểm cần đặc tả trước khi triển khai:** xác định cách xác minh chắc chắn thành viên cuối cùng đã rời đi và cách xử lý bản sao Ring Ledger đang nằm trên các thiết bị đã rời vòng/đang ngoại tuyến, để không xóa nhầm khi còn Agent chưa thức dậy. Việc “không còn thành viên hoạt động” không tự động chứng minh “tất cả thành viên đã rời đi”.
 - **Trạng thái:** Nguyên tắc vòng và Ring Ledger tiếp tục tồn tại cho đến khi thành viên cuối cùng rời đi đã được người dùng làm rõ; cơ chế xác minh thành viên cuối cùng và thời điểm xử lý/xóa các bản sao sổ cái chưa được chốt, chưa triển khai/chưa kiểm thử.
+
+
+## #050 — 2026-12-25: Agent thức dậy sau đọc Ring Ledger cũ và tự rời đi; sổ cái biến mất khi không còn bản sao thành viên
+
+- **Làm rõ quy trình thành viên còn lại thức dậy muộn:**
+  - Khi một Agent thức dậy sau, Agent đọc bản Ring Ledger cũ mà nó đang lưu trên máy để kiểm tra lịch sử và trạng thái các thành viên.
+  - Nếu Ring Ledger cho thấy tất cả thành viên khác đã tự rời đi, Agent còn lại không cố khôi phục vòng cũ; Agent đó thực hiện quy trình xác minh 10 phút đã thống nhất và sau đó tự rời đi.
+  - Việc Agent cuối cùng tự rời đi kết thúc vòng cũ. Khi đó không còn Agent thành viên nào cần duy trì hoặc đồng bộ Ring Ledger này; bản sao Ring Ledger cuối cùng được xóa khỏi thiết bị của Agent cuối cùng sau khi quyết định tự rời đi đã được ghi nhận cục bộ an toàn.
+  - Vì Agent thức dậy muộn vẫn còn giữ bản sao sổ cái, Ring Ledger chưa biến mất ngay khi các Agent khác rời đi. Nó chỉ biến mất sau khi Agent giữ bản sao cuối cùng thức dậy, xác minh không còn thành viên khác và tự rời đi.
+- **Yêu cầu dữ liệu:** Các lần tự rời đi của thành viên phải được ghi nhận bằng bản ghi có thể xác minh trong Ring Ledger cũ để Agent thức dậy sau đọc được trạng thái. Các bản ghi này chỉ thuộc Ring Ledger của vòng, không đồng bộ lên Global Ledger.
+- **An toàn:** Agent phải xác minh đúng Ring ID, Ring Epoch và tính toàn vẹn/chuỗi chữ ký của Ring Ledger trước khi kết luận các thành viên khác đã rời đi. Nếu dữ liệu thiếu, hỏng hoặc chưa đồng bộ đến checkpoint cần thiết, Agent không được kết luận rằng không còn ai; phải tiếp tục khôi phục/xác minh thay vì xóa sổ cái.
+- **Phân biệt:** “Không thấy heartbeat gần đây” hoặc “không có Agent đang trực tuyến” không đồng nghĩa tất cả thành viên đã rời đi. Điều kiện để Agent cuối cùng tự rời đi là trạng thái rời đi của các thành viên khác được xác minh từ Ring Ledger, kết hợp thời gian xác minh 10 phút theo quy tắc đã chốt.
+- **Trạng thái:** Người dùng đã làm rõ hành vi mong muốn; nguyên tắc đã được ghi nhận, cơ chế ghi nhận/chứng minh trạng thái rời đi và xóa bản sao cuối cùng cần được đặc tả và kiểm thử trước khi triển khai.
