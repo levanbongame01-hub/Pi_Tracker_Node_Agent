@@ -705,3 +705,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Giảm chi phí lưu trữ, băng thông và xử lý của máy chủ; tránh điểm lỗi/điểm kiểm soát tập trung; tăng quyền tự chủ, khả năng mở rộng và khả năng tiếp tục hoạt động của mạng Agent khi máy chủ gián đoạn.
 - **Trạng thái:** Đã thống nhất định hướng kiến trúc và phân chia dữ liệu; mô hình sự kiện sổ cái, quyền phát hành, xác minh thời hạn gói, đồng bộ và xử lý xung đột sẽ do ChatGPT thiết kế tiếp. Chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung cho #040–#044 về sổ cái riêng được đồng bộ, vận hành P2P khi máy chủ gián đoạn, ủy quyền Agent tin cậy và phục hồi máy chủ. Không làm thay đổi các quy tắc đồng thuận tách vòng/giải thể vòng hoặc xác minh quyền sở hữu đã thống nhất trước đó.
+
+
+## #046 — 2026-12-25: Tách kiến trúc thành hai sổ cái với phạm vi đồng bộ khác nhau
+
+- **Hạng mục:** Kiến trúc sổ cái phân tán, đồng bộ toàn mạng và đồng bộ theo vòng.
+- **Nội dung / quyết định người dùng đã xác nhận:**
+  - Hệ thống có **hai cuốn sổ cái riêng biệt**, không gộp thành một sổ cái duy nhất:
+    1. **Sổ cái lớn – Global Ledger:** chứa dữ liệu chung và sự kiện có phạm vi toàn mạng; được đồng bộ cho mọi Agent thuộc mạng, không phụ thuộc Agent đang ở vòng nào.
+    2. **Sổ cái nhỏ – Ring Ledger:** mỗi vòng có sổ cái điểm danh riêng; chỉ các Agent thuộc vòng tương ứng đồng bộ sổ cái đó. Không yêu cầu Agent ở vòng khác tải toàn bộ lịch sử điểm danh của vòng này.
+  - Global Ledger dự kiến ghi nhận ID danh tính, khóa công khai, chứng nhận thành viên, chứng nhận gói dịch vụ/thời điểm hết hạn, gia hạn/thay đổi trạng thái gói, sự kiện tạo/tách/giải thể vòng và các sự kiện quản trị toàn mạng đã được xác minh.
+  - Ring Ledger ghi nhận lịch sử điểm danh, chữ ký heartbeat, tình trạng hoạt động, các phép kiểm tra sức khỏe, độ trễ/synchronization, tình trạng port, bằng chứng cảnh báo và phục hồi cùng dữ liệu vận hành riêng của vòng.
+  - Hai sổ cái có phạm vi, mục đích và nhóm Agent đồng bộ khác nhau; sự kiện toàn mạng có thể tham chiếu đến vòng/epoch liên quan nhưng không làm biến Ring Ledger thành một phần của Global Ledger.
+- **Nguyên tắc kỹ thuật cần bảo đảm:**
+  - Mỗi Agent lưu bản sao Global Ledger và tự xác minh tính hợp lệ; các Agent trong cùng một vòng duy trì và đồng bộ Ring Ledger của vòng đó.
+  - Sự kiện thay đổi thành viên/vòng phải được ghi nhận theo trình tự có thể kiểm chứng trong Global Ledger; việc chuyển Agent giữa các vòng phải xác định rõ mốc hiệu lực và Ring Epoch để tránh một Agent đồng thời thuộc hai vòng.
+  - Ring Ledger phải gắn định danh vòng và epoch; dữ liệu từ vòng đã giải thể không được nhập nhầm vào sổ cái của vòng mới.
+  - Cơ chế đồng bộ, checkpoint, xác minh và lưu trữ cuốn chiếu 100 vòng/cắt 90/giữ 10 tại #040 tiếp tục áp dụng cho Ring Ledger theo phạm vi vòng; không tự động áp dụng chính sách đó cho Global Ledger.
+  - Việc cập nhật Global Ledger và Ring Ledger cần có tham chiếu chéo/định danh sự kiện đủ để kiểm tra tính nhất quán, nhưng không bắt buộc mọi Agent tải dữ liệu điểm danh của mọi vòng.
+- **Lý do:** Bảo đảm mọi Agent có cùng nền tảng danh tính và quản trị toàn mạng, đồng thời giới hạn lưu lượng và dung lượng lịch sử điểm danh trong phạm vi từng vòng.
+- **Trạng thái:** Đã thống nhất mô hình hai sổ cái và phạm vi đồng bộ; cấu trúc block/event, quy tắc tham chiếu chéo, đồng bộ khi tách/giải thể vòng và chính sách lưu trữ chi tiết sẽ do ChatGPT thiết kế tiếp. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Cụ thể hóa kiến trúc dữ liệu tại #045; kế thừa mô hình mỗi Node có bản sao sổ cái và đồng bộ dữ liệu tại #040–#041. Chính sách 100 vòng/cắt 90/giữ 10 áp dụng cho Ring Ledger, không mặc nhiên áp dụng cho Global Ledger.
