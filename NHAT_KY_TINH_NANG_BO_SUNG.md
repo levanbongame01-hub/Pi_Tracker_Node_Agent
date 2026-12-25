@@ -15,107 +15,72 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 
 ---
 
-## 2026-12-24 — Bản ghi #001: Định hướng tích hợp SoloHost
+## 2026-12-24 — Bản ghi #001: Định hướng SoloHost (đã thay thế)
 
-- **Hạng mục:** Phương thức cài đặt và phân phối Pi Node Agent.
-- **Nội dung thay đổi:**
-  - Định hướng đóng gói Pi Node Agent để có thể phân phối và cài đặt thông qua SoloHost trong Pi Desktop, thay vì chỉ yêu cầu người dùng chạy lệnh Docker thủ công.
-  - Mục tiêu trải nghiệm: người dùng tìm ứng dụng trong Pi Desktop, xem thông tin, cài đặt và khởi chạy theo quy trình được SoloHost hỗ trợ.
-  - Thiết kế cần tính đến cấu hình tự động, kiểm tra trạng thái sẵn sàng, lưu dữ liệu bền vững và cập nhật ứng dụng.
-- **Lý do:** Giảm thao tác kỹ thuật cho người vận hành Pi Node, giúp việc cài đặt và bảo trì Agent thuận tiện hơn.
-- **Trạng thái:** **Đã thống nhất định hướng; chưa triển khai, chưa kiểm thử.**
-- **Công việc cần thực hiện:**
-  1. Đọc và đối chiếu SoloHost Developer Contract cùng tài liệu chính thức hiện hành.
-  2. Xác định cấu trúc manifest/đóng gói và cấu hình Docker Compose phù hợp.
-  3. Bổ sung readiness probe, health check và xử lý trạng thái khởi động/lỗi.
-  4. Kiểm tra cách Agent truy cập Pi Node local và các cổng dịch vụ trong môi trường SoloHost; không giả định `localhost` trong container tự động trỏ tới Pi Node.
-  5. Đảm bảo volume và danh tính Node được lưu bền vững qua cập nhật hoặc khởi động lại.
-  6. Cô lập tài nguyên và quyền truy cập để Agent không làm ảnh hưởng container Pi Node hiện có.
-  7. Lập quy trình kiểm thử cài đặt, nâng cấp, khôi phục và gỡ cài đặt an toàn.
+- **Hạng mục:** Lịch sử định hướng phân phối Pi Node Agent.
+- **Nội dung lịch sử:** Ban đầu dự án từng xem xét phân phối Agent thông qua SoloHost trong Pi Desktop.
+- **Trạng thái hiện hành:** **ĐÃ HẾT HIỆU LỰC.** Không triển khai Agent qua SoloHost. Quyết định này đã được thay thế hoàn toàn bởi #007: Agent chạy trong Docker riêng, độc lập với SoloHost.
+- **Ghi chú:** Chỉ giữ bản ghi ngắn này để truy vết lịch sử quyết định; không sử dụng nội dung cũ làm yêu cầu hoặc ràng buộc thiết kế hiện tại.
 
----
-
-## Quy trình cập nhật nhật ký
-
-Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống nhất, bổ sung một bản ghi mới với số thứ tự tiếp theo. Khi triển khai hoặc kiểm thử xong, cập nhật trạng thái của bản ghi tương ứng và nêu rõ phạm vi kiểm thử/kết quả; không đánh dấu hoàn thành chỉ dựa trên kế hoạch.
-
-## 2026-12-24 — Bản ghi #002: Bảo toàn giám sát Pi Node local khi chạy qua SoloHost
+## 2026-12-24 — Bản ghi #002: Bảo toàn khả năng giám sát Pi Node local
 
 - **Hạng mục:** Pi Node Adapter, thu thập metrics và kết nối giữa Agent với Pi Node.
-- **Nội dung thay đổi / yêu cầu đã thống nhất:**
-  - Khi chuyển Pi Node Agent sang cài đặt qua SoloHost, vẫn phải giữ khả năng giám sát trực tiếp Pi Node đang chạy trên cùng máy tính.
-  - Các chỉ số cần bảo toàn gồm: Block cục bộ, Block mạng, độ trễ đồng bộ (Lag), RAM, Uptime và trạng thái các cổng dịch vụ Pi Node.
-  - Dashboard tiếp tục nhận và hiển thị dữ liệu trạng thái cập nhật trực tiếp.
-  - Không được âm thầm loại bỏ các chỉ số trên chỉ vì thay đổi cách đóng gói hoặc môi trường container.
-- **Ràng buộc kỹ thuật và an toàn:**
-  - Không giả định `localhost` bên trong container Agent là máy chủ Pi Node hoặc container Pi Node.
-  - Phải khảo sát API/cổng Pi Node thực tế, cơ chế mạng được SoloHost cho phép và cách Pi Desktop cô lập ứng dụng trước khi chọn phương án kết nối.
-  - Chỉ sử dụng phương thức kết nối được môi trường SoloHost hỗ trợ; không tìm cách vượt qua cơ chế cô lập, không yêu cầu quyền host networking, privileged mode hoặc quyền truy cập trái phép.
-  - Nếu một chỉ số không thể lấy trực tiếp trong giới hạn được phép, phải báo rõ nguyên nhân và đề xuất phương án thay thế được người dùng chấp thuận; không hiển thị dữ liệu giả hoặc coi dữ liệu Horizon là dữ liệu Pi Node local.
-- **Lý do:** Bảo toàn giá trị cốt lõi của Agent là giám sát tình trạng Pi Node trên chính máy tính đang vận hành Node, đồng thời tuân thủ yêu cầu bảo mật của SoloHost.
-- **Trạng thái:** **Đã thống nhất yêu cầu; chưa thiết kế giải pháp kết nối, chưa triển khai, chưa kiểm thử.**
-- **Công việc cần thực hiện:**
-  1. Xác minh chính xác các endpoint/cổng local mà Pi Node hiện tại cung cấp và dữ liệu trả về.
-  2. Đọc quy định mạng và sandbox hiện hành của SoloHost/Pi Desktop.
-  3. Thiết kế Pi Node Adapter tách biệt khỏi P2P Engine để dễ thay đổi phương thức kết nối.
-  4. Xác định rõ từng metric lấy từ Pi Node local hay từ Horizon.
-  5. Thử nghiệm trên môi trường SoloHost thật và ghi nhận các metric truy cập được/không truy cập được.
-
----
+- **Nội dung / yêu cầu còn hiệu lực:**
+  - Pi Node Agent cần hướng tới khả năng giám sát Pi Node đang chạy trên cùng máy tính người dùng.
+  - Các chỉ số mục tiêu gồm Block cục bộ, Block mạng, độ trễ đồng bộ (Lag), RAM, Uptime và trạng thái các cổng dịch vụ Pi Node.
+  - Dashboard hiển thị dữ liệu trạng thái thực tế; không tạo dữ liệu giả hoặc nhầm dữ liệu Horizon thành dữ liệu Pi Node local.
+- **Kiến trúc triển khai hiện hành:** Agent chạy trong Docker riêng, độc lập với SoloHost theo #007. Mọi kết nối từ container Agent tới Pi Node/host phải được khảo sát và thiết kế riêng, có quyền tối thiểu, minh bạch và được người dùng chấp thuận; không mặc định container có thể truy cập host hoặc Pi Node.
+- **Trạng thái:** **Đã thống nhất yêu cầu giám sát local; chưa chốt phương thức kết nối, chưa triển khai và chưa kiểm thử.**
+- **Ghi chú thay thế:** Cách diễn đạt cũ gắn yêu cầu giám sát với môi trường SoloHost đã hết hiệu lực. Chỉ giữ mục tiêu giám sát local; phương thức thực hiện phải theo Docker độc lập tại #007.
 
 ## 2026-12-24 — Bản ghi #003: Xây dựng lại Pi Node Agent từ đầu
 
 - **Hạng mục:** Định hướng kiến trúc và phát triển toàn bộ Pi Node Agent.
-- **Nội dung thay đổi / quyết định đã thống nhất:**
-  - Không tiếp tục phát triển bằng cách vá, chỉnh sửa hoặc mở rộng kiến trúc của mã nguồn Agent hiện tại.
-  - Xây dựng lại Pi Node Agent từ đầu với kiến trúc mới, lấy yêu cầu sản phẩm và SoloHost Developer Contract làm cơ sở thiết kế ngay từ đầu.
-  - Mã nguồn hiện tại chỉ được giữ làm tài liệu tham khảo để tìm hiểu các chức năng, giao thức, dữ liệu và kinh nghiệm đã có; không mặc định kế thừa cấu trúc, cách triển khai hoặc các quyết định kỹ thuật cũ.
-  - Các yêu cầu sản phẩm đã được thống nhất trước đó, đặc biệt khả năng giám sát Pi Node local, vẫn là yêu cầu cần xem xét và bảo toàn trong đặc tả mới; cách thực hiện sẽ được thiết kế lại và xác minh tính khả thi trong SoloHost.
-  - Tiến trình thực hiện theo từng hạng mục: phân tích yêu cầu và ràng buộc → thống nhất đặc tả/thiết kế → triển khai mới → kiểm thử và xác nhận.
-- **Lý do:** Tránh mang theo các giới hạn kiến trúc cũ, thiết kế sản phẩm phù hợp với môi trường SoloHost ngay từ đầu và tạo nền tảng dễ kiểm thử, bảo trì, mở rộng.
-- **Trạng thái:** **Đã thống nhất định hướng xây dựng lại; chưa có kiến trúc mới được chốt, chưa triển khai, chưa kiểm thử.**
-- **Ghi chú:** Bản ghi #001 và #002 tiếp tục là các định hướng/yêu cầu sản phẩm cần xét đến. Bản ghi này thay đổi cách tiếp cận mã nguồn: không coi code hiện tại là nền tảng để nâng cấp.
+- **Nội dung / quyết định còn hiệu lực:**
+  - Xây dựng lại Pi Node Agent từ đầu; không vá hoặc mặc định kế thừa kiến trúc/mã nguồn cũ.
+  - Mã nguồn cũ chỉ dùng làm tài liệu tham khảo về chức năng, giao thức và kinh nghiệm.
+  - Phát triển theo từng hạng mục: phân tích yêu cầu → thống nhất đặc tả/thiết kế → triển khai → kiểm thử và xác nhận.
+  - Bảo toàn các yêu cầu sản phẩm đã thống nhất, trong đó có giám sát Pi Node local theo #002.
+- **Kiến trúc triển khai hiện hành:** Docker Agent độc lập, không phụ thuộc SoloHost theo #007.
+- **Trạng thái:** **Đã thống nhất xây dựng lại từ đầu; chưa hoàn tất kiến trúc mới, chưa triển khai và chưa kiểm thử.**
+- **Ghi chú:** Các tham chiếu cũ đến SoloHost Developer Contract và việc thiết kế cho SoloHost không còn áp dụng.
 
 ## 2026-12-24 — Bản ghi #004: Ưu tiên nguyên tắc và quy định của Pi Network
 
-- **Hạng mục:** Nguyên tắc nền tảng, tuân thủ và quản trị rủi ro của toàn bộ Pi Node Agent.
-- **Nội dung / quyết định đã thống nhất:**
-  - Đặt nguyên tắc, chính sách, tài liệu dành cho nhà phát triển và các yêu cầu chính thức hiện hành của Pi Network lên hàng đầu trong mọi quyết định sản phẩm và kỹ thuật.
-  - Không đánh đổi việc tuân thủ để đổi lấy tính năng, hiệu năng, khả năng truy cập hoặc sự tiện lợi.
-  - Không thiết kế cơ chế vượt qua sandbox/cô lập của SoloHost hoặc Pi Desktop; không truy cập trái phép Pi Node, dữ liệu, dịch vụ hay tài nguyên của ứng dụng khác.
+- **Hạng mục:** Nguyên tắc nền tảng, tuân thủ và quản trị rủi ro của Pi Node Agent.
+- **Nội dung / quyết định còn hiệu lực:**
+  - Ưu tiên chính sách, tài liệu dành cho nhà phát triển và yêu cầu chính thức hiện hành của Pi Network.
+  - Không đánh đổi tuân thủ để lấy tính năng, hiệu năng hoặc sự tiện lợi.
+  - Không truy cập trái phép Pi Node, dữ liệu, dịch vụ hoặc tài nguyên của ứng dụng khác; không né tránh cơ chế bảo vệ và giới hạn truy cập hợp pháp.
   - Không yêu cầu hoặc thu thập passphrase, private key hay thông tin xác thực bí mật của ví người dùng; không giả mạo danh tính, giao dịch, trạng thái Node hoặc dữ liệu giám sát.
-  - Chỉ sử dụng API, endpoint, quyền và phương thức tích hợp được tài liệu/chính sách chính thức cho phép. Nếu chưa xác minh được quyền hoặc tính hợp lệ, phải dừng ở bước khảo sát và làm rõ, không tự suy diễn là được phép.
-  - Mọi tính năng có rủi ro ảnh hưởng đến Node, mạng, tài sản hoặc dữ liệu người dùng phải được đánh giá rủi ro, giới hạn quyền, có cơ chế an toàn và được người dùng chấp thuận trước khi triển khai.
-  - Duy trì hồ sơ nguồn tham chiếu chính thức, ngày kiểm tra và kết quả đánh giá tuân thủ cho các quyết định quan trọng; rà soát lại khi Pi Network hoặc SoloHost cập nhật chính sách/contract.
-- **Lý do:** Tránh rủi ro vi phạm chính sách, ảnh hưởng Pi Node/mạng Pi, gây mất an toàn tài sản hoặc dữ liệu và phát sinh vấn đề cho người vận hành về sau.
-- **Trạng thái:** **Đã thống nhất nguyên tắc định hướng; chưa thay thế việc rà soát từng yêu cầu theo tài liệu chính thức hiện hành.**
-- **Áp dụng:** Bắt buộc đối với phân tích yêu cầu, thiết kế kiến trúc, lựa chọn API/quyền truy cập, triển khai, phát hành và vận hành.
+  - Chỉ sử dụng API, endpoint, quyền và phương thức tích hợp được phép. Nếu chưa xác minh được tính hợp lệ, phải khảo sát và làm rõ trước khi triển khai.
+  - Tính năng có rủi ro ảnh hưởng Node, mạng, tài sản hoặc dữ liệu phải được đánh giá rủi ro, giới hạn quyền và có sự chấp thuận cần thiết.
+  - Duy trì nguồn tham chiếu chính thức, ngày kiểm tra và kết quả đánh giá tuân thủ; rà soát khi chính sách Pi Network thay đổi.
+- **Trạng thái:** **Đã thống nhất nguyên tắc định hướng; từng tích hợp cụ thể vẫn phải được rà soát theo chính sách hiện hành.**
+- **Ghi chú:** Các tham chiếu riêng tới sandbox/contract của SoloHost đã bị loại bỏ vì Agent hiện triển khai độc lập theo #007.
 
 ## 2026-12-24 — Bản ghi #005: Loại bỏ tính năng Remote Desktop khỏi Pi Node Agent
 
 - **Hạng mục:** Phạm vi sản phẩm, giao diện và kiến trúc Pi Node Agent.
-- **Nội dung thay đổi / quyết định đã thống nhất:**
-  - Loại bỏ hoàn toàn tính năng Remote Desktop khỏi phạm vi sản phẩm Pi Node Agent.
-  - Không đưa nút Remote Desktop, giao diện điều khiển máy tính từ xa, dịch vụ truyền màn hình/điều khiển từ xa hoặc thành phần WebRTC phục vụ chức năng này vào kiến trúc mới.
-  - Không phát triển lại placeholder Remote Desktop đang có trong mã nguồn cũ.
-  - Mã nguồn cũ chỉ được tham khảo; việc từng có nút hoặc placeholder Remote Desktop không tạo thành yêu cầu phải kế thừa.
-- **Lý do:** Thu hẹp phạm vi Agent, tránh phát sinh quyền truy cập và rủi ro bảo mật không cần thiết; tập trung nguồn lực vào các chức năng cốt lõi và yêu cầu tuân thủ Pi Network/SoloHost.
-- **Trạng thái:** **Đã thống nhất loại bỏ khỏi đặc tả và kiến trúc mới; chưa triển khai việc chỉnh sửa mã nguồn cũ, chưa kiểm thử.**
-- **Ghi chú:** Quyết định này áp dụng cho tính năng Remote Desktop của Pi Node Agent, không mặc nhiên thay đổi các khả năng truy cập từ xa do Pi Desktop/Pi Network cung cấp độc lập.
+- **Nội dung / quyết định còn hiệu lực:**
+  - Loại bỏ hoàn toàn tính năng Remote Desktop khỏi phạm vi Pi Node Agent.
+  - Không đưa giao diện điều khiển máy tính từ xa, dịch vụ truyền màn hình/điều khiển từ xa hoặc thành phần chỉ phục vụ chức năng này vào kiến trúc mới.
+  - Không phát triển lại placeholder Remote Desktop từ mã nguồn cũ.
+- **Lý do:** Thu hẹp phạm vi Agent và tránh phát sinh quyền truy cập/rủi ro bảo mật không cần thiết.
+- **Trạng thái:** **Đã thống nhất loại bỏ; chưa triển khai và chưa kiểm thử.**
+- **Ghi chú:** Quyết định này độc lập với phương thức triển khai Docker Agent tại #007.
 
-## 2026-12-24 — Bản ghi #006: Định hướng người dùng phổ thông tự vận hành Pi Node trên máy tính cá nhân
+## 2026-12-24 — Bản ghi #006: Người dùng phổ thông tự vận hành Pi Node trên máy tính cá nhân
 
 - **Hạng mục:** Đối tượng người dùng mục tiêu và định hướng sản phẩm.
-- **Nội dung thay đổi / quyết định đã thống nhất:**
-  - Định hướng Pi Node Agent phục vụ người dùng phổ thông tự cài đặt, tự build/cấu hình và vận hành Pi Node trên máy tính cá nhân của họ.
-  - Không định vị Agent là công cụ dành cho các máy chủ/VPS chuyên chạy Pi Node; không lấy nhóm vận hành Pi Node trên VPS làm đối tượng người dùng mục tiêu.
-  - Ưu tiên trải nghiệm cài đặt và cấu hình đơn giản, hướng dẫn dễ hiểu, thông báo rõ ràng và khả năng giám sát Pi Node local trên chính máy tính người dùng, trong phạm vi API, quyền truy cập và cơ chế tích hợp được Pi Network/SoloHost chính thức cho phép.
-  - Việc hỗ trợ hệ điều hành, cấu hình phần cứng và phương thức cài đặt cụ thể sẽ được xác định sau khi khảo sát yêu cầu Pi Node và giới hạn SoloHost; không mặc định mọi máy tính cá nhân đều tương thích.
-- **Lý do:** Tập trung sản phẩm vào cộng đồng người dùng phổ thông tự vận hành Pi Node, giảm độ phức tạp khi sử dụng và tránh mở rộng phạm vi sang mô hình máy chủ/VPS chuyên dụng không phải mục tiêu của dự án.
-- **Trạng thái:** **Đã thống nhất định hướng sản phẩm; chưa hoàn tất phân tích chân dung người dùng, yêu cầu hệ thống, thiết kế trải nghiệm hoặc kiểm thử trên thiết bị thực tế.**
-- **Ghi chú:** Quyết định này bổ sung định hướng người dùng mục tiêu cho các bản ghi #001–#004. Không làm thay đổi nguyên tắc tuân thủ tại #004 hoặc quyết định loại bỏ Remote Desktop tại #005.
-
-
+- **Nội dung / quyết định còn hiệu lực:**
+  - Pi Node Agent hướng tới người dùng phổ thông tự cài đặt và vận hành Pi Node trên máy tính cá nhân.
+  - Không định vị Agent là công cụ dành cho máy chủ/VPS chuyên chạy Pi Node.
+  - Ưu tiên cài đặt/cấu hình đơn giản, hướng dẫn dễ hiểu, thông báo rõ ràng và giám sát Pi Node local trong phạm vi quyền truy cập được phép.
+  - Hệ điều hành và cấu hình phần cứng hỗ trợ cụ thể phải được xác định bằng khảo sát và kiểm thử thực tế.
+- **Kiến trúc triển khai hiện hành:** Docker Agent độc lập, không phụ thuộc SoloHost theo #007.
+- **Trạng thái:** **Đã thống nhất định hướng người dùng; chưa hoàn tất ma trận hệ điều hành/phần cứng và kiểm thử tương thích.**
+- **Ghi chú:** Các giới hạn và điều kiện triển khai gắn riêng với SoloHost trong bản ghi cũ không còn áp dụng.
 
 ## 2026-12-24 — Bản ghi #007: Chuyển định hướng triển khai sang Docker Agent độc lập, không phụ thuộc SoloHost
 
