@@ -926,3 +926,29 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Agent cần khả năng tự phục hồi danh tính/kênh nhận thông báo sau sự cố nguồn điện, nhưng không được biến thành nơi lưu trữ hoặc nguồn trích xuất token của các Agent khác.
 - **Trạng thái:** **Đã thống nhất chính sách: Agent lưu bền vững token của chính mình; tuyệt đối không truy xuất token của Agent khác.** Cơ chế nền tảng lưu khóa, khôi phục và loại token cụ thể sẽ được xác định khi triển khai; chưa triển khai, chưa kiểm thử.
 - **Liên hệ:** Bổ sung #058 về cách ly token. Làm rõ rằng cấm lưu token của Agent khác không cấm Agent tự bảo vệ và phục hồi token thuộc quyền sở hữu của mình.
+
+
+## #060 — 2026-12-25: Ủy quyền thông báo ngoại tuyến tối đa 48 giờ, mỗi lần cách nhau 6 giờ
+
+- **Hạng mục:** Thông báo thay Agent khi Agent phụ trách bị xác minh ngoại tuyến; giới hạn quyền gửi và chống lạm dụng.
+- **Quyết định người dùng đã thống nhất:**
+  - Khi Agent phụ trách bị xác minh thực sự ngoại tuyến, Ring có thể ủy quyền cho một Agent thay thế gửi các thông báo ngoại tuyến theo mẫu chuẩn do hệ thống quy định.
+  - Tổng thời gian của một đợt ủy quyền thông báo ngoại tuyến là **48 giờ (2 ngày)** kể từ thời điểm quyền được cấp/đợt sự kiện được kích hoạt theo mốc thời gian có thẩm quyền.
+  - Các lần gửi cách nhau tối thiểu **6 giờ**.
+  - Trong cửa sổ 48 giờ, tối đa **8 lần gửi**, tính cả lần gửi đầu tiên; không gửi dồn bù các lần bị bỏ lỡ.
+  - Hết 48 giờ, quyền tự hết hiệu lực, không tự động gia hạn.
+  - Nếu Agent gốc hoạt động trở lại trước khi hết hạn, dừng các thông báo thay thế và thu hồi quyền ủy quyền còn lại.
+- **Cưỡng chế hạn mức:**
+  - Notification Gateway là điểm kiểm tra cuối cùng, không dựa vào sự tự giác của Agent được ủy quyền.
+  - Mỗi sự kiện ngoại tuyến có Event ID duy nhất; Gateway chống gửi trùng/idempotency và từ chối yêu cầu lặp.
+  - Quyền ủy quyền phải ràng buộc Agent gốc, Agent thay thế, người nhận, mẫu thông báo được phép, Ring ID, Ring Epoch, thời điểm bắt đầu/kết thúc, số lần đã gửi và khoảng cách gửi tối thiểu.
+  - Việc chuyển quyền sang Agent khác không được đặt lại đồng hồ 48 giờ, bộ đếm số lần gửi hoặc thời gian chờ 6 giờ.
+  - Dùng fencing/version tăng đơn điệu để Agent thay thế cũ không thể tiếp tục gửi sau khi quyền đã chuyển cho Agent mới.
+  - Mẫu, nội dung và điều kiện thông báo do hệ thống quy định; Agent không được tùy ý sửa nội dung hoặc mở rộng người nhận/phạm vi.
+  - Nếu trạng thái Agent gốc chưa chắc chắn, không được vội kết luận ngoại tuyến thực sự.
+- **Dữ liệu và riêng tư:**
+  - Chỉ lưu metadata tối thiểu cần thiết để thực thi hạn mức và chống gửi trùng (Event ID, mốc thời gian, bộ đếm, mã tham chiếu giả danh, trạng thái quyền); không ghi token thô vào ledger hoặc nhật ký.
+  - Agent thay thế chỉ nhận quyền và mã người nhận giả danh, không nhận token FCM của người dùng hoặc token của Agent khác.
+- **Lý do:** Cho phép người dùng nhận cảnh báo khi Agent phụ trách mất điện/mất mạng, đồng thời ngăn Agent thay thế lạm dụng quyền gửi, spam hoặc gửi trùng thông báo.
+- **Trạng thái:** **Đã thống nhất chính sách 48 giờ, mỗi lần cách nhau 6 giờ và tối đa 8 lần gửi; chưa triển khai, chưa kiểm thử.**
+- **Liên hệ:** Bổ sung #054 và #058–#059 về một Agent chịu trách nhiệm gửi tại một thời điểm, mẫu thông báo hệ thống, Gateway cách ly token và quyền gửi có giới hạn.
