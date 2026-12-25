@@ -1120,3 +1120,23 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất mô hình sở hữu và quy tắc bản sao; cơ chế kho dữ liệu, đồng bộ chênh lệch và kiểm thử chưa triển khai.**
 - **Liên hệ:** Làm rõ và cụ thể hóa #067; phối hợp với Ring ID/Ring Epoch, cơ chế đồng thuận thay đổi thành viên và các quy định Agent P2P trước đó. Nếu có nội dung diễn đạt rộng hơn tại #067, phải hiểu theo quy tắc cụ thể tại #068.
 
+## #069 — 2026-12-25: Mã hóa dữ liệu nhạy cảm lưu trữ cục bộ bằng khóa riêng của Agent
+
+- **Hạng mục:** Bảo vệ dữ liệu quan trọng/nhạy cảm của Pi Node Agent khi lưu trên máy người dùng.
+- **Yêu cầu đã thống nhất:**
+  - Dữ liệu quan trọng và nhạy cảm do Agent lưu cục bộ phải được mã hóa khi lưu trữ (encryption at rest), nhằm ngăn người dùng hoặc tiến trình không được phép đọc trực tiếp các tệp và dò tìm thông tin nhạy cảm.
+  - Việc mã hóa phải gắn với danh tính mật mã của chính Agent; chỉ Agent sở hữu khóa hợp lệ mới có thể giải mã và sử dụng dữ liệu. Không dùng một khóa chung cho mọi Agent.
+  - Khóa riêng của Agent không được ghi ra tệp cấu hình, log, cơ sở dữ liệu hoặc gửi lên Cloud/Agent khác dưới dạng rõ. Không lưu khóa riêng cạnh dữ liệu mã hóa theo cách khiến việc lấy cả hai trở nên dễ dàng.
+  - Phân loại dữ liệu: dữ liệu công khai/không nhạy cảm có thể lưu theo định dạng phù hợp; dữ liệu nhạy cảm, bí mật vận hành, thông tin xác thực và dữ liệu riêng của Agent phải được mã hóa. Không mặc định mã hóa mọi dữ liệu công khai nếu điều đó làm giảm khả năng chẩn đoán mà không tăng bảo mật.
+  - Log, thông báo lỗi, bản sao lưu, tệp tạm, cache, hàng đợi và dữ liệu xuất ra cũng phải tránh làm lộ bí mật ở dạng rõ; không ghi private key, token bí mật, seed hoặc plaintext nhạy cảm vào log.
+- **Nguyên tắc thiết kế bảo mật do ChatGPT phụ trách:**
+  - Dùng mã hóa xác thực (AEAD) với nonce/IV duy nhất theo yêu cầu thuật toán; kiểm tra tính toàn vẹn trước khi sử dụng plaintext.
+  - Không dùng trực tiếp Agent Private Key làm khóa mã hóa dữ liệu. Dùng cơ chế dẫn xuất/tách khóa phù hợp để tạo khóa mã hóa dữ liệu (DEK) và khóa bao bọc (KEK) theo thiết kế mật mã an toàn; khóa dữ liệu được bảo vệ bằng khóa gắn với Agent identity.
+  - Vì khóa riêng có thể cần thao tác ký/xác minh chứ không nhất thiết phù hợp để mã hóa trực tiếp, phải dùng quy trình key derivation hoặc key wrapping được thiết kế đúng chuẩn; không tự chế thuật toán.
+  - Bảo vệ khóa ở mức hệ điều hành/phần cứng khi khả dụng (ví dụ Windows DPAPI/CNG hoặc TPM-backed key storage), với chính sách fallback an toàn. Khóa giải mã chỉ được mở trong bộ nhớ trong thời gian cần thiết; giảm tối đa bản sao plaintext.
+  - Chống thay thế/rollback dữ liệu bằng metadata xác thực, version, context binding và cơ chế kiểm tra phiên bản/trạng thái phù hợp.
+  - Quyền truy cập tệp và phân quyền tiến trình vẫn cần được áp dụng; mã hóa không thay thế bảo vệ hệ điều hành, quyền admin, chống malware hoặc bảo mật bộ nhớ.
+- **Giới hạn bảo mật cần công khai:** Mã hóa tại chỗ bảo vệ dữ liệu khi tệp bị đọc/chép trái phép hoặc ổ đĩa bị truy cập offline, nhưng không thể bảo đảm bí mật tuyệt đối trước người dùng có quyền quản trị máy, malware chạy với quyền tương đương Agent, debugger/memory dump hoặc khi Agent đang mở khóa và sử dụng dữ liệu. Cần giảm thiểu rủi ro bằng phân quyền tối thiểu, cô lập tiến trình/container, bảo vệ khóa bằng OS/TPM và hạn chế thời gian plaintext tồn tại.
+- **Trạng thái:** **Đã thống nhất yêu cầu và nguyên tắc bảo mật; chưa chốt schema dữ liệu, key lifecycle/recovery, threat model chi tiết, triển khai hoặc kiểm thử.**
+- **Liên hệ:** Agent Identity/Agent Key Pair, Docker standalone, local storage, logging, backup/cache và quy trình recovery. Không làm thay đổi nguyên tắc private key không được rời khỏi Agent.
+
