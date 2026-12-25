@@ -684,3 +684,24 @@ Mỗi khi có tính năng mới hoặc thay đổi thiết kế được thống
 - **Lý do:** Duy trì khả năng tự vận hành khi máy chủ mất kết nối, tránh bão kết nối khi máy chủ phục hồi, ngăn máy chủ giả hoặc máy chủ cũ phát lại thông tin, đồng thời không để việc máy chủ bật lại đồng nghĩa với tự động chiếm lại quyền điều hành.
 - **Trạng thái:** Phạm vi ủy quyền và nguyên tắc phát hiện/phục hồi đã thống nhất; giao thức, thời gian dò, kiểm tra sức khỏe, đối soát và chi tiết đồng thuận do ChatGPT thiết kế; chưa triển khai hoặc kiểm thử.
 - **Liên hệ:** Bổ sung cho #042–#043. Không thay thế quy tắc đồng thuận tách vòng, giải thể vòng hoặc đồng bộ sổ cái tại #019–#041.
+
+
+## #045 — 2026-12-25: Tách dữ liệu riêng của Agent khỏi sổ cái chung và giảm vai trò máy chủ trung tâm
+
+- **Hạng mục:** Kiến trúc dữ liệu, danh tính, sổ cái P2P và vai trò máy chủ trung tâm.
+- **Nội dung / định hướng người dùng đã thống nhất:**
+  - Mỗi Agent tự quản lý dữ liệu riêng và bí mật của chính mình; đặc biệt **khóa riêng tư không rời khỏi Agent**, không gửi lên máy chủ và không đưa vào sổ cái chung.
+  - Các dữ liệu chung không cần giữ bí mật, cần được các Agent xác minh và cùng tham chiếu sẽ được ghi nhận thành các sự kiện trong sổ cái P2P. Nhóm dữ liệu dự kiến gồm ID danh tính, khóa công khai, chứng nhận danh tính/tư cách thành viên, chứng nhận gói dịch vụ và thời điểm kết thúc gói, gia hạn/thay đổi trạng thái gói, ghi nhận giải thể vòng và các sự kiện quản trị mạng hợp lệ khác.
+  - Máy chủ trung tâm chỉ cung cấp/phát hành thông tin dịch vụ tối thiểu, trọng tâm là thông tin thời điểm kết thúc gói dịch vụ; hạn chế tối đa việc phải tiếp nhận, lưu trữ và xử lý dữ liệu vận hành/sổ cái của toàn mạng.
+  - Mạng Agent tự xác minh, lan truyền, đồng bộ và duy trì sổ cái P2P; hoạt động điểm danh, quản lý vòng và các hoạt động P2P thông thường không phụ thuộc vào việc máy chủ trung tâm luôn trực tuyến.
+  - Máy chủ không phải cơ quan lưu giữ bản lịch sử duy nhất, không nắm khóa riêng và không trở thành điểm điều khiển bắt buộc của mạng Agent.
+- **Ràng buộc kỹ thuật và bảo mật:**
+  - Dữ liệu công khai không đồng nghĩa với dữ liệu được phép sửa tùy ý: mọi sự kiện chung phải có chữ ký hợp lệ, quyền phát hành phù hợp, định danh sự kiện/phiên bản và cơ chế chống phát lại, chống cấp trùng.
+  - Chứng nhận gói dịch vụ phải được xác thực bằng chữ ký có thẩm quyền, gắn đúng Agent/chủ thể, mã gói, thời hạn hiệu lực và phiên bản/trạng thái; Agent tự kiểm tra thay vì tin một thông báo không có bằng chứng.
+  - Phải có quy tắc thời gian đáng tin cậy để xác định hết hạn, xử lý gia hạn, thông báo đến trễ, máy chủ gián đoạn và sai khác đồng hồ; không để một Agent tự ý kéo dài quyền sử dụng gói.
+  - Sổ cái chung phải có cơ chế đồng bộ, xác minh, xử lý phân vùng mạng và đối soát khi kết nối trở lại, kế thừa các nguyên tắc tại #040–#041.
+  - Phân biệt dữ liệu công khai cần đồng bộ với dữ liệu cá nhân/nhạy cảm hoặc dữ liệu vận hành không cần công bố; chỉ ghi dữ liệu tối thiểu cần thiết vào sổ cái.
+  - Vai trò phát hành thông tin gói dịch vụ của máy chủ phải được giới hạn; không mặc nhiên trao cho máy chủ quyền thay đổi danh tính gốc, Master Public Key, lịch sử vòng hoặc các quy tắc đồng thuận P2P.
+- **Lý do:** Giảm chi phí lưu trữ, băng thông và xử lý của máy chủ; tránh điểm lỗi/điểm kiểm soát tập trung; tăng quyền tự chủ, khả năng mở rộng và khả năng tiếp tục hoạt động của mạng Agent khi máy chủ gián đoạn.
+- **Trạng thái:** Đã thống nhất định hướng kiến trúc và phân chia dữ liệu; mô hình sự kiện sổ cái, quyền phát hành, xác minh thời hạn gói, đồng bộ và xử lý xung đột sẽ do ChatGPT thiết kế tiếp. Chưa triển khai, chưa kiểm thử.
+- **Liên hệ:** Bổ sung cho #040–#044 về sổ cái riêng được đồng bộ, vận hành P2P khi máy chủ gián đoạn, ủy quyền Agent tin cậy và phục hồi máy chủ. Không làm thay đổi các quy tắc đồng thuận tách vòng/giải thể vòng hoặc xác minh quyền sở hữu đã thống nhất trước đó.
