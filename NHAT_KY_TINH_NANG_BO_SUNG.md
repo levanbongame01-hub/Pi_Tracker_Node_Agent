@@ -1435,3 +1435,19 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất phạm vi quyền chỉ đọc; chưa xác minh endpoint/phương thức cụ thể, chưa triển khai Pi Node Adapter và chưa kiểm thử trên Pi Node thực tế.**
 - **Liên hệ:** Cụ thể hóa và giới hạn các yêu cầu metric tại #002 và #012; bắt buộc tuân thủ cách ly tài nguyên tại #011, Docker-only/trách nhiệm tại #081 và nguyên tắc tuân thủ tại #004.
 
+## #083 — 2026-12-26: Kết nối giám sát Pi Node qua kênh hẹp chỉ đọc, giữ độc lập Docker
+
+- **Hạng mục:** Kiến trúc triển khai, Pi Node Adapter và ranh giới kết nối local.
+- **Quyết định kỹ thuật được giao cho ChatGPT lựa chọn và chốt:**
+  - Pi Node Agent tiếp tục chạy hoàn toàn trong container và vùng lưu trữ Docker riêng; không cài tiến trình/service/helper trên host, không chia sẻ container, volume, filesystem hoặc Docker socket với Pi Node.
+  - Không tạo kết nối quản trị tới Docker Engine/Pi Node. Không dùng Docker API, `docker exec`, database, volume, tệp cấu hình nội bộ, Node Seed, private key hoặc credentials của Pi Node.
+  - Khi và chỉ khi xác minh được một endpoint trạng thái bên ngoài hợp lệ, được người dùng chủ động bật/cung cấp và có thể truy cập mà không thay đổi tài nguyên Pi Core Team, Agent được phép chủ động gửi yêu cầu HTTP(S) chỉ đọc tới endpoint đó. Phạm vi phương thức ứng dụng giới hạn ở GET/HEAD; không hỗ trợ POST/PUT/PATCH/DELETE hay lệnh điều khiển.
+  - Đây là **kênh outbound do Agent khởi tạo**, không mở listener/inbound port trên Agent. Phản hồi mạng là cần thiết để nhận kết quả; “chỉ đọc” nói về quyền và hành động ở cấp ứng dụng, không có nghĩa giao thức TCP/HTTP chỉ truyền dữ liệu một chiều.
+  - Endpoint phải được cấu hình tường minh; không tự dò quét cổng, không tự khám phá dịch vụ, không tự bật API, không tự sửa port mapping/firewall/network hoặc cấu hình Pi Node. Chỉ cho phép đích đã cấu hình và đã xác minh; từ chối redirect sang đích khác, giới hạn timeout/kích thước phản hồi, xác minh TLS khi dùng HTTPS và không ghi thông tin bí mật vào log.
+  - Không mặc định rằng một endpoint bất kỳ của Pi Node là read-only chỉ vì nó dùng HTTP hoặc trả về JSON. Trước khi bật Adapter, phải xác minh tài liệu/API, từng route, quyền truy cập, hành vi phụ và dữ liệu trả về; chỉ allowlist route đọc trạng thái cụ thể.
+  - Nếu không tồn tại endpoint đáp ứng các điều kiện trên mà không phải can thiệp Pi Node, tính năng tương ứng phải để “Chưa có dữ liệu/Không khả dụng”; không tìm cách vượt giới hạn và không làm suy giảm tính độc lập để lấy metric.
+  - Chi tiết mạng Docker Desktop/Windows và khả năng endpoint hiện hữu truy cập được từ container sẽ được kiểm tra trong giai đoạn Adapter; không giả định `localhost` trong container là host Windows hoặc tự thay đổi cấu hình mạng của người dùng.
+- **Lý do:** Giữ Agent độc lập về tiến trình, dữ liệu và quyền quản trị nhưng vẫn có khả năng đọc trạng thái Pi Node qua một giao diện quan sát bên ngoài, hẹp và có kiểm soát khi điều kiện thực tế cho phép.
+- **Trạng thái:** **Đã chốt hướng kiến trúc; chưa xác minh endpoint/route cụ thể, chưa triển khai kết nối hoặc Pi Node Adapter, chưa kiểm thử trên Docker Desktop/Windows hay Pi Node thực tế.**
+- **Liên hệ:** Cụ thể hóa #082; bắt buộc tuân thủ cách ly tài nguyên tại #011, phạm vi Dashboard/metrics tại #012, Docker-only và trách nhiệm host tại #081, cùng nguyên tắc Local-first/P2P-first/Cloud-minimal tại #077.
+
