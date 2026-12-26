@@ -642,3 +642,15 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI #156 (ID `51950078450`) và #157 (ID `51950082584`) đã được kích hoạt; trạng thái tại thời điểm ghi nhật ký: đang chạy. Chưa khẳng định test/build thành công.
 - **Chưa làm:** chưa tạo ML-DSA key trong Identity/SecureStore; chưa thay đổi Profile/Certificate COSE; chưa tích hợp hybrid Ed25519+ML-DSA vào agentauth; chưa thực hiện ML-KEM/TLS; chưa thay đổi P2P hoặc Ring.
 - Không chạy test trên máy người dùng; không yêu cầu người dùng chạy PowerShell; không tác động Pi Node.
+
+
+## 2026-12-26 — Tích hợp ML-DSA-65 vào Agent Identity và SecureStore (#092)
+- Đã thêm ML-DSA-65 signing key vào Identity, đồng thời giữ nguyên Agent ID, Ed25519 identity key và X25519 encryption subkey hiện có.
+- Seed ML-DSA-65 32 byte được lưu bằng encrypted SecureStore record riêng. Identity không cung cấp private-key accessor; chỉ cung cấp public key copy, Key ID và phương thức ký hậu lượng tử.
+- Migration cho Agent đã có danh tính: khi PQ key và marker đều chưa tồn tại, tạo PQ key mới mà không đổi Agent ID/Ed25519 key. Ghi key trước marker để nếu tiến trình dừng giữa hai thao tác thì lần khởi động sau có thể hoàn tất marker. Khi marker đã tồn tại nhưng key bị mất, từ chối khởi động và không sinh khóa thay thế.
+- Seed tạm trả về từ SecureStore/Seed() được xóa khỏi buffer caller sau khi khôi phục hoặc ghi encrypted record; không tuyên bố zeroization triệt để bộ nhớ Go.
+- Bổ sung kiểm thử: ký/xác minh qua restart, ổn định public key và Key ID, public key accessor copy, migration Agent cũ không đổi danh tính, thiếu PQ key sau migration và seed sai đều fail-closed.
+- CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success cho primitive độc lập.
+- CI #160–#163 thất bại do các lỗi được log xác định: thiếu import test, gofmt; đã sửa. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) đang chạy; Windows unit tests đã success, Linux Docker/multiarch checks còn chạy tại thời điểm ghi.
+- **Chưa làm:** hybrid Ed25519+ML-DSA signatures trong certificate/agentauth; RFC 9964 COSE profile; ML-KEM-768; TLS hybrid; P2P transport. Không đổi Agent ID, Ring, membership hoặc Pi Node.
+- Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không truy cập hoặc thay đổi Pi Node.
