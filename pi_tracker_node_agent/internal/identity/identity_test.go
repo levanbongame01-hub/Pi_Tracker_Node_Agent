@@ -2,6 +2,7 @@ package identity
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"os"
 	"path/filepath"
 	"testing"
@@ -19,7 +20,7 @@ func TestInitializeCreatesAndPersistsIdentity(t *testing.T) {
 	}
 	message := []byte("identity proof")
 	signature := first.Sign(message)
-	if !verifySignature(first.PublicKey(), message, signature) {
+	if !ed25519.Verify(first.PublicKey(), message, signature) {
 		t.Fatal("new identity signature did not verify")
 	}
 
@@ -33,7 +34,7 @@ func TestInitializeCreatesAndPersistsIdentity(t *testing.T) {
 	if !bytes.Equal(first.PublicKey(), second.PublicKey()) {
 		t.Fatal("Agent public key changed after restart")
 	}
-	if !verifySignature(second.PublicKey(), message, signature) {
+	if !ed25519.Verify(second.PublicKey(), message, signature) {
 		t.Fatal("persisted identity did not verify prior signature")
 	}
 }
@@ -64,8 +65,4 @@ func TestInitializeRejectsCorruptAgentID(t *testing.T) {
 	if _, err := Initialize(dataDir, keyDir); err == nil {
 		t.Fatal("Initialize unexpectedly accepted corrupt Agent ID metadata")
 	}
-}
-
-func verifySignature(publicKey, message, signature []byte) bool {
-	return len(publicKey) > 0 && len(signature) > 0 && ed25519Verify(publicKey, message, signature)
 }
