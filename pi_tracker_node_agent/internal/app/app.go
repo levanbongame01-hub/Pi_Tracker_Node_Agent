@@ -8,11 +8,12 @@ import (
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/identity"
 )
 
-// App owns the Agent process lifecycle.
+// App owns the Agent process lifecycle and its in-memory identity handle.
 type App struct {
-	logger  *slog.Logger
-	dataDir string
-	keysDir string
+	logger   *slog.Logger
+	dataDir  string
+	keysDir  string
+	identity *identity.Identity
 }
 
 func New(logger *slog.Logger, dataDir, keysDir string) *App {
@@ -24,9 +25,11 @@ func New(logger *slog.Logger, dataDir, keysDir string) *App {
 
 // Run initializes persistent identity before entering the service lifecycle.
 func (a *App) Run(ctx context.Context) error {
-	if _, err := identity.Initialize(a.dataDir, a.keysDir); err != nil {
+	agentIdentity, err := identity.Initialize(a.dataDir, a.keysDir)
+	if err != nil {
 		return fmt.Errorf("initialize Agent identity: %w", err)
 	}
+	a.identity = agentIdentity
 	a.logger.Info("agent_identity_ready")
 
 	a.logger.Info("agent_started")
