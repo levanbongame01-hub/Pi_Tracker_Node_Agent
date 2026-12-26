@@ -1420,3 +1420,18 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Giữ kiến trúc đơn giản, dễ cài đặt/vận hành, không phát sinh thành phần ngoài Docker và phân định rõ trách nhiệm bảo vệ máy người dùng với trách nhiệm bảo mật ứng dụng của Agent.
 - **Trạng thái:** **Ranh giới kiến trúc/trách nhiệm đã thống nhất và đã triển khai, kiểm thử CI thành công:** SecureStore AES-256-GCM, hai Docker volume tách riêng cho dữ liệu/khóa, Agent ID và Ed25519 Identity Key Pair được khởi tạo/lưu cục bộ trong Docker. Bài kiểm thử named-volume đã xác nhận hai volume mount riêng; Agent ID và Public Key fingerprint giữ nguyên qua restart, recreate container và Compose down/up không xóa volume; nếu mất riêng volume khóa, Agent dừng do lỗi xác thực và không tạo danh tính thay thế. CI xác nhận tại [run 51930102163](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51930102163). **Đã chuẩn bị script PowerShell riêng để người dùng kiểm thử trên Windows/Docker Desktop; chưa chạy được trên máy Windows thực tế nên chưa xác nhận tương thích tại máy người dùng. Chưa có installer/uninstaller chính thức.** Việc bảo vệ dữ liệu ở cấp ứng dụng tiếp tục tuân thủ #069; không xây dựng host-side Broker hoặc cơ chế bảo vệ host.
 - **Liên hệ:** #007–#011 về Docker độc lập và cách ly tài nguyên Pi Core Team; #069–#072 về bảo vệ dữ liệu, danh tính và xác thực; #075–#079 về mất dữ liệu, vòng đời và xóa dữ liệu; #076 về Agent tự tạo danh tính; #077 về Local-first/P2P-first/Cloud-minimal.
+
+## #082 — 2026-12-26: Pi Node Agent chỉ đọc thông số/trạng thái Pi Node
+
+- **Hạng mục:** Pi Node Adapter, giám sát Pi Node local và ranh giới quyền truy cập.
+- **Quyết định người dùng đã xác nhận:**
+  - Pi Node Agent **chỉ được đọc các thông số và trạng thái Pi Node** thông qua phương thức quan sát bên ngoài đã được xác minh và được người dùng cho phép.
+  - Agent không điều khiển, quản trị, cấu hình, sửa đổi hoặc can thiệp vào hoạt động của Pi Node.
+  - Không gửi lệnh làm thay đổi trạng thái; không khởi động/dừng/restart/update Pi Node; không thay đổi cấu hình, dữ liệu, port, firewall hoặc vòng đời Docker của Pi Core Team.
+  - Không đọc/ghi/mount volume, database, tệp cấu hình nội bộ, biến môi trường bí mật, Node Seed, private key hoặc thông tin xác thực của Pi Node. Không dùng `docker exec` hay Docker API để truy cập/quản trị container Pi Core Team.
+  - Chỉ thu thập metric có nguồn đọc hợp lệ, quyền tối thiểu và phương thức đã được kiểm chứng. Nếu một thông số không thể lấy theo cách chỉ đọc an toàn/hợp lệ, Agent phải hiển thị không khả dụng/chưa có dữ liệu, không tìm cách vượt giới hạn và không tạo dữ liệu giả.
+  - Việc đọc trạng thái không làm thay đổi ranh giới triển khai: toàn bộ chương trình và dữ liệu của Agent vẫn nằm trong Docker riêng; Agent chỉ quản lý tài nguyên do chính Agent tạo theo #081.
+- **Lý do:** Giúp người dùng theo dõi Pi Node mà không biến Agent thành công cụ điều khiển hoặc quản trị Pi Node, đồng thời giữ cách ly tuyệt đối với tài nguyên của Pi Core Team.
+- **Trạng thái:** **Đã thống nhất phạm vi quyền chỉ đọc; chưa xác minh endpoint/phương thức cụ thể, chưa triển khai Pi Node Adapter và chưa kiểm thử trên Pi Node thực tế.**
+- **Liên hệ:** Cụ thể hóa và giới hạn các yêu cầu metric tại #002 và #012; bắt buộc tuân thủ cách ly tài nguyên tại #011, Docker-only/trách nhiệm tại #081 và nguyên tắc tuân thủ tại #004.
+
