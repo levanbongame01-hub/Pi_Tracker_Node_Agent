@@ -1309,6 +1309,12 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
   - Kết nối qua Relay vẫn phải được tính vào hạn mức kết nối tương ứng, không được dùng Relay để né giới hạn số kết nối.
   - Agent không bắt buộc phải lấp đầy cả 8+8 kết nối mới được hoạt động. Bộ quản lý kết nối có thể duy trì ít hơn khi thiếu Peer phù hợp hoặc khi tài nguyên/chất lượng mạng không đáp ứng.
   - Cơ chế tự điều chỉnh theo CPU, RAM, băng thông và chất lượng mạng chỉ được giảm số kết nối dưới mức trần cấu hình; không được tự ý vượt quá 8 Outgoing hoặc 8 Incoming.
+- **Phân bổ kết nối nội Ring/liên Ring đã được người dùng xác nhận:** Trong hạn mức tối đa 8 Outgoing và 8 Incoming của mỗi Agent, cấu hình mục tiêu ban đầu chia đều:
+  - Outgoing: tối đa 4 kết nối nội Ring và 4 kết nối liên Ring.
+  - Incoming: tối đa 4 kết nối nội Ring và 4 kết nối liên Ring.
+  - Tổng mục tiêu: tối đa 8 kết nối nội Ring và 8 kết nối liên Ring trên mỗi Agent; tổng không vượt 16 kết nối trực tiếp theo hạn mức #074.
+  - Phân bổ 4+4 là mục tiêu quản lý kết nối, không phải yêu cầu phải luôn có đủ số Peer ở từng nhóm. Nếu thiếu Peer phù hợp hoặc điều kiện mạng/tài nguyên không đáp ứng, Agent có thể duy trì ít hơn; cơ chế điều phối có thể sử dụng vị trí còn trống cho nhóm kia khi cần, nhưng không vượt hạn mức Incoming/Outgoing và phải bảo đảm đa dạng Peer liên Ring.
+  - Incoming phải được phân loại theo Ring của Peer khởi tạo và được kiểm soát khi chấp nhận; không thể bảo đảm tỷ lệ chỉ bằng cách điều chỉnh kết nối Outgoing.
 - **Nguyên tắc vận hành và an toàn:**
   - Chống kết nối trùng giữa cùng hai Agent; xử lý trường hợp hai bên đồng thời khởi tạo kết nối để chỉ giữ một phiên hợp lệ theo quy tắc định danh/định hướng kết nối.
   - Kiểm tra danh tính và bằng chứng mật mã của Agent trước khi cấp quyền trao đổi dữ liệu được bảo vệ; áp dụng rate limit và giới hạn tài nguyên cho yêu cầu kết nối đang chờ để chống flood.
