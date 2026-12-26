@@ -126,7 +126,7 @@ func ValidateSnapshot(snapshot Snapshot) error {
 		}
 	}
 
-		if snapshot.Uptime.Status == MetricAvailable && *snapshot.Uptime.Value < 0 {
+	if snapshot.Uptime.Status == MetricAvailable && *snapshot.Uptime.Value < 0 {
 		return errors.New("uptime cannot be negative")
 	}
 	if snapshot.ServicePorts.Status == MetricAvailable {
