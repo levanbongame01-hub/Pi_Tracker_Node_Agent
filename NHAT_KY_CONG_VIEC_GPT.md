@@ -717,3 +717,5 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Resolver hiện là thành phần thư viện có interface IssuerDelegationSource/IssuerDelegationRevocationChecker; chưa có adapter production đọc delegation/revocation từ Cloud hoặc cache, chưa tích hợp vào luồng mạng vì wire protocol/transport chưa có.
 - Trạng thái: Code và tests đã được commit; CI cho các commit mới chưa được xác nhận tại thời điểm ghi. Nếu CI báo lỗi formatting/compile/test sẽ sửa trước khi coi hạng mục hoàn tất.
 - Không yêu cầu user chạy kiểm thử máy cá nhân; không tác động Pi Node.
+
+- CI #205 đã báo lỗi ở bước Verify formatting trước khi chạy tests; đã đọc log để xác định chính xác khác biệt gofmt và sửa cả hai file Go mới. CI #206 được khởi chạy sau thay đổi định dạng; chưa coi tests/build đã đạt cho #099 cho đến khi run hoàn tất.
