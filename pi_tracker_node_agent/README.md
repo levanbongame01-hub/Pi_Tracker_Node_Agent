@@ -100,21 +100,23 @@ docker build -t pi-node-agent:dev .
 5. Build, kiểm thử và báo kết quả thực tế.
 6. Cập nhật nhật ký công việc; cập nhật nhật ký tính năng khi có quyết định mới được người dùng xác nhận.
 
-### Pi Node Adapter – bộ khung hợp đồng dữ liệu nội bộ
+### Pi Node Adapter – hợp đồng dữ liệu và bộ đọc Horizon (chưa bật trong App)
 
-Đã tạo package `internal/pinodeadapter` làm ranh giới nội bộ giữa nguồn trạng thái Pi Node đã được xác minh và phần còn lại của Agent.
+Package `internal/pinodeadapter` là ranh giới nội bộ giữa nguồn trạng thái Pi Node đã xác minh và phần còn lại của Agent.
 
-- Hợp đồng `Adapter` nhận context và trả về một `Snapshot` có thời điểm thu thập, loại nguồn và các metric có kiểu dữ liệu rõ ràng: Block local, Block mạng, Sync Lag, RAM, Uptime và trạng thái cổng dịch vụ.
-- Mỗi metric phải được đánh dấu `available` hoặc `unavailable`. Metric khả dụng bắt buộc có giá trị, thời điểm quan sát và nguồn `verified_read_only_api`; metric không khả dụng không được chứa giá trị, đồng thời phải nêu mã lý do cố định.
-- Bộ kiểm tra snapshot từ chối dữ liệu mâu thuẫn, số thời lượng âm, giao thức/port không hợp lệ và bản ghi port trùng lặp.
-- `UnavailableAdapter` hiện là adapter mặc định an toàn: không kết nối mạng, không dò host/Pi Node và không đọc bất kỳ tài nguyên bên ngoài nào; mọi metric được trả về là `source_not_configured`.
-- Chưa có HTTP client, endpoint, cấu hình địa chỉ, port mapping hay tích hợp vào luồng chạy chính. Chỉ bổ sung nguồn thật sau khi xác minh tài liệu, route và hành vi chỉ đọc cụ thể.
+- Hợp đồng `Adapter` nhận context và trả về `Snapshot` gồm Local Block, Network Block, Sync Lag (đơn vị ledgers), RAM, Uptime và trạng thái cổng dịch vụ.
+- Mỗi metric có trạng thái `available` hoặc `unavailable`, thời điểm quan sát, đơn vị và mã lý do. Snapshot được kiểm tra tính nhất quán trước khi sử dụng.
+- `UnavailableAdapter` vẫn là chế độ mặc định an toàn khi chưa cấu hình nguồn: không I/O, không dò host/Pi Node và không tạo số liệu giả.
+- `HorizonAdapter` đã được triển khai ở cấp package. Adapter chỉ GET root `/` của `host.docker.internal` với port tường minh; từ chối URL chứa credentials/query/fragment, đường dẫn khác root và redirect. Timeout 5 giây, giới hạn response 1 MiB, yêu cầu HTTP 200 + JSON hợp lệ.
+- Adapter đọc `core_latest_ledger` và `ingest_latest_ledger`; các metric không được Horizon root cung cấp (Network Block, RAM, Uptime, Service Ports) vẫn unavailable.
+- **Chưa tích hợp HorizonAdapter vào App**, chưa có biến môi trường bật endpoint, chưa có lịch lấy mẫu và chưa gửi request tới Pi Node thực tế. Compose Agent không publish port và không sửa cấu hình Pi Node. Chỉ có thể truy cập khi người dùng đã có sẵn host port mapping cho Horizon; Agent không tự mở port hoặc sửa firewall.
+- Không sử dụng Horizon Admin `6060`, Stellar Core HTTP `11626`, PostgreSQL `5432`, Docker API, `docker exec`, volume, database, logs, filesystem hoặc secrets của Pi Core Team.
 
-Kiểm thử package bằng:
+Kiểm thử package:
 
 ```powershell
 go test -race ./internal/pinodeadapter
 ```
 
-Đây mới là hợp đồng dữ liệu và bộ kiểm tra nội bộ; không phải chức năng giám sát Pi Node thực tế.
+GitHub Actions run [#60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937) đã completed/success, gồm gofmt, race tests, vet, Go build, Docker image build, container lifecycle smoke test và named-volume/fail-closed test. Chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thật.
 
