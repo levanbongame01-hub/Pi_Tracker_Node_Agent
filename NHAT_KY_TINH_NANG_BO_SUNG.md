@@ -1172,3 +1172,64 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất mục tiêu và kiến trúc bảo mật cấp cao; chưa chốt wire protocol/schema, bộ thuật toán/thư viện cụ thể, key rotation/recovery, triển khai hoặc kiểm thử.**
 - **Liên hệ:** #067–#069; Agent ID/Agent Key Pair; Ring ID/Ring Epoch; distributed membership consensus; P2P transport; local encryption at rest.
 
+## #071 — 2026-12-26: Đặc tả hồ sơ danh tính Agent và cơ sở xác thực liên-Agent
+
+- **Hạng mục:** Chuẩn hóa hồ sơ danh tính công khai, chứng chỉ liên kết khóa, xác minh quyền kiểm soát khóa và khả năng tương tác giữa các bản triển khai Agent khác ngôn ngữ/nền tảng.
+- **Mục tiêu:** Mọi Agent phải có thể xác minh độc lập Agent ID, khóa công khai, chứng chỉ và quyền thành viên Ring của một Agent khác; không cần tin dữ liệu tự khai, không cần tiết lộ khóa riêng và không phụ thuộc Cloud trong quá trình xác minh P2P.
+
+- **Mô hình danh tính và phân tách khóa:**
+  - Mỗi Agent có một Agent ID duy nhất, được tạo bằng nguồn ngẫu nhiên mật mã đủ mạnh; ID không chứa tên người dùng, địa chỉ IP hoặc thông tin cá nhân.
+  - Agent Identity Key Pair là cặp khóa định danh chính, dùng để ký và chứng minh quyền kiểm soát danh tính. Bộ khóa đề xuất ban đầu: Ed25519.
+  - Không dùng trực tiếp Agent Identity Private Key làm khóa mã hóa/trao đổi khóa. Mỗi Agent có Encryption Subkey Pair riêng, tách mục đích khỏi khóa ký; bộ khóa đề xuất ban đầu: X25519. Khóa phụ được Agent Identity Key ký xác nhận và có key ID, version, thời hạn/chu kỳ luân chuyển.
+  - Xoay Encryption Subkey không làm đổi Agent ID hoặc Agent Identity Key. Thay Agent Identity Key là quy trình recovery/rotation danh tính riêng, phải có bằng chứng và chính sách được xác thực; không tự động chấp nhận chỉ vì có khóa mới tự khai.
+  - Private Key không được đưa vào hồ sơ công khai, chứng chỉ, bản sao Ring, log, thông điệp P2P hoặc gửi cho Agent khác/Cloud.
+
+- **Hồ sơ danh tính công khai (Agent Identity Profile):**
+  - Có schema phiên bản hóa, tối thiểu gồm: protocol/profile version; Agent ID; Identity Public Key và thuật toán/key ID; Encryption Public Key và thuật toán/key ID; thời điểm tạo/cấp và hiệu lực; trạng thái/phiên bản khóa; Identity Certificate; chữ ký ràng buộc Encryption Subkey với Agent Identity; metadata cần thiết để kiểm tra issuer và chính sách.
+  - Chứng chỉ danh tính phải ràng buộc Agent ID với Identity Public Key, có issuer, serial duy nhất, thời điểm hiệu lực/hết hạn, policy/version và chữ ký issuer.
+  - Trust anchor xác minh chứng chỉ là Master Public Key hoặc khóa Issuer được Master ủy quyền hợp lệ theo kiến trúc quản lý issuer đã thống nhất. Agent xác minh delegation, scope, validity và trạng thái issuer; không tin một chứng chỉ chỉ vì peer tự gửi.
+  - Không đưa IP, vị trí mạng, hardware fingerprint hoặc thông tin thiết bị làm thành phần định danh mật mã cố định. Chúng có thể là tín hiệu vận hành/rủi ro riêng, không thay thế Agent ID và khóa.
+  - Hồ sơ công khai không đồng nghĩa mọi trường dữ liệu khác của Agent đều công khai; chỉ công bố đúng trường cần cho xác minh.
+
+- **Định dạng và khả năng tương tác:**
+  - Ưu tiên biểu diễn dữ liệu nhị phân có schema chặt chẽ, phiên bản hóa và encoding xác định để tránh khác biệt canonicalization giữa ngôn ngữ lập trình; hướng triển khai ban đầu là deterministic CBOR kết hợp COSE_Sign1/COSE key representation theo chuẩn tương ứng.
+  - Mọi thông điệp có domain separation/context, protocol version, message type, sender Agent ID, key ID, sequence hoặc nonce, Ring ID/Epoch khi áp dụng, thời điểm/expiry khi phù hợp và chữ ký.
+  - Từ chối trường bắt buộc bị thiếu, thuật toán không hỗ trợ, phiên bản downgrade, trường trùng/không hợp lệ, dữ liệu vượt giới hạn kích thước và encoding không chuẩn. Chỉ hỗ trợ thuật toán được cho phép trong crypto policy; có version/algorithm agility nhưng không tự động hạ cấp sang thuật toán yếu.
+  - Các hằng số, cách mã hóa, thứ tự xác minh, lỗi và vector kiểm thử phải được đặc tả thống nhất để mọi implementation tạo/đọc cùng kết quả.
+
+- **Xác minh quyền kiểm soát khóa (Proof of Possession):**
+  - Bên xác minh tạo nonce ngẫu nhiên mật mã đủ mạnh và thông điệp challenge duy nhất; challenge gắn với hai Agent ID, hai key ID, vai trò hai bên, protocol version, mục đích xác thực, Ring ID/Epoch và transcript của phiên.
+  - Bên được xác minh ký transcript/challenge bằng Identity Private Key; bên xác minh kiểm tra chữ ký bằng Identity Public Key đã được chứng chỉ hợp lệ xác nhận.
+  - Hai bên xác minh lẫn nhau (mutual authentication), không chỉ một chiều. Nonce đã dùng phải bị đánh dấu/loại bỏ; challenge có thời hạn ngắn và chống replay, reflection, cross-protocol và session mix-up.
+  - Proof of Possession chỉ chứng minh bên đang điều khiển khóa riêng tương ứng; không tự cấp membership, quyền đọc dữ liệu hoặc quyền dịch vụ. Các quyền đó phải được kiểm tra riêng.
+  - Khi một Agent ID có dấu hiệu được dùng bởi nhiều bản sao, áp dụng cơ chế chống clone/recovery đã thống nhất; không kết luận chỉ từ IP, vị trí hoặc trạng thái online.
+
+- **Chứng nhận tư cách thành viên Ring:**
+  - Phân biệt Identity Certificate (chứng nhận Agent ID ↔ Identity Public Key) với Ring Membership Evidence/Certificate (chứng nhận Agent được chấp nhận vào một Ring tại một Ring Epoch).
+  - Membership evidence phải nêu Ring ID, Agent ID, epoch có hiệu lực, vai trò/quyền thành viên, sequence hoặc proposal reference, phiên bản chính sách và bằng chứng đồng thuận/chữ ký của tập Agent có thẩm quyền theo giao thức Ring.
+  - Không một Agent đơn lẻ được tự cấp hoặc tự thu hồi membership thay cho đồng thuận phân tán. Xác minh chứng chỉ danh tính thành công không đồng nghĩa tự động được gia nhập Ring.
+  - Khi Ring Epoch thay đổi, Agent phải kiểm tra membership state mới nhất trước khi coi bản ghi cũ là hiện hành. Offline không tự động đồng nghĩa rời Ring.
+
+- **Thiết lập kênh P2P và bảo vệ dữ liệu chia sẻ:**
+  - Tích hợp xác thực Agent với lớp P2P hiện hành; ưu tiên cơ chế xác thực hai chiều và mã hóa truyền tải của libp2p/QUIC/TLS 1.3, đồng thời ràng buộc phiên vận chuyển với Agent ID, chứng chỉ và Ring context ở tầng ứng dụng. Không tự phát minh giao thức transport mới.
+  - Dữ liệu chia sẻ phải có owner/source Agent ID, data type/schema version, audience/scope, Ring ID/Epoch nếu chỉ dành cho Ring, object ID/version, freshness/expiry khi phù hợp và chữ ký nguồn phát hành.
+  - Dữ liệu nhạy cảm chia sẻ theo từng người nhận dùng envelope encryption: mã hóa nội dung bằng DEK ngẫu nhiên với AEAD; bọc DEK cho từng Encryption Public Key được phép bằng HPKE theo RFC 9180. Bộ suite khởi đầu được xem xét là DHKEM(X25519, HKDF-SHA256) + HKDF-SHA256 + ChaCha20-Poly1305; phải được kiểm tra tương thích thư viện trước khi chốt triển khai.
+  - Người nhận mở DEK bằng Encryption Private Key của chính mình, xác minh chữ ký nguồn phát hành, audience, quyền, Ring ID/Epoch, phiên bản và freshness trước khi sử dụng. Không chia sẻ khóa riêng hoặc một khóa giải mã cá nhân dùng chung cho cả Ring.
+  - Chứng chỉ danh tính và dữ liệu công khai cần cho xác minh không bị mã hóa thay cho việc kiểm tra chữ ký; dữ liệu riêng/nhạy cảm phải được phân loại và chỉ chia sẻ khi có quyền.
+
+- **Quản lý khóa, thu hồi và an toàn lưu trữ:**
+  - Mỗi khóa có key ID, purpose, version, trạng thái, thời gian hiệu lực và quy trình rotation/revocation; khóa cũ không được tiếp tục chấp nhận chỉ vì còn trong cache.
+  - Bản sao chứng chỉ vẫn tuân thủ #067–#068: chỉ tồn tại trong Ring hiện hành, mỗi thành viên giữ đúng một bản sao của chứng chỉ từng thành viên khác; không sao chép private key.
+  - Dữ liệu nhạy cảm lưu cục bộ tuân thủ #069; private key được bảo vệ bằng cơ chế hệ điều hành/phần cứng phù hợp và không lưu plaintext. Khóa ký, khóa trao đổi khóa và khóa mã hóa dữ liệu phải tách mục đích.
+  - Khi Agent rời Ring, cập nhật membership và quyền cấp dữ liệu mới; xoay khóa/phạm vi bảo vệ dữ liệu cho nội dung mới khi cần. Không tuyên bố thu hồi được plaintext mà thành viên cũ đã đọc/lưu hợp lệ trước đó.
+
+- **Nguyên tắc triển khai và kiểm thử bắt buộc:**
+  - Chỉ dùng primitive, protocol và thư viện mật mã được kiểm chứng; không tự chế thuật toán hoặc định dạng chữ ký/mã hóa.
+  - Trước triển khai phải chốt chính xác RFC/profile, thư viện và phiên bản được hỗ trợ, schema/wire format, giới hạn kích thước, timeout, error codes, rotation/recovery/revocation và threat model.
+  - Có test vectors liên ngôn ngữ; kiểm thử chữ ký sai, chứng chỉ giả/hết hạn/thu hồi, key mismatch, replay, nonce trùng, downgrade, sai Ring/Epoch, thành viên bị loại, dữ liệu bị sửa, sai audience, duplicate và rollback.
+  - Không tuyên bố tính năng an toàn/hoàn thành trước khi có kiểm thử độc lập và kiểm thử tương tác giữa các implementation.
+
+- **Lý do:** Tạo nền tảng danh tính và xác thực thống nhất để Agent khác nhau về ngôn ngữ/nền tảng vẫn có thể nhận diện, kiểm tra và chia sẻ dữ liệu đúng quyền, trong khi khóa riêng luôn nằm dưới quyền kiểm soát của Agent sở hữu.
+- **Trạng thái:** **Đã thống nhất định hướng đặc tả cấp giao thức; schema cuối cùng, RFC/profile cụ thể, thư viện/phiên bản, key lifecycle chi tiết, triển khai và kiểm thử vẫn còn phải hoàn thiện.**
+- **Liên hệ:** Cụ thể hóa #070; phối hợp #061–#069, Agent ID/Agent Key Pair, Master/Authorized Issuer, Ring ID/Ring Epoch, distributed membership consensus, libp2p/QUIC/TLS 1.3 và local encryption at rest.
+
