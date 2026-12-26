@@ -132,7 +132,7 @@ func (a *HorizonAdapter) Collect(ctx context.Context) (Snapshot, error) {
 	snapshot := Snapshot{
 		CollectedAt:  now,
 		Source:       SourceVerifiedReadOnly,
-		LocalBlock:   availableMetric(localBlock, now),
+		LocalBlock:   Metric[uint64]{Status: MetricAvailable, Value: &localBlock, ObservedAt: now},
 		NetworkBlock: unavailableMetric[uint64](),
 		SyncLag:      Metric[uint64]{Status: MetricAvailable, Value: &lag, Unit: "ledgers", ObservedAt: now},
 		MemoryBytes:  unavailableMetric[uint64](),
