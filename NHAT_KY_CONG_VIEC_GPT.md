@@ -241,3 +241,23 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Phạm vi còn thiếu: Store chưa được nối vào App/Identity; chưa có Docker Compose khai báo hai named volumes, chưa có quy trình tạo Agent ID/Key Pair, chưa có tích hợp quản lý khóa định danh, và chưa kiểm thử restart/update/uninstall trên Docker/Windows thực tế.
 - Giới hạn quan trọng: tách key volume khỏi data volume giảm việc vô tình đặt khóa cạnh ciphertext nhưng không tạo ranh giới chống lại host/Docker administrator; người có quyền quản trị Docker và đọc cả hai volume có thể lấy khóa và dữ liệu. Điều này phù hợp ranh giới trách nhiệm #081. Cơ chế hiện tại không dùng OS Broker/DPAPI/TPM, không có backup/restore và không hứa xóa vật lý forensic.
 - Bước tiếp theo: chờ CI hoàn tất; sửa lỗi nếu có. Sau đó thiết kế cấu hình Docker named volumes và tích hợp Store có kiểm soát vào lifecycle, vẫn giữ dữ liệu tồn tại qua restart/update và chỉ xóa khi uninstall có chủ đích.
+
+
+### Cập nhật ngày 2026-12-26 – Khai báo Docker named volumes và hardening container
+
+- Trước khi làm tiếp đã đọc lại feature log hiện hành (SHA `e7f61dd0c0354f738e89a9c3b3276bc5ade89cf3`), work log hiện hành (SHA `30d6c9918c9f47b14294aec6e5ea8cfc034253be`) và kiểm tra Git tree. Xác nhận hai CI trước cho SecureStore đều completed/success:
+  - `9d4bb9aaab344997972f7962867327140e68bf1b`: success.
+  - `f958a2dbc6596134f226e2212bbe1deafb7bb008`: success.
+- Đã thêm `pi_tracker_node_agent/compose.yaml`:
+  - Hai named volumes riêng: `pi-node-agent-data` và `pi-node-agent-keys`.
+  - Container chạy UID/GID 65532, read-only root filesystem, drop toàn bộ Linux capabilities, `no-new-privileges`, giới hạn PID, không publish port, không mount Docker socket/host filesystem.
+  - Restart policy `unless-stopped`; `docker compose down` giữ volumes. Không dùng `down -v` nếu muốn giữ dữ liệu.
+- Cập nhật Dockerfile tạo sẵn hai mount point và đặt quyền sở hữu cho UID/GID 65532 để Docker khởi tạo named volume theo quyền không-root.
+- Cập nhật README hướng dẫn Compose và nói rõ storage chưa được nối vào App/lifecycle; không tuyên bố persistence đã được kiểm thử thực tế.
+- Các commit:
+  - Dockerfile: `5c7d623ace3839a191097e5b75565ae1f74b9a11`
+  - Compose: `553a46d1f3a5e6535ca1a15b43a9c64767d42a91`
+  - README: `f6eeb81817c03ff6860ab56af361bf63a5c7e225`
+- CI cho ba commit này đã được tạo và lúc ghi nhận còn queued; chưa có kết quả xác nhận cho Compose/Dockerfile mới.
+- Giới hạn: Compose chỉ khai báo volumes; App hiện vẫn là process nền chờ dừng, chưa gọi SecureStore và chưa sinh Agent identity. Chưa có installer/uninstaller chính thức. Uninstall phải được thiết kế riêng để xóa đúng volumes Agent, không xóa tài nguyên Pi Core Team. Không có backup/restore theo #079.
+- Bước tiếp theo sau khi CI xanh: tích hợp SecureStore vào App với cấu hình đường dẫn cố định trong Docker; sau đó tạo Agent ID và Ed25519 identity key pair lần đầu khởi tạo, lưu private key trong SecureStore. Trước khi triển khai phần Identity cần thiết kế schema/version và kiểm thử tạo mới/restart, bảo đảm không tự tạo lại danh tính khi dữ liệu đã tồn tại.
