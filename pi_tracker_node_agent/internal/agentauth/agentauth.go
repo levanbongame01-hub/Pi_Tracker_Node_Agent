@@ -15,9 +15,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
 )
 
-const ProtocolVersion uint16 = 1
+const ProtocolVersion uint16 = 2
 
 const (
 	nonceSize        = 32
@@ -25,14 +27,16 @@ const (
 	maxPurposeLength = 64
 	maxRingIDLength  = 128
 	maxPendingLimit  = 65536
-	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v1\x00"
+	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v2\x00"
 )
 
 // Signer is implemented by the local Agent identity.
 type Signer interface {
 	AgentID() string
 	PublicKeyFingerprint() string
+	PQSignatureKeyID() string
 	Sign(message []byte) []byte
+	SignPostQuantum(message []byte) ([]byte, error)
 }
 
 // ChallengeAuthorizer verifies the challenger's authenticated identity and
@@ -51,6 +55,8 @@ type Challenge struct {
 	ResponderAgentID  string
 	ChallengerKeyID   string
 	ResponderKeyID    string
+	ChallengerPQKeyID string
+	ResponderPQKeyID  string
 	RingID            string
 	RingEpoch         uint64
 	Nonce             [nonceSize]byte
@@ -59,7 +65,8 @@ type Challenge struct {
 
 // Response carries the responder's Ed25519 signature over the challenge.
 type Response struct {
-	Signature []byte
+	Signature   []byte
+	PQSignature []byte
 }
 
 type pendingChallenge struct {
@@ -71,6 +78,7 @@ type pendingChallenge struct {
 type Manager struct {
 	localAgentID string
 	localKeyID   string
+	localPQKeyID string
 	ttl          time.Duration
 	maxPending   int
 
@@ -80,12 +88,15 @@ type Manager struct {
 
 // NewManager creates a bounded replay-protection manager. TTL and capacity are
 // explicit policy inputs; callers must not rely on an implicit network policy.
-func NewManager(localAgentID, localKeyID string, ttl time.Duration, maxPending int) (*Manager, error) {
+func NewManager(localAgentID, localKeyID, localPQKeyID string, ttl time.Duration, maxPending int) (*Manager, error) {
 	if !validHexID(localAgentID) {
 		return nil, errors.New("local Agent ID must be 32-byte lowercase hexadecimal")
 	}
 	if !validHexID(localKeyID) {
-		return nil, errors.New("local key ID must be a SHA-256 lowercase hexadecimal fingerprint")
+		return nil, errors.New("local Ed25519 key ID must be a SHA-256 lowercase hexadecimal fingerprint")
+	}
+	if !validHexID(localPQKeyID) {
+		return nil, errors.New("local ML-DSA-65 key ID must be a SHA-256 lowercase hexadecimal fingerprint")
 	}
 	if ttl <= 0 {
 		return nil, errors.New("challenge TTL must be positive")
@@ -96,6 +107,7 @@ func NewManager(localAgentID, localKeyID string, ttl time.Duration, maxPending i
 	return &Manager{
 		localAgentID: localAgentID,
 		localKeyID:   localKeyID,
+		localPQKeyID: localPQKeyID,
 		ttl:          ttl,
 		maxPending:   maxPending,
 		pending:      make(map[[nonceSize]byte]pendingChallenge),
@@ -105,7 +117,7 @@ func NewManager(localAgentID, localKeyID string, ttl time.Duration, maxPending i
 // Issue creates a challenge for peerAgentID. The caller must first validate
 // the peer's identity certificate and key binding. A new challenge must be
 // issued in the opposite direction as well to complete mutual authentication.
-func (m *Manager) Issue(peerAgentID, peerKeyID, purpose, ringID string, ringEpoch uint64) (Challenge, error) {
+func (m *Manager) Issue(peerAgentID, peerKeyID, peerPQKeyID, purpose, ringID string, ringEpoch uint64) (Challenge, error) {
 	challenge := Challenge{
 		ProtocolVersion:   ProtocolVersion,
 		Purpose:           purpose,
@@ -113,6 +125,8 @@ func (m *Manager) Issue(peerAgentID, peerKeyID, purpose, ringID string, ringEpoc
 		ResponderAgentID:  peerAgentID,
 		ChallengerKeyID:   m.localKeyID,
 		ResponderKeyID:    peerKeyID,
+		ChallengerPQKeyID: m.localPQKeyID,
+		ResponderPQKeyID:  peerPQKeyID,
 		RingID:            ringID,
 		RingEpoch:         ringEpoch,
 	}
@@ -164,32 +178,55 @@ func Respond(challenge Challenge, signer Signer, authorizer ChallengeAuthorizer)
 		return Response{}, errors.New("challenge names a different responder Agent ID")
 	}
 	if signer.PublicKeyFingerprint() != challenge.ResponderKeyID {
-		return Response{}, errors.New("challenge names a different responder key ID")
+		return Response{}, errors.New("challenge names a different responder Ed25519 key ID")
 	}
-	signature := signer.Sign(transcript(challenge))
+	if signer.PQSignatureKeyID() != challenge.ResponderPQKeyID {
+		return Response{}, errors.New("challenge names a different responder ML-DSA-65 key ID")
+	}
+	preimage := transcript(challenge)
+	signature := signer.Sign(preimage)
 	if len(signature) != ed25519.SignatureSize {
 		return Response{}, errors.New("Agent signer returned an invalid Ed25519 signature length")
 	}
-	return Response{Signature: append([]byte(nil), signature...)}, nil
+	pqSignature, err := signer.SignPostQuantum(preimage)
+	if err != nil {
+		return Response{}, fmt.Errorf("create ML-DSA-65 proof-of-possession signature: %w", err)
+	}
+	if len(pqSignature) != pqsignature.SignatureSize {
+		return Response{}, errors.New("Agent signer returned an invalid ML-DSA-65 signature length")
+	}
+	return Response{
+		Signature: append([]byte(nil), signature...),
+		PQSignature: append([]byte(nil), pqSignature...),
+	}, nil
 }
 
 // VerifyResponse checks the peer's key fingerprint and signature, then
 // atomically consumes the pending nonce. Invalid signatures do not consume it.
-func (m *Manager) VerifyResponse(challenge Challenge, response Response, responderPublicKey ed25519.PublicKey) error {
+func (m *Manager) VerifyResponse(challenge Challenge, response Response, responderPublicKey ed25519.PublicKey, responderPQPublicKey []byte) error {
 	if err := validateChallenge(challenge); err != nil {
 		return err
 	}
-	if challenge.ChallengerAgentID != m.localAgentID || challenge.ChallengerKeyID != m.localKeyID {
-		return errors.New("challenge was not issued by this local Agent identity")
+	if challenge.ChallengerAgentID != m.localAgentID ||
+		challenge.ChallengerKeyID != m.localKeyID ||
+		challenge.ChallengerPQKeyID != m.localPQKeyID {
+		return errors.New("challenge was not issued by this local hybrid Agent identity")
 	}
 	if len(responderPublicKey) != ed25519.PublicKeySize {
 		return errors.New("responder public key has an invalid Ed25519 length")
 	}
 	if keyFingerprint(responderPublicKey) != challenge.ResponderKeyID {
-		return errors.New("responder public key fingerprint does not match the challenge")
+		return errors.New("responder Ed25519 public key fingerprint does not match the challenge")
+	}
+	responderPQKeyID, err := pqsignature.KeyID(responderPQPublicKey)
+	if err != nil || responderPQKeyID != challenge.ResponderPQKeyID {
+		return errors.New("responder ML-DSA-65 public key ID does not match the challenge")
 	}
 	if len(response.Signature) != ed25519.SignatureSize {
 		return errors.New("response has an invalid Ed25519 signature length")
+	}
+	if len(response.PQSignature) != pqsignature.SignatureSize {
+		return errors.New("response has an invalid ML-DSA-65 signature length")
 	}
 
 	m.mu.Lock()
@@ -203,8 +240,12 @@ func (m *Manager) VerifyResponse(challenge Challenge, response Response, respond
 	if pending.challenge != challenge {
 		return errors.New("challenge context does not match the issued challenge")
 	}
-	if !ed25519.Verify(responderPublicKey, transcript(challenge), response.Signature) {
-		return errors.New("Agent proof-of-possession signature is invalid")
+	preimage := transcript(challenge)
+	if !ed25519.Verify(responderPublicKey, preimage, response.Signature) {
+		return errors.New("Agent Ed25519 proof-of-possession signature is invalid")
+	}
+	if err := pqsignature.Verify(responderPQPublicKey, preimage, response.PQSignature); err != nil {
+		return errors.New("Agent ML-DSA-65 proof-of-possession signature is invalid")
 	}
 	delete(m.pending, challenge.Nonce)
 	return nil
@@ -238,8 +279,9 @@ func validateContext(challenge Challenge) error {
 	if !validHexID(challenge.ChallengerAgentID) || !validHexID(challenge.ResponderAgentID) {
 		return errors.New("challenge Agent IDs must be 32-byte lowercase hexadecimal")
 	}
-	if !validHexID(challenge.ChallengerKeyID) || !validHexID(challenge.ResponderKeyID) {
-		return errors.New("challenge key IDs must be SHA-256 lowercase hexadecimal fingerprints")
+	if !validHexID(challenge.ChallengerKeyID) || !validHexID(challenge.ResponderKeyID) ||
+		!validHexID(challenge.ChallengerPQKeyID) || !validHexID(challenge.ResponderPQKeyID) {
+		return errors.New("challenge classical and post-quantum key IDs must be SHA-256 lowercase hexadecimal fingerprints")
 	}
 	if challenge.RingID == "" {
 		if challenge.RingEpoch != 0 {
@@ -282,6 +324,8 @@ func transcript(challenge Challenge) []byte {
 	writeString(&buffer, challenge.ResponderAgentID)
 	writeString(&buffer, challenge.ChallengerKeyID)
 	writeString(&buffer, challenge.ResponderKeyID)
+	writeString(&buffer, challenge.ChallengerPQKeyID)
+	writeString(&buffer, challenge.ResponderPQKeyID)
 	writeString(&buffer, challenge.RingID)
 	_ = binary.Write(&buffer, binary.BigEndian, challenge.RingEpoch)
 	buffer.Write(challenge.SessionID[:])
