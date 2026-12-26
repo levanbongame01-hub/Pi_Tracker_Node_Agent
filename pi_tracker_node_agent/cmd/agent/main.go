@@ -28,7 +28,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := app.New(log).Run(ctx); err != nil {
+	if err := app.New(log, cfg.DataDir, cfg.KeysDir).Run(ctx); err != nil {
 		log.Error("agent_stopped_with_error", "error", err)
 		os.Exit(1)
 	}
