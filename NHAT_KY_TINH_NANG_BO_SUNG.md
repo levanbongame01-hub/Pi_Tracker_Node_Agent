@@ -1640,7 +1640,7 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Bổ sung tests: ký/xác minh ML-DSA-65 qua restart, public key/Key ID ổn định, accessor trả bản sao, migration giữ nguyên danh tính cũ, thiếu khóa sau migration và seed hỏng đều bị từ chối.
 - CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success, xác nhận primitive ML-DSA-65.
 - CI #160–#163 có lỗi ở các bước định dạng hoặc import test; đã sửa theo log CI. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) completed/success. Linux và Windows đều đạt; Linux bao gồm race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed checks. Windows unit tests, vet và executable build đều đạt.
-- **Giới hạn:** chưa dùng chữ ký kép Ed25519 + ML-DSA trong certificate/agentauth; chưa đổi COSE profile hoặc wire format; chưa triển khai ML-KEM/TLS. Không có thay đổi P2P/Ring.
+- **Giới hạn tại thời điểm #092:** certificate và agentauth còn ở bước kế tiếp; các phần đó đã được hoàn tất lần lượt ở #093 và #094. Production issuer delegation, ML-KEM/TLS vẫn chưa triển khai.
 
 
 ### Profile/Identity Certificate chữ ký kép Ed25519 + ML-DSA-65 (#093) — CI đã đạt
@@ -1652,4 +1652,15 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Tests: xác minh profile/cert hợp lệ; sửa Ed hoặc PQ signature; thiếu PQ subkey binding/cert; issuer trust thiếu PQ key; thay đổi profile về version 1; hai chữ ký certificate ký payload khác nhau; deterministic CBOR round trip.
 - Source cuối: `b184d43d028c74ed49facf83865a4a901c9ec92c`; test updates: `8b232fe51da55123c7f7fcc1832b10e9e52b1baf`, `aa850505a9267fadce7efd9186bc570cdf5c2c3e`, `329f7912435907483401ef1a2104a79cac5fc63d`, `de0111c11f172d594c21f998a6db813ec9a724cb`, `da7900196f47dbe5b36556f61da6686ed8c9225a`.
 - CI #178 (ID `51951438324`, commit `b184d43d028c74ed49facf83865a4a901c9ec92c`) completed/success: Linux race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU, lifecycle và named-volume/key-loss fail-closed đều đạt; Windows unit tests, vet và executable build đều đạt.
-- **Chưa làm:** chưa nâng agentauth challenge-response sang dual signature; chưa có production Master-signed Issuer trust/delegation resolver; chưa triển khai ML-KEM-768/X25519 hybrid key establishment/TLS. Không thay đổi P2P/Ring hoặc Pi Node.
+- **Giới hạn tại thời điểm #093:** agentauth challenge-response còn ở bước kế tiếp; đã hoàn tất ở #094. Chưa có production Master-signed Issuer trust/delegation resolver; chưa triển khai ML-KEM-768/X25519 hybrid key establishment/TLS. Không thay đổi P2P/Ring hoặc Pi Node.
+
+
+### Agent Authentication challenge-response bắt buộc chữ ký kép (#094) — CI đã đạt
+- Nâng Agent Authentication Protocol lên version 2; protocol v1/classical-only bị từ chối. Không có fallback.
+- Challenge gắn Agent ID, Ed25519 Key ID và ML-DSA-65 Key ID của cả Challenger lẫn Responder; transcript có domain separator v2, purpose, Ring ID/Epoch, Session ID và nonce.
+- Response bắt buộc có cả chữ ký Ed25519 và ML-DSA-65 trên cùng transcript. Respond kiểm tra đúng Agent ID/2 key IDs và bắt buộc ChallengeAuthorizer xác minh chứng chỉ/quyền của Challenger.
+- VerifyResponse xác minh đúng cả hai public key IDs và hai chữ ký; challenge chỉ bị tiêu thụ sau khi cả hai hợp lệ. Invalid Ed/PQ signature không tiêu thụ nonce.
+- Chống replay đồng thời: xác nhận nonce đang pending trước khi thực hiện ML-DSA verify tốn CPU; chạy kiểm tra mật mã ngoài mutex; sau đó khóa lại, kiểm tra pending lần nữa và consume nguyên tử. Hai request song song chỉ có tối đa một request thành công.
+- Tests: mutual auth, replay, invalid Ed/PQ signature không consume, wrong Ed/PQ public key, tampered challenge, hết hạn, queue bounded, transcript bind PQ Key IDs, challenger authorization, protocol downgrade v1 và concurrent replay exactly-once.
+- CI #190 (ID `51952010944`, commit `d80992e8619e59d03b9a7912285de8dcb56974ea`) completed/success: Linux race tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed; Windows unit tests, vet và executable build.
+- **Giới hạn:** agentauth chỉ xác minh proof-of-possession; caller vẫn phải validate Identity Profile/Certificate và authorization bằng agentcert trước khi tin các public keys. Chưa có production Master-signed Issuer delegation/resolver; chưa triển khai ML-KEM-768/X25519 hybrid key establishment/TLS; chưa có network wire codec. Không thay đổi P2P/Ring hoặc Pi Node.
