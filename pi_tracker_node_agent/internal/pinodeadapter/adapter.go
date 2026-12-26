@@ -61,7 +61,7 @@ type Snapshot struct {
 	Source       SourceKind                `json:"source"`
 	LocalBlock   Metric[uint64]            `json:"local_block"`
 	NetworkBlock Metric[uint64]            `json:"network_block"`
-	SyncLag      Metric[time.Duration]     `json:"sync_lag"`
+	SyncLag      Metric[uint64]     `json:"sync_lag"`
 	MemoryBytes  Metric[uint64]            `json:"memory_bytes"`
 	Uptime       Metric[time.Duration]     `json:"uptime"`
 	ServicePorts Metric[[]PortObservation] `json:"service_ports"`
@@ -87,7 +87,7 @@ func (UnavailableAdapter) Collect(ctx context.Context) (Snapshot, error) {
 		Source:       SourceNone,
 		LocalBlock:   unavailableMetric[uint64](),
 		NetworkBlock: unavailableMetric[uint64](),
-		SyncLag:      unavailableMetric[time.Duration](),
+		SyncLag:      unavailableMetric[uint64](),
 		MemoryBytes:  unavailableMetric[uint64](),
 		Uptime:       unavailableMetric[time.Duration](),
 		ServicePorts: unavailableMetric[[]PortObservation](),
@@ -126,10 +126,7 @@ func ValidateSnapshot(snapshot Snapshot) error {
 		}
 	}
 
-	if snapshot.SyncLag.Status == MetricAvailable && *snapshot.SyncLag.Value < 0 {
-		return errors.New("sync lag cannot be negative")
-	}
-	if snapshot.Uptime.Status == MetricAvailable && *snapshot.Uptime.Value < 0 {
+		if snapshot.Uptime.Status == MetricAvailable && *snapshot.Uptime.Value < 0 {
 		return errors.New("uptime cannot be negative")
 	}
 	if snapshot.ServicePorts.Status == MetricAvailable {
