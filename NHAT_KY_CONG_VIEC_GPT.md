@@ -225,3 +225,19 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã làm mới kiểm tra các file Foundation trong `pi_tracker_node_agent/`; workspace vẫn chỉ có Project Foundation, chưa có module Identity/Storage. Các file hiện tại không bị chỉnh sửa.
 - Trạng thái: ranh giới kiến trúc/trách nhiệm đã thống nhất; chi tiết lưu trữ khóa và dữ liệu trong Docker vẫn cần được đặc tả theo các yêu cầu hiện hành, đặc biệt đối chiếu #069 (bảo vệ dữ liệu nhạy cảm khi lưu), #076 (private key không rời Agent), #079 (gỡ cài đặt xóa dữ liệu, không backup/restore) và #081 (không có tiến trình ngoài Docker).
 - Bước tiếp theo: thiết kế phương án lưu trữ Identity/Storage hoàn toàn trong Docker, không thêm thành phần host; trình bày ranh giới bảo vệ và giới hạn rõ ràng trước khi tạo module. Chưa có build/test mới vì chưa thay đổi mã nguồn.
+
+
+### Cập nhật ngày 2026-12-26 – Khởi tạo module lưu trữ mã hóa hoàn toàn trong Docker
+
+- Đã đọc lại bản mới nhất của nhật ký tính năng (#069, #075–#081) và nhật ký công việc trước khi triển khai. Đã kiểm tra Git tree hiện hành; workspace trước thay đổi chỉ có Foundation, không có Identity/Storage. Không truy cập hoặc kế thừa mã nguồn cũ.
+- Theo #081, không tạo Windows Security Broker, Windows Service, tiến trình host hoặc IPC host-container. Dữ liệu/khóa do Agent quản lý được định hướng lưu trong các Docker volume riêng.
+- Đã thêm `internal/securestore/store.go` và `store_test.go`:
+  - AES-256-GCM từ thư viện chuẩn Go, nonce ngẫu nhiên 96-bit cho mỗi bản ghi, xác thực AEAD trước khi trả plaintext.
+  - Khóa wrapping ngẫu nhiên 256-bit được lưu riêng trong thư mục khóa; dữ liệu mã hóa ở thư mục dữ liệu khác. API yêu cầu hai thư mục độc lập/không lồng nhau.
+  - AAD ràng buộc Agent ID và tên bản ghi; kiểm tra phiên bản file, giới hạn tên tệp, từ chối symlink và quyền file quá rộng; ghi file tạm rồi rename nguyên tử.
+  - Thêm test cho đọc sau khi mở lại Store, không lộ plaintext trên đĩa, ràng buộc Agent ID, chống sửa ciphertext và ngăn đường dẫn traversal/thư mục lưu trữ lồng nhau.
+- Các commit thêm mã: `9d4bb9aaab344997972f7962867327140e68bf1b` và `f958a2dbc6596134f226e2212bbe1deafb7bb008`.
+- GitHub Actions CI đã được kích hoạt cho cả hai commit nhưng tại thời điểm ghi nhận vẫn ở trạng thái queued; **chưa có kết quả test/build xác nhận**, không tuyên bố đã kiểm thử thành công.
+- Phạm vi còn thiếu: Store chưa được nối vào App/Identity; chưa có Docker Compose khai báo hai named volumes, chưa có quy trình tạo Agent ID/Key Pair, chưa có tích hợp quản lý khóa định danh, và chưa kiểm thử restart/update/uninstall trên Docker/Windows thực tế.
+- Giới hạn quan trọng: tách key volume khỏi data volume giảm việc vô tình đặt khóa cạnh ciphertext nhưng không tạo ranh giới chống lại host/Docker administrator; người có quyền quản trị Docker và đọc cả hai volume có thể lấy khóa và dữ liệu. Điều này phù hợp ranh giới trách nhiệm #081. Cơ chế hiện tại không dùng OS Broker/DPAPI/TPM, không có backup/restore và không hứa xóa vật lý forensic.
+- Bước tiếp theo: chờ CI hoàn tất; sửa lỗi nếu có. Sau đó thiết kế cấu hình Docker named volumes và tích hợp Store có kiểm soát vào lifecycle, vẫn giữ dữ liệu tồn tại qua restart/update và chỉ xóa khi uninstall có chủ đích.
