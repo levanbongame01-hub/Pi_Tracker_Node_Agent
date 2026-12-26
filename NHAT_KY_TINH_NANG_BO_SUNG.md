@@ -1585,3 +1585,13 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **CI:** GitHub Actions run #144 (ID 51948288182, commit e6068d09b3065720a98e3df28f3b8a58f239bb0e) completed/success. Linux: gofmt, race tests, vet, build, Docker build, multi-architecture OCI build, ARM64 QEMU runtime, Docker lifecycle và named-volume/key-loss fail-closed tests đều đạt. Windows: unit tests, vet và executable build đều đạt.
 - **Giới hạn còn lại:** package nhận X25519 public key từ caller; việc Agent tự tạo/lưu private subkey X25519 trong SecureStore chưa tích hợp. Master-signed Authorized Issuer delegation, signed revocation checkpoint/delta, Agent identity certificate lifecycle và kết nối agentauth vẫn chưa hoàn tất. Không có P2P transport/network trong thay đổi này.
 - **Trạng thái:** nền tảng Profile/Certificate validation đã qua CI Linux/Windows; chưa tuyên bố Identity/Trust subsystem production-ready.
+
+
+### Bổ sung hoàn tất quản lý X25519 subkey tại Agent (#090)
+- Agent tự tạo X25519 Encryption Private Key ở lần khởi tạo đầu tiên, độc lập với Ed25519 Identity Key.
+- X25519 private key được lưu thành encrypted record riêng trong SecureStore; public key được suy ra từ private key và cung cấp qua accessor trả về bản sao.
+- Khi khởi động lại, Agent tải và xác thực cả hai key. Nếu X25519 record bị mất/hỏng hoặc sai định dạng trong một Agent đã tồn tại, startup fail-closed; tuyệt đối không tự tạo key thay thế dưới cùng Agent ID.
+- Agent Identity Profile lấy Encryption Public Key trực tiếp từ đối tượng Identity; API NewProfile không còn nhận public key từ caller, tránh thay thế khóa ngoài ý muốn.
+- Kiểm thử bổ sung: X25519 public key ổn định sau restart, accessor trả bản sao, mất X25519 record bị từ chối; cùng toàn bộ test Profile/Certificate.
+- **CI:** run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success. Linux race tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và volume/key-loss fail-closed đều đạt; Windows unit tests, vet và build đều đạt.
+- **Giới hạn:** chưa dùng X25519 ECDH để mã hóa dữ liệu thực tế; chưa có HPKE envelope encryption. Việc giữ private subkey trong SecureStore đã có, nhưng encryption protocol sẽ được triển khai riêng theo chuẩn, không tự chế.
