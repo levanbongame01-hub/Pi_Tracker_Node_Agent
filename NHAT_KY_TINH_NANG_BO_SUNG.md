@@ -1465,3 +1465,23 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã tạo bộ khung mã nguồn và unit tests; CI Linux xác nhận thành công tại run #54. Chưa có kết nối Pi Node thực tế.**
 - **Liên hệ:** Triển khai bước đầu theo kiến trúc #083; tuân thủ quyền chỉ đọc #082, cách ly Docker #011 và #081.
 
+
+
+## #085 — 2026-12-26: Khảo sát Horizon và triển khai bộ đọc trạng thái chỉ đọc (chưa bật trong App)
+
+- **Hạng mục:** Pi Node Adapter, nguồn dữ liệu Horizon và giới hạn kết nối outbound.
+- **Căn cứ tài liệu đã khảo sát:**
+  - Repository chính thức `PiCoreTeam/pi-node-docker` mô tả Horizon HTTP nội bộ tại cổng container `8000`, ví dụ ánh xạ host `31401:8000`; tài liệu cũng nêu Horizon HTTP được thiết kế để có thể public-facing.
+  - Script `node-status` chính thức đọc `http://localhost:8000/` và sử dụng các trường `core_latest_ledger`, `ingest_latest_ledger`, `history_latest_ledger` để hiển thị trạng thái Horizon. Script đầy đủ còn gọi Stellar Core `/info`, `/peers`, Supervisor và đọc log/filesystem; các phương thức đó **không được Agent sử dụng** vì nằm ngoài ranh giới cách ly đã chốt.
+  - Stellar Horizon API root response có các trường ledger tương ứng; nguồn API chính thức của Stellar mô tả root endpoint qua Horizon SDK.
+- **Phạm vi mã nguồn vừa triển khai:**
+  - Tạo `internal/pinodeadapter/horizon.go` với `HorizonAdapter`, chỉ thực hiện đúng một HTTP GET tới root `/` của host gateway Docker Desktop `host.docker.internal` và port được cấu hình tường minh.
+  - Chỉ chấp nhận scheme HTTP/HTTPS, host gateway đã định trước, port hợp lệ, root path; từ chối userinfo/credentials, query, fragment, đường dẫn khác và redirect.
+  - Timeout 5 giây, giới hạn body 1 MiB, yêu cầu HTTP 200 và `application/json`, kiểm tra JSON/field bắt buộc; không gửi body hoặc lệnh điều khiển.
+  - Ánh xạ `core_latest_ledger` thành Local Block; tính chênh lệch tuyệt đối giữa Core và Ingest thành Sync Lag theo đơn vị **ledgers** (không phải thời gian).
+  - Network Block, RAM, Uptime và Service Ports tiếp tục là `unavailable / metric_not_supported`; không suy diễn từ dữ liệu Horizon.
+  - Không dùng cổng Stellar Core HTTP `11626`, Horizon Admin `6060`, PostgreSQL `5432`, `docker exec`, Docker API, volume, logs, database, host filesystem hoặc Node Seed.
+- **Giới hạn vận hành:** Adapter chỉ là package có thể được gọi bởi App; hiện chưa nối vào App lifecycle, chưa có biến môi trường cấu hình endpoint, chưa có lịch lấy mẫu và chưa thực hiện request tới Pi Node thực tế. Không thêm port mapping, không thay đổi Compose Pi Core Team, không tự bật endpoint. Đường dẫn host gateway chỉ khả dụng khi Docker Desktop hỗ trợ `host.docker.internal`; port host chỉ dùng nếu đã được Pi Node công khai/ánh xạ từ trước theo cấu hình người dùng.
+- **Kiểm thử:** Bổ sung `horizon_test.go` kiểm tra endpoint allowlist, GET root, parse ledger, sync lag, unsupported metrics, lỗi HTTP/Content-Type/JSON, thiếu field, redirect, response quá lớn và context cancellation. GitHub Actions run [#60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937) completed/success: gofmt, `go test -race ./...`, `go vet ./...`, Go build, Docker image build, container lifecycle smoke test và named-volume/fail-closed test đều đạt.
+- **Trạng thái:** **Đã có bộ đọc Horizon độc lập ở cấp package và CI Linux xanh. Chưa tích hợp vào App, chưa xác nhận port có sẵn trên máy người dùng, chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thực tế; tuyệt đối chưa bật kết nối trong bản chạy.**
+- **Liên hệ:** Triển khai kỹ thuật theo hướng outbound read-only tại #083, tuân thủ quyền chỉ đọc #082, cách ly Docker #011/#081 và hợp đồng metric #084.
