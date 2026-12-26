@@ -121,14 +121,14 @@ func loadOrCreateAgentID(dataDir string) (string, bool, error) {
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", false, errors.New("Agent data path must be a real directory")
 	}
-	if err := os.Chmod(abs, 0700); err != nil {
+	if err := setPrivateDirectoryMode(abs, 0700); err != nil {
 		return "", false, err
 	}
 
 	idPath := filepath.Join(abs, agentIDFile)
 	info, err = os.Lstat(idPath)
 	if err == nil {
-		if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {
+		if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || !hasPrivateFilePermissions(info) {
 			return "", false, errors.New("Agent ID metadata must be a private regular file")
 		}
 		raw, readErr := os.ReadFile(idPath)
