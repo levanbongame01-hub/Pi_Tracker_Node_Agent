@@ -229,6 +229,22 @@ func (m *Manager) VerifyResponse(challenge Challenge, response Response, respond
 		return errors.New("response has an invalid ML-DSA-65 signature length")
 	}
 
+	// Check that this nonce is actually pending before doing expensive PQ
+	// verification. Release the lock during crypto, then recheck before consume.
+	m.mu.Lock()
+	now := time.Now()
+	m.removeExpiredLocked(now)
+	pending, exists := m.pending[challenge.Nonce]
+	if !exists {
+		m.mu.Unlock()
+		return errors.New("challenge is unknown, expired, or already used")
+	}
+	if pending.challenge != challenge {
+		m.mu.Unlock()
+		return errors.New("challenge context does not match the issued challenge")
+	}
+	m.mu.Unlock()
+
 	preimage := transcript(challenge)
 	if !ed25519.Verify(responderPublicKey, preimage, response.Signature) {
 		return errors.New("Agent Ed25519 proof-of-possession signature is invalid")
@@ -237,13 +253,11 @@ func (m *Manager) VerifyResponse(challenge Challenge, response Response, respond
 		return errors.New("Agent ML-DSA-65 proof-of-possession signature is invalid")
 	}
 
-	// Perform expensive signature checks outside the lock. The pending entry is
-	// rechecked and consumed atomically below, so concurrent replays still fail.
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	now := time.Now()
+	now = time.Now()
 	m.removeExpiredLocked(now)
-	pending, exists := m.pending[challenge.Nonce]
+	pending, exists = m.pending[challenge.Nonce]
 	if !exists {
 		return errors.New("challenge is unknown, expired, or already used")
 	}
