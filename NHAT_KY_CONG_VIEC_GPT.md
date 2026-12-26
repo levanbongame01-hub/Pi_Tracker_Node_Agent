@@ -293,3 +293,19 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã thêm unit test cho trường hợp xóa bản ghi private key trong khi Agent ID còn; cập nhật README và feature log #076 để phản ánh chính sách này.
 - Các commit sửa: `9b4ae6a0243818bd17d76ad1807701b071f053b7` (logic), `8b619a0f9ea174adc279fd426093275331620d62` (test), `e454976f7227b265eb649452c34a4115ed3b06da` (README), `18b37496481db0d11ebfae665bf5aa2f89fea162` (feature log).
 - **Trạng thái CI của phần siết chặt này:** đã completed/success tại [run 51928780063](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51928780063). Verify formatting, `go test -race ./...` (bao gồm test không tự sinh lại private key), `go vet`, Go build, Docker image build và Docker lifecycle smoke test đều thành công.
+
+### Kiểm thử Docker named-volume persistence – triển khai bài test tích hợp
+
+- Đã đọc lại feature log, work log, Compose, Dockerfile, App, Config, Identity và SecureStore trước khi thay đổi; kiểm tra HEAD hiện hành. Không truy cập mã nguồn cũ.
+- Đã điều chỉnh Compose để tên hai named volume có thể được override bằng `PI_AGENT_DATA_VOLUME` và `PI_AGENT_KEYS_VOLUME`; mặc định khi người dùng triển khai vẫn là `pi-node-agent-data` và `pi-node-agent-keys`. Bài kiểm thử dùng tên riêng biệt, tránh tác động tới volume triển khai thông thường.
+- App log thêm Agent ID và SHA-256 fingerprint của Public Key khi Identity sẵn sàng. Đây là dữ liệu công khai; tuyệt đối không log Private Key hoặc secret.
+- Thêm `scripts/test-docker-volumes.sh` để kiểm tra:
+  1. Khởi tạo lần đầu và xác nhận hai volume mount vào đúng hai đường dẫn riêng.
+  2. Restart container và so sánh Agent ID + Public Key fingerprint.
+  3. Force recreate container và so sánh danh tính.
+  4. `docker compose down` rồi `up` không có `-v`, xác nhận volume còn và danh tính không đổi.
+  5. Xóa riêng key volume trong môi trường thử nghiệm, giữ data volume; xác nhận Agent không thể giải mã record và dừng fail-closed, không công bố Identity Ready/không tạo khóa định danh thay thế.
+- Script có trap tự xóa đúng hai volume thử nghiệm mang tên riêng khi kết thúc; không mount hoặc thao tác bất kỳ tài nguyên Pi Core Team nào.
+- Đã thêm bước chạy script vào GitHub Actions và cập nhật README cùng trạng thái #081 trong feature log. CI mới đang chờ kết quả; chưa tuyên bố kiểm thử named-volume đã thành công.
+- Các commit chính: `b0f650e4d3bc94c04b000c716dce8c596ec8e281` (Compose volume names configurable), `16c13bd6d9772b57c950fe52d2296be53e7aa351` (public-key fingerprint), `b9702dfcf19bfa637182c903ac27ae2f07b11d9d` (App identity log), `15945e4795154fdd1f26bd1b02286b21273335c0` (integration test), `7e21bebf151aa4e2804c209ca5cd69c9a40aaf3e` (CI step), `f5e0a0e26e74569523902e102217df210d9e9a69` (README), `703f4dc00d0cc1e3c6907bbc6a5b939a1189bd6e` (feature log).
+- **Bước tiếp theo:** theo dõi GitHub Actions, xem log từng bước; sửa lỗi nếu có. Chỉ sau khi test CI thành công mới đánh dấu bài kiểm thử named-volume là đạt. CI vẫn không thay thế kiểm thử Docker Desktop trên máy Windows thực tế.
