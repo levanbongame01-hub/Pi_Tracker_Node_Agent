@@ -207,6 +207,16 @@ func TestTranscriptChangesWithNonceAndSession(t *testing.T) {
 	if string(transcript(challenge)) == string(transcript(changed)) {
 		t.Fatal("nonce was not bound into the signature transcript")
 	}
+	changed = challenge
+	changed.ChallengerPQKeyID = bob.PQSignatureKeyID()
+	if string(transcript(challenge)) == string(transcript(changed)) {
+		t.Fatal("challenger ML-DSA-65 key ID was not bound into the signature transcript")
+	}
+	changed = challenge
+	changed.ResponderPQKeyID = alice.PQSignatureKeyID()
+	if string(transcript(challenge)) == string(transcript(changed)) {
+		t.Fatal("responder ML-DSA-65 key ID was not bound into the signature transcript")
+	}
 }
 
 func TestKeyFingerprintMatchesSHA256(t *testing.T) {
