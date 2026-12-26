@@ -14,12 +14,12 @@ const minimumPiNodePollInterval = 30 * time.Second
 
 // App owns the Agent process lifecycle and its in-memory identity handle.
 type App struct {
-	logger              *slog.Logger
-	dataDir             string
-	keysDir             string
-	identity            *identity.Identity
-	piNodeAdapter       pinodeadapter.Adapter
-	piNodePollInterval  time.Duration
+	logger             *slog.Logger
+	dataDir            string
+	keysDir            string
+	identity           *identity.Identity
+	piNodeAdapter      pinodeadapter.Adapter
+	piNodePollInterval time.Duration
 }
 
 func New(logger *slog.Logger, dataDir, keysDir string) *App {
