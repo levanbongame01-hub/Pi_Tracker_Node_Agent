@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	agentIDFile   = "agent-id"
+	agentIDFile    = "agent-id"
 	identityRecord = "identity-ed25519"
-	agentIDBytes  = 32
+	agentIDBytes   = 32
 )
 
 // Identity is the local Agent identity. The private key is never exposed by an accessor.
