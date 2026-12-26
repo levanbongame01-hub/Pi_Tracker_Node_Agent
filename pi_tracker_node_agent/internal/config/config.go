@@ -5,19 +5,24 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const (
-	defaultLogLevel = "info"
-	defaultDataDir  = "/var/lib/pi-node-agent/data"
-	defaultKeysDir  = "/var/lib/pi-node-agent/keys"
+	defaultLogLevel             = "info"
+	defaultDataDir              = "/var/lib/pi-node-agent/data"
+	defaultKeysDir              = "/var/lib/pi-node-agent/keys"
+	defaultHorizonPollInterval  = time.Minute
+	minimumHorizonPollInterval  = 30 * time.Second
 )
 
 // Config contains non-secret runtime settings for the Agent.
 type Config struct {
-	LogLevel string
-	DataDir  string
-	KeysDir  string
+	LogLevel            string
+	DataDir             string
+	KeysDir             string
+	HorizonEndpoint     string
+	HorizonPollInterval time.Duration
 }
 
 // Load reads supported settings from the process environment.
@@ -30,11 +35,20 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 	level := readSetting(lookup, "PI_AGENT_LOG_LEVEL", defaultLogLevel)
 	dataDir := readSetting(lookup, "PI_AGENT_DATA_DIR", defaultDataDir)
 	keysDir := readSetting(lookup, "PI_AGENT_KEYS_DIR", defaultKeysDir)
+	horizonEndpoint := readSetting(lookup, "PI_AGENT_HORIZON_ENDPOINT", "")
+	pollIntervalRaw := readSetting(lookup, "PI_AGENT_HORIZON_POLL_INTERVAL", defaultHorizonPollInterval.String())
+
+	pollInterval, err := time.ParseDuration(pollIntervalRaw)
+	if err != nil {
+		return Config{}, fmt.Errorf("invalid PI_AGENT_HORIZON_POLL_INTERVAL: %w", err)
+	}
 
 	cfg := Config{
-		LogLevel: strings.ToLower(level),
-		DataDir:  dataDir,
-		KeysDir:  keysDir,
+		LogLevel:            strings.ToLower(level),
+		DataDir:             dataDir,
+		KeysDir:              keysDir,
+		HorizonEndpoint:      horizonEndpoint,
+		HorizonPollInterval: pollInterval,
 	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
@@ -58,6 +72,9 @@ func (c Config) Validate() error {
 	}
 	if c.DataDir == "" || c.KeysDir == "" {
 		return fmt.Errorf("Agent data and keys directories are required")
+	}
+	if c.HorizonPollInterval < minimumHorizonPollInterval {
+		return fmt.Errorf("PI_AGENT_HORIZON_POLL_INTERVAL must be at least %s", minimumHorizonPollInterval)
 	}
 	dataDir, err := filepath.Abs(c.DataDir)
 	if err != nil {
