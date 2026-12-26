@@ -3,8 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pi-node-agent:local
-    container_name: pi-node-agent
+    image: ${PI_AGENT_IMAGE:-pi-node-agent:local}
+    container_name: ${PI_AGENT_CONTAINER_NAME:-pi-node-agent}
     restart: unless-stopped
     user: "65532:65532"
     read_only: true
