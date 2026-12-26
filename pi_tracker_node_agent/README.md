@@ -99,3 +99,22 @@ docker build -t pi-node-agent:dev .
 4. Triển khai riêng hạng mục đã duyệt.
 5. Build, kiểm thử và báo kết quả thực tế.
 6. Cập nhật nhật ký công việc; cập nhật nhật ký tính năng khi có quyết định mới được người dùng xác nhận.
+
+### Pi Node Adapter – bộ khung hợp đồng dữ liệu nội bộ
+
+Đã tạo package `internal/pinodeadapter` làm ranh giới nội bộ giữa nguồn trạng thái Pi Node đã được xác minh và phần còn lại của Agent.
+
+- Hợp đồng `Adapter` nhận context và trả về một `Snapshot` có thời điểm thu thập, loại nguồn và các metric có kiểu dữ liệu rõ ràng: Block local, Block mạng, Sync Lag, RAM, Uptime và trạng thái cổng dịch vụ.
+- Mỗi metric phải được đánh dấu `available` hoặc `unavailable`. Metric khả dụng bắt buộc có giá trị, thời điểm quan sát và nguồn `verified_read_only_api`; metric không khả dụng không được chứa giá trị, đồng thời phải nêu mã lý do cố định.
+- Bộ kiểm tra snapshot từ chối dữ liệu mâu thuẫn, số thời lượng âm, giao thức/port không hợp lệ và bản ghi port trùng lặp.
+- `UnavailableAdapter` hiện là adapter mặc định an toàn: không kết nối mạng, không dò host/Pi Node và không đọc bất kỳ tài nguyên bên ngoài nào; mọi metric được trả về là `source_not_configured`.
+- Chưa có HTTP client, endpoint, cấu hình địa chỉ, port mapping hay tích hợp vào luồng chạy chính. Chỉ bổ sung nguồn thật sau khi xác minh tài liệu, route và hành vi chỉ đọc cụ thể.
+
+Kiểm thử package bằng:
+
+```powershell
+go test -race ./internal/pinodeadapter
+```
+
+Đây mới là hợp đồng dữ liệu và bộ kiểm tra nội bộ; không phải chức năng giám sát Pi Node thực tế.
+
