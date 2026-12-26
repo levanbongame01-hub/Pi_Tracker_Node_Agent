@@ -552,3 +552,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 ## 2026-12-26 — Sửa căn chỉnh struct theo gofmt
 - CI #109 tiếp tục báo một tệp chưa định dạng. Chạy formatter trên bản sao chính xác của source cho thấy nguyên nhân là khoảng căn chỉnh thủ công trong các field của `Challenge`; Go formatter yêu cầu căn theo tên field thực tế.
 - Đã cập nhật căn chỉnh theo kết quả `gofmt`. Chờ CI tiếp theo để xác nhận formatter và test.
+
+
+## 2026-12-26 — CI #110 xác nhận package agentauth
+- Run #110 (ID `51942853721`, commit `27df9dcf7792f444fd3b336e6d7c68425237de1c`) completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51942853721
+- Linux: gofmt, `go test -race ./...` (bao gồm tests package `agentauth`), vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/fail-closed đều thành công.
+- Windows: `go test ./...`, vet và build executable đều thành công.
+- Các lần CI #104–#109 trước đó dừng ở formatter do căn chỉnh import/constant/struct chưa đúng gofmt; đã sửa theo kết quả formatter. CI #110 là lần đầu toàn bộ pipeline sau sửa đạt.
+- **Kết luận có giới hạn:** package proof-of-possession độc lập đã qua kiểm thử tự động hai nền tảng. Chưa có wire schema, CBOR/COSE profile, certificate validation, TLS exporter binding, libp2p transport, Ring membership verification hoặc test giữa các Agent chạy thật.
+- **Bước kế tiếp:** rà soát API và threat boundaries của package trước khi nối vào transport; đặc biệt xác nhận không biến proof-of-possession thành quyền membership, và bổ sung kiểm thử phản chiếu/cross-context trước khi tích hợp P2P.
