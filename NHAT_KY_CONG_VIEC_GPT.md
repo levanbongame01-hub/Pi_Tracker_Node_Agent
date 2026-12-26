@@ -532,3 +532,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Unit tests bao gồm mutual auth, replay, chữ ký sai, key sai, context tampering, expiry, capacity và Ring context.
 - **Giới hạn:** Không có network I/O, libp2p, TLS exporter, chứng chỉ, issuer/revocation, membership hoặc Ring admission. Chưa định nghĩa wire format. Không gửi private key; package chỉ gọi phương thức Sign của Identity.
 - Các file package đã được commit; đang cập nhật nhật ký và chờ CI.
+
+
+## 2026-12-26 — Sửa lỗi định dạng package agentauth
+- CI #104 dừng ở bước `gofmt` và chỉ ra `internal/agentauth/agentauth.go` chưa đúng thứ tự import; chưa chạy các bước test/build của Linux ở run đó.
+- Đã sắp xếp lại import theo chuẩn gofmt. CI #105/#106 đang chạy trên các commit package/test; tiếp tục theo dõi CI mới nhất để xác nhận cả định dạng và kiểm thử.
