@@ -281,11 +281,3 @@ func pathsOverlap(a, b string) bool {
 	return inside(relAB, errAB) || inside(relBA, errBA)
 }
 
-func syncDirectory(path string) error {
-	dir, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer dir.Close()
-	return dir.Sync()
-}
