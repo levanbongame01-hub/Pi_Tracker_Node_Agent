@@ -59,33 +59,33 @@ func init() {
 
 // Profile is public data. It never contains either private key.
 type Profile struct {
-	Version             uint64 `cbor:"1,keyasint"`
-	AgentID             string `cbor:"2,keyasint"`
-	IdentityPublicKey   []byte `cbor:"3,keyasint"`
-	IdentityKeyID       string `cbor:"4,keyasint"`
-	EncryptionPublicKey []byte `cbor:"5,keyasint"`
-	EncryptionKeyID     string `cbor:"6,keyasint"`
-	Revision            uint64 `cbor:"7,keyasint"`
-	SubkeyBinding       []byte `cbor:"8,keyasint"`
-	IdentityCertificate    []byte `cbor:"9,keyasint"`
-	PQSignaturePublicKey   []byte `cbor:"10,keyasint"`
-	PQSignatureKeyID       string `cbor:"11,keyasint"`
-	PQSubkeyBinding        []byte `cbor:"12,keyasint"`
-	PQIdentityCertificate  []byte `cbor:"13,keyasint"`
+	Version               uint64 `cbor:"1,keyasint"`
+	AgentID               string `cbor:"2,keyasint"`
+	IdentityPublicKey     []byte `cbor:"3,keyasint"`
+	IdentityKeyID         string `cbor:"4,keyasint"`
+	EncryptionPublicKey   []byte `cbor:"5,keyasint"`
+	EncryptionKeyID       string `cbor:"6,keyasint"`
+	Revision              uint64 `cbor:"7,keyasint"`
+	SubkeyBinding         []byte `cbor:"8,keyasint"`
+	IdentityCertificate   []byte `cbor:"9,keyasint"`
+	PQSignaturePublicKey  []byte `cbor:"10,keyasint"`
+	PQSignatureKeyID      string `cbor:"11,keyasint"`
+	PQSubkeyBinding       []byte `cbor:"12,keyasint"`
+	PQIdentityCertificate []byte `cbor:"13,keyasint"`
 }
 
 type certificatePayload struct {
-	Version             uint64 `cbor:"1,keyasint"`
-	AgentID             string `cbor:"2,keyasint"`
-	IdentityPublicKey   []byte `cbor:"3,keyasint"`
-	IdentityKeyID       string `cbor:"4,keyasint"`
-	EncryptionPublicKey []byte `cbor:"5,keyasint"`
-	EncryptionKeyID     string `cbor:"6,keyasint"`
-	ProfileRevision     uint64 `cbor:"7,keyasint"`
-	Serial              string `cbor:"8,keyasint"`
-	IssuerID            string `cbor:"9,keyasint"`
-	IssuerKeyID         string `cbor:"10,keyasint"`
-	NotBefore           int64  `cbor:"11,keyasint"`
+	Version              uint64 `cbor:"1,keyasint"`
+	AgentID              string `cbor:"2,keyasint"`
+	IdentityPublicKey    []byte `cbor:"3,keyasint"`
+	IdentityKeyID        string `cbor:"4,keyasint"`
+	EncryptionPublicKey  []byte `cbor:"5,keyasint"`
+	EncryptionKeyID      string `cbor:"6,keyasint"`
+	ProfileRevision      uint64 `cbor:"7,keyasint"`
+	Serial               string `cbor:"8,keyasint"`
+	IssuerID             string `cbor:"9,keyasint"`
+	IssuerKeyID          string `cbor:"10,keyasint"`
+	NotBefore            int64  `cbor:"11,keyasint"`
 	NotAfter             int64  `cbor:"12,keyasint"`
 	PQSignaturePublicKey []byte `cbor:"13,keyasint"`
 	PQSignatureKeyID     string `cbor:"14,keyasint"`
@@ -138,17 +138,17 @@ type ValidationPolicy struct {
 }
 
 type VerifiedIdentity struct {
-	AgentID             string
-	IdentityPublicKey   ed25519.PublicKey
-	EncryptionPublicKey []byte
+	AgentID              string
+	IdentityPublicKey    ed25519.PublicKey
+	EncryptionPublicKey  []byte
 	IdentityKeyID        string
 	EncryptionKeyID      string
 	PQSignaturePublicKey []byte
 	PQSignatureKeyID     string
 	ProfileRevision      uint64
-	CertificateSerial   string
-	IssuerID            string
-	NotAfter            time.Time
+	CertificateSerial    string
+	IssuerID             string
+	NotAfter             time.Time
 }
 
 // NewProfile creates a public profile with matching Ed25519 and ML-DSA-65
@@ -181,10 +181,10 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 		return Profile{}, errors.New("Agent ML-DSA-65 public key or key ID is invalid")
 	}
 	profile := Profile{
-		Version: ProfileVersion, AgentID: id.AgentID(),
-		IdentityPublicKey:   append([]byte(nil), pub...),
-		IdentityKeyID:       KeyID(pub),
-		EncryptionPublicKey: append([]byte(nil), encryptionPublicKey...),
+		Version:              ProfileVersion, AgentID: id.AgentID(),
+		IdentityPublicKey:    append([]byte(nil), pub...),
+		IdentityKeyID:        KeyID(pub),
+		EncryptionPublicKey:  append([]byte(nil), encryptionPublicKey...),
 		EncryptionKeyID:      KeyID(encryptionPublicKey),
 		PQSignaturePublicKey: append([]byte(nil), pqPublicKey...),
 		PQSignatureKeyID:     pqKeyID,
@@ -250,16 +250,16 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		return Profile{}, fmt.Errorf("generate certificate serial: %w", err)
 	}
 	payload := certificatePayload{
-		Version: CertificateVersion, AgentID: profile.AgentID,
-		IdentityPublicKey:   append([]byte(nil), profile.IdentityPublicKey...),
-		IdentityKeyID:       profile.IdentityKeyID,
-		EncryptionPublicKey: append([]byte(nil), profile.EncryptionPublicKey...),
-		EncryptionKeyID:     profile.EncryptionKeyID,
-		ProfileRevision:     profile.Revision,
-		Serial:              hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
-		NotBefore: notBeforeUnix, NotAfter: notAfterUnix,
+		Version:              CertificateVersion, AgentID: profile.AgentID,
+		IdentityPublicKey:    append([]byte(nil), profile.IdentityPublicKey...),
+		IdentityKeyID:        profile.IdentityKeyID,
+		EncryptionPublicKey:  append([]byte(nil), profile.EncryptionPublicKey...),
+		EncryptionKeyID:      profile.EncryptionKeyID,
+		ProfileRevision:      profile.Revision,
+		Serial:               hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
+		NotBefore:            notBeforeUnix, NotAfter: notAfterUnix,
 		PQSignaturePublicKey: append([]byte(nil), profile.PQSignaturePublicKey...),
-		PQSignatureKeyID: profile.PQSignatureKeyID, IssuerPQKeyID: issuerPQKeyID,
+		PQSignatureKeyID:     profile.PQSignatureKeyID, IssuerPQKeyID: issuerPQKeyID,
 	}
 	raw, err := encoder.Marshal(payload)
 	if err != nil {
