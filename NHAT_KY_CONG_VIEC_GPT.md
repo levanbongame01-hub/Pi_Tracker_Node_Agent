@@ -471,3 +471,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - **Giới hạn kết luận:** Build đa kiến trúc thành công chứng minh hai image target build được, chưa chứng minh runtime ARM64 thực tế; Windows native CI cũng không thay thế Docker Desktop/WSL2 trên máy người dùng. Việc build/test ARM64 ở CI không tự động mở rộng danh sách hệ điều hành/phần cứng được hỗ trợ chính thức (#010).
 - Đã bổ sung QEMU vào workflow và thêm bước build + chạy thử container ARM64 dưới QEMU, kiểm tra log `agent_started`/`agent_stopped` và exit code sạch. Workflow commit `c8b3c66784df36a7838930cc4b621ccac81f99e7`.
 - **Trạng thái:** Chờ CI mới xác nhận ARM64 emulated runtime; không tuyên bố đã đạt trước khi job kết thúc. Sau đó quay lại kiểm thử Docker Desktop của người dùng qua script PowerShell; chưa cấu hình Horizon endpoint khi chưa xác minh port mapping Pi Node hiện có.
+
+
+## 2026-12-26 — Chẩn đoán CI #98 ARM64 QEMU
+- Run #98 (51939822153, commit workflow c8b3c66784df36a7838930cc4b621ccac81f99e7) completed/failure.
+- Linux formatting, race tests, vet, Go build, Docker build, QEMU setup, Buildx setup, multi-architecture OCI build và build image ARM64 đều thành công. Windows tests, vet và executable build cũng thành công.
+- Chỉ bước smoke test runtime ARM64 dưới QEMU thất bại ở phần kiểm tra sau khi gửi lệnh dừng container; bước log kiểm tra/exit code chưa in chẩn đoán đủ rõ. Chưa có bằng chứng kết luận lỗi nằm ở Agent hay môi trường mô phỏng.
+- Đã cập nhật workflow để in exit code và toàn bộ log container ARM64 trước khi assert, nhằm thu thập bằng chứng ở lần chạy kế tiếp. Workflow commit 3ae53a663a53a585fbab1d11d318fa61dff3c6ba.
+- **Trạng thái:** Chờ CI mới. Không tuyên bố ARM64 runtime đã đạt; các kiểm thử Linux/Windows khác vẫn giữ kết quả đạt như trên. Chưa thay đổi mã nguồn ứng dụng, Dockerfile, dữ liệu hoặc cấu hình Pi Node.
