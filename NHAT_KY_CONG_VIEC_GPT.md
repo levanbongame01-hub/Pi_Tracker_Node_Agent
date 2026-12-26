@@ -455,3 +455,10 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Kết luận: native Windows Go compatibility và Linux Docker CI đã đạt trong runner CI. Điều này chưa chứng minh Docker Desktop trên máy người dùng hoặc kết nối Pi Node thực tế; PowerShell Docker-volume test trên máy người dùng vẫn chưa có kết quả. Không được bật Horizon endpoint khi chưa xác minh port mapping hiện có.
 - Đã cập nhật trạng thái kiểm thử trong mục #087 của feature log.
 - **Bước kế tiếp:** mở rộng kiểm thử Docker build đa kiến trúc Linux `amd64` + `arm64`, vì Dockerfile hiện mới build theo kiến trúc mặc định của builder. Sau đó mới quay lại Docker Desktop test; không thay đổi Pi Node hay host.
+
+
+## 2026-12-26 — Mở rộng kiểm thử Docker đa kiến trúc
+- Đã điều chỉnh Dockerfile dùng builder native của máy CI (`BUILDPLATFORM`) và cross-compile binary Linux theo `TARGETARCH`, tránh đóng gói nhầm binary amd64 vào image arm64.
+- Đã thêm bước Docker Buildx xuất OCI image đa nền tảng `linux/amd64` + `linux/arm64` vào CI; vẫn giữ Docker image build/load hiện tại và lifecycle smoke test để kiểm tra runtime amd64.
+- Đây là kiểm thử bổ sung cho khả năng triển khai trên máy chủ ARM64 (ví dụ máy chủ ARM), không thay đổi kiến trúc bảo mật, dữ liệu, mạng hoặc quyền truy cập Pi Node.
+- **Trạng thái:** Commit Dockerfile `d710357605c0851951a18c417046d816c85ae273`; workflow `00ecd1d953b427fafd679b96c29d89d1f05710ee`. Cần chờ CI xác nhận build manifest OCI cho cả hai kiến trúc.
