@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"testing"
 	"time"
 
@@ -29,6 +30,22 @@ func newManager(t *testing.T, id *identity.Identity, ttl time.Duration, max int)
 	return manager
 }
 
+type testAuthorizer struct {
+	agentID string
+	keyID   string
+}
+
+func (a testAuthorizer) AuthorizeChallenge(challenge Challenge) error {
+	if challenge.ChallengerAgentID != a.agentID || challenge.ChallengerKeyID != a.keyID {
+		return errors.New("challenger identity is not trusted by this test")
+	}
+	return nil
+}
+
+func authorizerFor(id *identity.Identity) ChallengeAuthorizer {
+	return testAuthorizer{agentID: id.AgentID(), keyID: id.PublicKeyFingerprint()}
+}
+
 func TestChallengeResponseAndReplayProtection(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
@@ -38,7 +55,7 @@ func TestChallengeResponseAndReplayProtection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := Respond(challenge, bob)
+	response, err := Respond(challenge, bob, authorizerFor(alice))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,11 +81,11 @@ func TestMutualAuthenticationUsesIndependentChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	aliceResponse, err := Respond(aliceChallenge, bob)
+	aliceResponse, err := Respond(aliceChallenge, bob, authorizerFor(alice))
 	if err != nil {
 		t.Fatal(err)
 	}
-	bobResponse, err := Respond(bobChallenge, alice)
+	bobResponse, err := Respond(bobChallenge, alice, authorizerFor(bob))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,5 +215,25 @@ func TestKeyFingerprintMatchesSHA256(t *testing.T) {
 	sum := sha256.Sum256(publicKey)
 	if got, want := keyFingerprint(publicKey), hex.EncodeToString(sum[:]); got != want {
 		t.Fatalf("fingerprint mismatch: got %s want %s", got, want)
+	}
+}
+
+func TestRespondRequiresAuthorizedChallenger(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	attacker := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Respond(challenge, bob, nil); err == nil {
+		t.Fatal("response was signed without authenticating the challenger")
+	}
+	if _, err := Respond(challenge, bob, authorizerFor(attacker)); err == nil {
+		t.Fatal("response was signed for an untrusted challenger identity")
+	}
+	if _, err := Respond(challenge, bob, authorizerFor(alice)); err != nil {
+		t.Fatalf("authorized challenger was rejected: %v", err)
 	}
 }
