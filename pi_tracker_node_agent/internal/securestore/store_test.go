@@ -92,3 +92,49 @@ func TestStorageDirectoriesMustBeSeparate(t *testing.T) {
 		t.Fatal("overlapping storage directories were accepted")
 	}
 }
+
+func TestMissingWrappingKeyWithEncryptedDataFailsWithoutReplacement(t *testing.T) {
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "data")
+	keyDir := filepath.Join(root, "keys")
+	store, err := Open(dataDir, keyDir, "agent-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Write("identity", []byte("private identity material")); err != nil {
+		t.Fatal(err)
+	}
+
+	keyPath := filepath.Join(keyDir, "wrapping.key")
+	if err := os.Remove(keyPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(dataDir, keyDir, "agent-test"); err == nil {
+		t.Fatal("opening storage without its wrapping key unexpectedly succeeded")
+	}
+	if _, err := os.Lstat(keyPath); !os.IsNotExist(err) {
+		t.Fatalf("replacement wrapping key must not be created; lstat error = %v", err)
+	}
+}
+
+func TestInterruptedEncryptedWriteAlsoPreventsReplacementKey(t *testing.T) {
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "data")
+	keyDir := filepath.Join(root, "keys")
+	if _, err := Open(dataDir, keyDir, "agent-test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, ".record-interrupted.tmp"), []byte("partial"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	keyPath := filepath.Join(keyDir, "wrapping.key")
+	if err := os.Remove(keyPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(dataDir, keyDir, "agent-test"); err == nil {
+		t.Fatal("opening storage with an interrupted encrypted write unexpectedly succeeded")
+	}
+	if _, err := os.Lstat(keyPath); !os.IsNotExist(err) {
+		t.Fatalf("replacement wrapping key must not be created; lstat error = %v", err)
+	}
+}
