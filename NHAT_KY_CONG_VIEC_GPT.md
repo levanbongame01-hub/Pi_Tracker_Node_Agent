@@ -679,3 +679,15 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI #190 (ID `51952010944`, commit `d80992e8619e59d03b9a7912285de8dcb56974ea`) completed/success. Linux race tests, vet, build, Docker, multi-arch OCI, ARM64 QEMU, lifecycle, named-volume/key-loss fail-closed; Windows unit tests, vet, executable build.
 - **Chưa làm:** production Master-signed Issuer delegation/resolver; ML-KEM-768 + X25519 hybrid key establishment; TLS hybrid; P2P wire codec/transport. Caller vẫn phải validate cert/profile và authorization trước khi sử dụng peer keys. Không thay đổi Ring/Pi Node.
 - Không yêu cầu user chạy local tests; không tác động Pi Node.
+
+
+## 2026-12-26 — Phân tầng mật mã theo loại thông điệp (#096)
+- Đọc nhật ký mới nhất trước khi sửa; rà soát TLS hybrid helper, Agent Identity, Agent Certificate và Agent Authentication.
+- Bổ sung hai TLS 1.3 profile độc lập trong `internal/securetransport`: Hybrid chỉ X25519MLKEM768; Classical chỉ X25519.
+- Bổ sung message classes: Identity Certificate, Service Certificate, Ring Consensus, Authorization luôn Hybrid; Heartbeat, Status Signal, Telemetry được phép Classical. Unknown/future message type mặc định Hybrid.
+- Thêm `ValidateMessageProfile` để chặn critical/unknown message trên classical channel. Quy tắc bắt buộc caller phân loại từ protocol message type sau decode, không lấy class từ trường do peer tự khai báo.
+- Không cho phép downgrade/fallback trong cùng TLS handshake; hai profile phải là các connection riêng. Classical TLS vẫn dùng TLS 1.3, X25519 và TLS peer authentication thông thường, nhưng không có hậu lượng tử cho key exchange.
+- Bổ sung tests cho handshake X25519, từ chối classical client với hybrid-only server, mapping message class, critical/unknown reject, unknown class default hybrid.
+- CI #198 (ID `51953234991`, commit `cef1c1780972b4d8bba945561b38942af42031e7`) completed/success: Linux formatting, unit tests, vet, build, Docker image, multi-arch OCI, ARM64 QEMU runtime, Docker lifecycle, named-volume/key-loss fail-closed; Windows unit tests, vet, executable build.
+- **Giới hạn quan trọng:** chưa tích hợp vào QUIC/libp2p vì P2P transport/wire codec chưa được xây dựng. Đây là lớp chính sách và cấu hình TLS sẵn sàng để transport gọi; chưa tuyên bố mạng P2P đã áp dụng hai profile. Agent certificate và Agent Authentication vẫn yêu cầu Ed25519 + ML-DSA-65 cho các chức năng danh tính/ủy quyền. Không thay đổi Ring/Pi Node.
+- Không yêu cầu user chạy local tests; không yêu cầu PowerShell; không tác động Pi Node.
