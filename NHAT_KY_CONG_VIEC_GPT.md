@@ -23,11 +23,11 @@
 - README workspace: [pi_tracker_node_agent/README.md](./pi_tracker_node_agent/README.md)
 - Phạm vi mã nguồn: chỉ workspace mới; mã nguồn cũ đã bị xóa theo xác nhận của người dùng và tuyệt đối không được tìm lại/kế thừa.
 
-### Phân biệt hai khu vực mã nguồn
+### Phạm vi phát triển hiện hành
 
-- `pi_tracker_node_agent/`: workspace mới để xây dựng lại Pi Node Agent theo kiến trúc đã thống nhất.
-- Mã nguồn cũ đã được người dùng xóa khỏi repository theo xác nhận ngày 2026-12-26.
-- Không tìm kiếm, khôi phục, tham chiếu hoặc kế thừa mã nguồn cũ. Chỉ phát triển mới trong `pi_tracker_node_agent/`.
+- Chỉ phát triển mới trong `pi_tracker_node_agent/`.
+- Người dùng xác nhận mã nguồn cũ đã được xóa khỏi repository ngày 2026-12-26.
+- Tuyệt đối không tìm kiếm, khôi phục, tham chiếu hoặc kế thừa mã nguồn cũ.
 
 ## 3. Kết quả rà soát trước khi bắt đầu Project Foundation
 
@@ -42,7 +42,7 @@ Ngày ghi nhận: 2026-12-26.
   - Mục tiêu ban đầu: người dùng phổ thông chạy Pi Node trên Windows 10/11 64-bit; định hướng cài đặt bằng một lệnh PowerShell.
   - Không có tính năng Remote Desktop; tuân thủ chính sách Pi Network và không truy cập trái phép.
 - Đã rà cây thư mục workspace mới: hiện chỉ có `README.md`.
-- Người dùng xác nhận đã xóa mã nguồn cũ khỏi repository; cây Git hiện tại không còn thư mục mã nguồn cũ. Không sử dụng lại.
+- Người dùng xác nhận đã xóa mã nguồn cũ khỏi repository; chỉ sử dụng workspace mới. Không tìm lại hoặc kế thừa.
 - Tệp đặc tả lớn ở repository có nội dung lịch sử/đề xuất cũ. Khi sử dụng phải đối chiếu nhật ký tính năng mới nhất, không mặc nhiên coi mọi nội dung trong tài liệu cũ là quyết định hiện hành.
 
 ## 4. Hạng mục đang thực hiện
@@ -58,7 +58,7 @@ Ngày ghi nhận: 2026-12-26.
 - Nhận SIGINT/SIGTERM qua `signal.NotifyContext`; ứng dụng kết thúc khi context bị hủy.
 - Dockerfile multi-stage, binary Linux tĩnh, runtime `scratch`, user không phải root; không mở port, không mount Docker socket.
 - Unit tests đã được thêm cho cấu hình và lifecycle; GitHub Actions workflow được thêm để chạy gofmt check, `go test -race`, `go vet` và build.
-- Tất cả mã mới nằm trong `pi_tracker_node_agent/`; workflow CI nằm ở `.github/workflows/pi-node-agent-ci.yml`. Mã nguồn cũ không bị chỉnh sửa.
+- Tất cả mã mới nằm trong `pi_tracker_node_agent/`; workflow CI nằm ở `.github/workflows/pi-node-agent-ci.yml`. Mã nguồn cũ không thuộc phạm vi và không được tham chiếu.
 
 Cấu trúc dự kiến để tiếp tục thiết kế (chưa được tạo trên GitHub):
 ```text
@@ -90,12 +90,12 @@ Lưu ý: đây là đề xuất cấu trúc ban đầu, không phải cấu trú
 
 - [x] Cấu trúc thư mục và ranh giới module Foundation đã được tạo theo hướng tối giản.
 - [x] Go module khởi tạo, chưa cần dependency bên ngoài.
-- [ ] Đã có entry point và kiểm tra cấu hình; cần chạy build/test để xác nhận thực tế.
+- [x] Entry point và kiểm tra cấu hình đã được xác nhận qua CI.
 - [x] Đã thêm structured JSON logger; chưa tích hợp dữ liệu nhạy cảm.
 - [x] Đã thêm context cancellation và xử lý SIGINT/SIGTERM; cần kiểm thử runtime thực tế.
-- [x] Đã viết unit tests cho cấu hình và lifecycle; kết quả chạy còn chờ CI/local test.
-- [ ] Docker image build thành công.
-- [ ] Chạy thử container và xác nhận hành vi khởi động/dừng.
+- [x] Unit tests cho cấu hình và lifecycle đã chạy thành công với `go test -race ./...` trong CI run `51908883054`.
+- [x] Docker image build thành công trong CI run `51908883054`.
+- [ ] Smoke test container khởi động/dừng đang được bổ sung vào CI; run mới `51909305498` đang chờ chạy. Chưa có kết quả xác nhận.
 - [x] README đã cập nhật hướng dẫn build/test/run local và Docker.
 - [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2.
 
@@ -125,4 +125,4 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại (2026-12-26):** Đã đọc lại nhật ký tính năng mới nhất; đã tạo bộ khung Go Foundation, Dockerfile, README và CI workflow. GitHub Actions run `51908337683` xác nhận format check, `go test -race ./...`, `go vet ./...` và `go build ./cmd/agent` thành công. Tuy nhiên, run này không có bước `Build Docker image` trong danh sách step, dù workflow hiện tại đã khai báo bước đó; vì vậy Docker image build vẫn chưa được xác minh. Chưa chạy container thực tế. Người dùng xác nhận đã xóa mã nguồn cũ; tuyệt đối không tham chiếu lại. Foundation chưa được người dùng xác nhận hoàn thành.
+**Trạng thái bàn giao hiện tại (2026-12-26):** GitHub Actions run `51908883054` hoàn thành thành công tất cả bước format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và `docker build -t pi-node-agent:ci .`. Đã bổ sung CI smoke test Docker container: khởi động container, xác nhận trạng thái running, gửi SIGTERM qua `docker stop`, xác nhận exit code 0 và log `agent_started`/`agent_stopped`. Run `51909305498` cho workflow mới đang ở trạng thái queued tại lần kiểm tra gần nhất; chưa được tính là đã kiểm thử. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation chưa được người dùng xác nhận hoàn thành.
