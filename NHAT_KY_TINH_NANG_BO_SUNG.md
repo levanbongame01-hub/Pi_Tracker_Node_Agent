@@ -1621,3 +1621,13 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Bảo vệ danh tính, chữ ký và tính bí mật của dữ liệu trước rủi ro máy tính lượng tử, đồng thời duy trì khả năng chuyển tiếp, kiểm chứng liên Agent và tương thích có kiểm soát.
 - **Trạng thái:** **Đã thống nhất lộ trình; nâng cấp Go 1.27.5 đã commit, CI #155 đang chạy. Chưa triển khai ML-DSA, ML-KEM, hybrid certificates hoặc thay đổi wire protocol.**
 - **Nguồn tiêu chuẩn cần theo dõi:** NIST FIPS 203/204/205; RFC 9964 (ML-DSA cho COSE/JOSE); tài liệu Go 1.27 và release/security updates.
+
+
+### Bổ sung primitive chữ ký hậu lượng tử ML-DSA-65 (FIPS 204) — CI đang xác nhận
+- Tạo package độc lập `internal/pqsignature`, sử dụng trực tiếp `crypto/mldsa` của Go 1.27; chưa thêm dependency mật mã bên ngoài.
+- Hỗ trợ sinh khóa ML-DSA-65, khôi phục từ seed 32 byte, xuất public key, tạo Key ID SHA-256 có domain separation, ký và xác minh chữ ký.
+- API không cung cấp accessor private key dạng đầy đủ; chỉ có seed copy để lớp Identity/SecureStore tích hợp ở bước tiếp theo. Seed phải được lưu trong SecureStore, không được đưa vào profile/log/network.
+- Transcript phải được caller domain-separate; primitive hiện dùng context rỗng nhất quán ở sign/verify. Không tự định nghĩa COSE algorithm identifier; bước COSE sẽ tuân RFC 9964.
+- Unit tests: round-trip sign/verify, khôi phục cùng public key từ seed, chữ ký sai nội dung/bị sửa, key ID ổn định, từ chối độ dài/encoding sai.
+- Hai commit tạo source và tests: `77487d2bd706ae72f82374a234a30f0c3e893daf`, `3c2e5add18057b0418db36edc2184209b019b971`. CI #156 và #157 đã được kích hoạt, **đang chạy; chưa kết luận đạt**.
+- Đây mới là primitive độc lập; chưa tích hợp khóa ML-DSA vào Identity, certificate, issuer, agentauth hoặc wire protocol; không thay đổi khóa/định danh hiện hữu.
