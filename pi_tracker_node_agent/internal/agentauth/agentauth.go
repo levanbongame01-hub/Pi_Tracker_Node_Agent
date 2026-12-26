@@ -17,16 +17,16 @@ import (
 	"time"
 )
 
-const (
-	ProtocolVersion uint16 = 1
-	nonceSize              = 32
-	sessionIDSize          = 32
-	maxPurposeLength       = 64
-	maxRingIDLength        = 128
-	maxPendingLimit        = 65536
-	transcriptDomain       = "pi-node-agent:agent-auth:challenge-response:v1\x00"
-)
+const ProtocolVersion uint16 = 1
 
+const (
+	nonceSize        = 32
+	sessionIDSize    = 32
+	maxPurposeLength = 64
+	maxRingIDLength  = 128
+	maxPendingLimit  = 65536
+	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v1\\x00"
+)
 // Signer is implemented by the local Agent identity.
 type Signer interface {
 	AgentID() string
