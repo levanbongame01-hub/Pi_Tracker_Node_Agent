@@ -365,3 +365,15 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã ghi quyết định thành mục #083 trong feature log. Chi tiết truy cập endpoint trên Docker Desktop/Windows vẫn phải kiểm tra ở giai đoạn Adapter; chưa xác minh endpoint thực tế, chưa triển khai hay kiểm thử kết nối.
 - Feature log sau cập nhật: content SHA `24c7147aca23a3edbdc08d3fcad68771970d2fd4`; commit `b72532085d57e3c5727dcf3d913500c694bcf537`.
 
+### Cập nhật ngày 2026-12-26 – Triển khai bộ khung Pi Node Adapter
+
+- Đã đọc lại feature log/work log mới nhất và kiểm tra các tệp App, Config, Identity, SecureStore, Compose, Dockerfile và CI trước khi thêm mã.
+- Tạo `pi_tracker_node_agent/internal/pinodeadapter/adapter.go`: interface Adapter, Snapshot và kiểu metric có trạng thái/nguồn/thời điểm/lý do; gồm Block local, Block mạng, Sync Lag, RAM, Uptime và cổng dịch vụ.
+- Tạo `adapter_test.go` với kiểm thử adapter chưa cấu hình nguồn, hủy context, snapshot hợp lệ, dữ liệu available không có nguồn xác minh, metric unavailable mang giá trị, thời lượng âm và port trùng.
+- Adapter mặc định không thực hiện I/O, không gọi mạng, không dò host/Pi Node; trả về tất cả metric là `source_not_configured`. Không có HTTP client hoặc endpoint thật.
+- Cập nhật README để mô tả phạm vi và lệnh kiểm thử.
+- Commit mã adapter gần nhất: `415d7ea64eba77f128b4be414bbe1ef5719f75cf`; commit unit tests gần nhất: `e04efa14c20a8b8096afc2955005428c7c60c24d`; commit README: `a740e956e02da8ad7b3229e0ae6dffd3e2402037`.
+- Đã ghi mục #084 vào feature log; commit `b210fcb224e2ee43a11855dffc62d9e34e8ce922`, content SHA `45c395a94106b7c3cb342df01899aa4c15d7747d`.
+- **Trạng thái kiểm thử:** unit tests đã được viết nhưng chưa có kết quả chạy xác nhận trong nhật ký tại thời điểm ghi. Chờ GitHub Actions CI; không khẳng định build/test đã đạt. Chưa kiểm thử trên Docker Desktop/Windows hoặc Pi Node thực tế.
+- **Bước kế tiếp sau CI:** sửa mọi lỗi nếu có; sau khi hợp đồng ổn định mới khảo sát tài liệu/API chính thức và xác minh endpoint chỉ đọc cụ thể. Không bật kết nối cho đến khi có căn cứ.
+
