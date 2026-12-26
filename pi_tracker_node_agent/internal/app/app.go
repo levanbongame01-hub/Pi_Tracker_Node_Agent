@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log/slog"
-	"time"
 )
 
 // App owns the Agent process lifecycle. Network and service modules are added
@@ -25,8 +24,6 @@ func (a *App) Run(ctx context.Context) error {
 	<-ctx.Done()
 
 	a.logger.Info("agent_stopping")
-	// Give log handlers a brief opportunity to flush before the process exits.
-	time.Sleep(10 * time.Millisecond)
 	a.logger.Info("agent_stopped")
 	return nil
 }
