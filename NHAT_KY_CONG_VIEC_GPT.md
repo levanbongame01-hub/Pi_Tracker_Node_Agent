@@ -606,3 +606,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Bổ sung tests xác nhận X25519 public key ổn định sau restart, accessor trả bản sao, và mất record không được tái tạo. Agentcert tests tiếp tục kiểm tra binding và low-order point.
 - CI run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success: Linux race tests, vet, build, Docker, multiarch OCI, ARM64 QEMU runtime, lifecycle và volume fail-closed; Windows tests, vet, build đều đạt.
 - **Giới hạn:** chưa có thao tác ECDH dùng subkey để mã hóa payload, chưa có HPKE/envelope encryption. Không tuyên bố data encryption protocol đã hoàn thành.
+
+
+## 2026-12-26 — CI #152 xác nhận X25519 subkey được Agent quản lý
+- Run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success.
+- Linux: gofmt, race tests, vet, build, Docker image, multiarch OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt.
+- Windows: unit tests, vet và executable build đều đạt.
+- Test xác nhận public X25519 subkey ổn định sau restart, accessor trả bản sao, missing X25519 encrypted record khiến startup fail-closed, không sinh khóa thay thế. agentcert.NewProfile lấy public key từ Identity.
+- **Bước tiếp theo:** triển khai Master-signed Authorized Issuer Delegation và signed revocation checkpoint/delta. Không hard-code TTL/freshness; validator phải nhận policy freshness do cấu hình cấp và từ chối khi thiếu/stale state.
