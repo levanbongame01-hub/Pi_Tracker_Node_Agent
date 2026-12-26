@@ -82,20 +82,21 @@ func (UnavailableAdapter) Collect(ctx context.Context) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	now := time.Now().UTC()
-	unavailable := func[T any]() Metric[T] {
-		return Metric[T]{Status: MetricUnavailable, Reason: ReasonSourceNotConfigured}
-	}
 	snapshot := Snapshot{
 		CollectedAt:  now,
 		Source:       SourceNone,
-		LocalBlock:   unavailable[uint64](),
+		LocalBlock:   unavailableMetric[uint64](),
 		NetworkBlock: unavailable[uint64](),
-		SyncLag:      unavailable[time.Duration](),
+		SyncLag:      unavailableMetric[time.Duration](),
 		MemoryBytes:  unavailable[uint64](),
 		Uptime:       unavailable[time.Duration](),
-		ServicePorts: unavailable[[]PortObservation](),
+		ServicePorts: unavailableMetric[[]PortObservation](),
 	}
 	return snapshot, ValidateSnapshot(snapshot)
+}
+
+func unavailableMetric[T any]() Metric[T] {
+	return Metric[T]{Status: MetricUnavailable, Reason: ReasonSourceNotConfigured}
 }
 
 // ValidateSnapshot rejects ambiguous or internally inconsistent observations.
