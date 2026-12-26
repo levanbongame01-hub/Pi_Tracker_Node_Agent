@@ -232,34 +232,34 @@ func TestClassicalTLS13RejectsHybridOnlyPeer(t *testing.T) {
 	}
 }
 
-func TestMessageClassRequiresExpectedSecurityProfile(t *testing.T) {
-	lowImpact := []MessageClass{MessageHeartbeat, MessageStatusSignal, MessageTelemetry}
-	for _, class := range lowImpact {
+func TestMessageClassDoesNotChangeObjectSignatureRequirementsOrTransportDefault(t *testing.T) {
+	classes := []MessageClass{
+		MessageIdentityCertificate, MessageServiceCertificate, MessageRingConsensus,
+		MessageAuthorization, MessageHeartbeat, MessageStatusSignal, MessageTelemetry, 255,
+	}
+	for _, class := range classes {
+		if got := RequiredProfile(class); got != ProfileClassical {
+			t.Fatalf("message class %d default profile = %v, want classical transport", class, got)
+		}
 		if err := ValidateMessageProfile(class, ProfileClassical); err != nil {
-			t.Fatalf("low-impact class %d rejected on classical profile: %v", class, err)
+			t.Fatalf("class %d rejected on classical transport: %v", class, err)
 		}
 		if err := ValidateMessageProfile(class, ProfileHybrid); err != nil {
-			t.Fatalf("low-impact class %d rejected on hybrid profile: %v", class, err)
+			t.Fatalf("class %d rejected on explicitly selected hybrid transport: %v", class, err)
 		}
 	}
-	critical := []MessageClass{MessageIdentityCertificate, MessageServiceCertificate, MessageRingConsensus, MessageAuthorization, 255}
-	for _, class := range critical {
-		if err := ValidateMessageProfile(class, ProfileClassical); !errors.Is(err, ErrMessageRequiresHybrid) {
-			t.Fatalf("critical/unknown class %d was not rejected on classical profile: %v", class, err)
-		}
-		if err := ValidateMessageProfile(class, ProfileHybrid); err != nil {
-			t.Fatalf("critical class %d rejected on hybrid profile: %v", class, err)
-		}
+	if err := ValidateMessageProfile(MessageServiceCertificate, 255); err == nil {
+		t.Fatal("unknown transport profile was accepted")
 	}
 }
 
-func TestMessageClassTLSConfigDefaultsUnknownToHybrid(t *testing.T) {
-	config, profile, err := NewTLS13ConfigForMessageClass(nil, 255)
+func TestMessageClassTLSConfigDefaultsToClassicalTransport(t *testing.T) {
+	config, profile, err := NewTLS13ConfigForMessageClass(nil, MessageServiceCertificate)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile != ProfileHybrid || len(config.CurvePreferences) != 1 || config.CurvePreferences[0] != tls.X25519MLKEM768 {
-		t.Fatal("unknown message class did not default to strict hybrid TLS")
+	if profile != ProfileClassical || len(config.CurvePreferences) != 1 || config.CurvePreferences[0] != tls.X25519 {
+		t.Fatal("Master-rooted certificate transport default is not classical TLS 1.3/X25519")
 	}
 }
 
