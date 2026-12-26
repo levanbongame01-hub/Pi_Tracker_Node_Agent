@@ -183,3 +183,14 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Định hướng kỹ thuật: định dạng backup có phiên bản, AEAD, dẫn xuất khóa từ mật khẩu sao lưu đủ mạnh, kiểm tra toàn vẹn và tương thích/di trú định dạng có kiểm soát.
 - Quyết định được ghi tại #078 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`.
 - Chưa viết mã. Trước triển khai cần đặc tả xử lý bản sao cùng danh tính hoạt động đồng thời, định dạng backup/version migration, nhập và xác minh backup, lỗi mật khẩu hoặc dữ liệu hỏng.
+
+
+### Cập nhật ngày 2026-12-26 – Thay đổi chính sách: gỡ cài đặt xóa toàn bộ dữ liệu, không sao lưu
+
+- Người dùng thay đổi quyết định trước đó về backup: để đơn giản và tránh lạm dụng, Pi Node Agent **không có chức năng sao lưu hoặc khôi phục**.
+- Khi gỡ cài đặt Agent, quy trình phải xóa toàn bộ vùng dữ liệu riêng của Agent, bao gồm danh tính/khóa riêng, chứng chỉ, dữ liệu Ring/membership, cache và trạng thái lưu cục bộ.
+- Sau khi cài đặt lại, Agent tạo Agent ID và Agent Key Pair mới; không phục hồi danh tính cũ.
+- Phân biệt gỡ cài đặt với restart/update/upgrade: các thao tác restart và cập nhật bình thường phải giữ nguyên dữ liệu và danh tính.
+- Quyết định mới được ghi tại #079 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`, commit `83e9758e9c3f467ce58d21406af49105617dd114`; mục #078 đã được đánh dấu hết hiệu lực và chỉ giữ lịch sử tối thiểu.
+- Chưa triển khai hoặc kiểm thử quy trình gỡ cài đặt/xóa volume dữ liệu. Chưa thay đổi mã nguồn.
+- Bước tiếp theo: tiếp tục đặc tả Identity & Security theo chính sách hiện hành; khi đến hạng mục installer/uninstaller, thiết kế thao tác xóa đúng tài nguyên thuộc Agent, không ảnh hưởng Docker/volume của Pi Core Team theo #011.
