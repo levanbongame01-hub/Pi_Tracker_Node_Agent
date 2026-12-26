@@ -406,3 +406,19 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Thêm unit test kiểm tra cấu hình transport không có Proxy.
 - CI cho commit cuối cùng [run #62](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937036551) completed/success: gofmt, `go test -race ./...`, vet, build, Docker image, lifecycle smoke test và named-volume/fail-closed đều đạt.
 - Commit thay đổi transport: `76c0bf3bf48a07acb4a8a5f7f0e2d4fb2ca6f816`; commit unit test proxy: `b59d232aa388e889219c911b76c8c1d723660421`.
+
+
+### Cập nhật 2026-12-26 – Tích hợp HorizonAdapter vào vòng đời App theo chế độ opt-in
+
+- Đọc lại feature log/work log và các tệp App, Config, main, Compose, adapter, tests, README trước khi tích hợp.
+- Thêm cấu hình:
+  - `PI_AGENT_HORIZON_ENDPOINT`: mặc định rỗng; rỗng nghĩa là monitoring disabled và không request mạng.
+  - `PI_AGENT_HORIZON_POLL_INTERVAL`: mặc định `60s`; từ chối dưới `30s`.
+- Nối Config → main → `app.NewWithPiNodeMonitoring` → HorizonAdapter. Khi endpoint được cấu hình hợp lệ, App lấy snapshot ngay lần đầu rồi lặp theo chu kỳ; structured log snapshot hoặc cảnh báo lỗi. Context cancellation dừng vòng lặp. Khi endpoint không cấu hình, App log monitoring disabled và không tạo HTTP client/request tới Pi Node.
+- Compose chỉ truyền hai biến môi trường; không có `ports`, host network, Docker socket hoặc mount Pi Core Team. `.env` đã được .gitignore loại trừ.
+- README có hướng dẫn cấu hình tùy chọn, nhấn mạnh port `31401` chỉ là ví dụ theo tài liệu chính thức và chỉ dùng khi host mapping đã tồn tại; không tự mở port.
+- CI cuối cùng [run #81](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937493300) completed/success trên commit `78ca7a933d482170902539f05eb97d657fe59813`: gofmt, `go test -race ./...`, `go vet ./...`, build Go, Docker image, lifecycle smoke test và named-volume/fail-closed đều đạt.
+- Trong quá trình tích hợp, CI phát hiện lỗi helper test-only bị dùng trong production Horizon package; đã sửa bằng metric literal ở adapter. Các lần CI trước đó cũng phát hiện format chưa gofmt; đã chỉnh và chạy lại. Không coi các run thất bại trung gian là thành công.
+- **Giới hạn hiện tại:** Chưa có port host được xác nhận trên máy người dùng; endpoint mặc định vẫn tắt. Chưa gửi request tới Pi Node thật, chưa kiểm thử Windows/Docker Desktop hoặc Pi Node thực tế. Snapshot mới ghi structured log, chưa có Dashboard/API hoặc lịch sử lưu trữ.
+- Đã ghi mục #086 vào feature log; commit `2c5498a3a805009624a635f09e3a51517776cde5`.
+- **Bước kế tiếp:** xác minh trên tài liệu và môi trường Windows Docker Desktop cách endpoint Horizon host port hiện có được truy cập từ container Agent mà không thay đổi Pi Node. Sau đó mới yêu cầu người dùng cung cấp/kiểm tra port đã có; nếu không có, giữ monitoring disabled.
