@@ -1,0 +1,25 @@
+services:
+  pi-node-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pi-node-agent:local
+    container_name: pi-node-agent
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    stop_grace_period: 10s
+    volumes:
+      - agent-data:/var/lib/pi-node-agent/data
+      - agent-keys:/var/lib/pi-node-agent/keys
+
+volumes:
+  agent-data:
+    name: pi-node-agent-data
+  agent-keys:
+    name: pi-node-agent-keys
