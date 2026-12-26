@@ -4,12 +4,33 @@ import (
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"encoding/hex"
 	"testing"
 	"time"
 
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/identity"
 )
+
+
+type StaticIssuerResolver map[string]ed25519.PublicKey
+
+func (r StaticIssuerResolver) ResolveIssuer(issuerID, keyID string, _ time.Time) (ed25519.PublicKey, error) {
+	key, ok := r[issuerID+":"+keyID]
+	if !ok {
+		return nil, errors.New("issuer key is not in the configured trust set")
+	}
+	return append(ed25519.PublicKey(nil), key...), nil
+}
+
+type StaticRevocationChecker struct{ Revoked map[string]bool }
+
+func (r StaticRevocationChecker) CheckIdentityCertificate(serial string, _ time.Time) error {
+	if r.Revoked[serial] {
+		return errors.New("certificate is revoked")
+	}
+	return nil
+}
 
 func testProfile(t *testing.T) (Profile, ed25519.PrivateKey, string) {
 	t.Helper()
