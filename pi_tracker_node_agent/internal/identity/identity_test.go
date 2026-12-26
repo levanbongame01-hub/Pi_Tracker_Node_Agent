@@ -1,0 +1,71 @@
+package identity
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/securestore"
+)
+
+func TestInitializeCreatesAndPersistsIdentity(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "data")
+	keyDir := filepath.Join(t.TempDir(), "keys")
+
+	first, err := Initialize(dataDir, keyDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	message := []byte("identity proof")
+	signature := first.Sign(message)
+	if !verifySignature(first.PublicKey(), message, signature) {
+		t.Fatal("new identity signature did not verify")
+	}
+
+	second, err := Initialize(dataDir, keyDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.AgentID() != second.AgentID() {
+		t.Fatal("Agent ID changed after restart")
+	}
+	if !bytes.Equal(first.PublicKey(), second.PublicKey()) {
+		t.Fatal("Agent public key changed after restart")
+	}
+	if !verifySignature(second.PublicKey(), message, signature) {
+		t.Fatal("persisted identity did not verify prior signature")
+	}
+}
+
+func TestInitializeDoesNotReplaceIdentityWhenMetadataIsMissing(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "data")
+	keyDir := filepath.Join(t.TempDir(), "keys")
+	if _, err := securestore.Open(dataDir, keyDir, "temporary-agent"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, "orphan.enc"), []byte("existing"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Initialize(dataDir, keyDir); err == nil {
+		t.Fatal("Initialize unexpectedly created a new identity over existing data")
+	}
+}
+
+func TestInitializeRejectsCorruptAgentID(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "data")
+	keyDir := filepath.Join(t.TempDir(), "keys")
+	if err := os.MkdirAll(dataDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, agentIDFile), []byte("not-an-agent-id\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Initialize(dataDir, keyDir); err == nil {
+		t.Fatal("Initialize unexpectedly accepted corrupt Agent ID metadata")
+	}
+}
+
+func verifySignature(publicKey, message, signature []byte) bool {
+	return len(publicKey) > 0 && len(signature) > 0 && ed25519Verify(publicKey, message, signature)
+}
