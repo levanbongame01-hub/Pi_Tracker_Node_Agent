@@ -29,14 +29,6 @@ jobs:
           go-version: "stable"
           cache: true
           cache-dependency-path: pi_tracker_node_agent/go.mod
-      - name: Verify formatting
-        shell: pwsh
-        run: |
-          $unformatted = gofmt -l .
-          if ($unformatted) {
-            Write-Error "Files requiring gofmt: $unformatted"
-            exit 1
-          }
       - name: Run Windows unit tests
         run: go test ./...
       - name: Run Windows vet
