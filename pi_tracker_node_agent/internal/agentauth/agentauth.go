@@ -63,7 +63,7 @@ type Challenge struct {
 	SessionID         [sessionIDSize]byte
 }
 
-// Response carries the responder's Ed25519 signature over the challenge.
+// Response carries mandatory Ed25519 and ML-DSA-65 signatures over the same challenge transcript.
 type Response struct {
 	Signature   []byte
 	PQSignature []byte
