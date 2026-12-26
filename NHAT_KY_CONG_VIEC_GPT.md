@@ -324,3 +324,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã cập nhật trạng thái #081 trong feature log: persistence qua các vòng đời container nêu trên đã được kiểm thử CI thành công.
 - Giới hạn còn lại: đây là kiểm thử Docker Engine trên GitHub Actions Linux runner, chưa phải kiểm thử Docker Desktop/Windows trên máy người dùng. Chưa có installer/uninstaller chính thức. Không tuyên bố đã xác minh thao tác người dùng trên Windows.
 - Commit cập nhật trạng thái feature log: `b739648306d8a0a3ce7a3ebf0793eca59a3fe8bf`.
+
+### Chuẩn bị kiểm thử trực tiếp trên Windows Docker Desktop
+
+- Vì GitHub Actions chạy Docker Engine trên Linux và không thể thay thế kiểm thử Docker Desktop trên máy Windows của người dùng, đã thêm script PowerShell `scripts/test-docker-volumes.ps1`.
+- Script tự sinh project/container/image/tên volume duy nhất; do đó không dùng container `pi-node-agent`, image `pi-node-agent:local` hoặc hai volume mặc định của bản triển khai, tránh đụng tới Agent người dùng đang chạy.
+- Script kiểm tra Docker Desktop đang hoạt động, tạo identity, xác minh mount data/key riêng, đối chiếu Agent ID + Public Key fingerprint qua restart/recreate/down-up, rồi kiểm tra mất riêng key volume phải fail-closed. Script tự dọn chỉ các tài nguyên thử nghiệm và khôi phục biến môi trường của PowerShell process.
+- Compose được bổ sung biến override cho image/container name; mặc định triển khai người dùng không đổi (`pi-node-agent:local`, `pi-node-agent`). README có lệnh chạy script từ thư mục `pi_tracker_node_agent`: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-docker-volumes.ps1`.
+- CI trên phiên bản gồm Compose override và script PowerShell vẫn completed/success tại [run 51930365545](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51930365545). CI Linux đã chạy thành công bài test Bash named-volume; **CI không thực thi script PowerShell**.
+- Các commit bổ sung: `cab60eece99de3e2a5eef5eca4a4c0eb136d2e2d` (Compose image/container override), `0723d342435393e9e2de5a0d09cc46311945bd8d` (PowerShell test script), `5de6ce04bfab362b56bf765b91fb84ad943dbd1c` (README command), `1aecd67ad171588370589da060bb86c9cc07688f` (feature log).
+- **Trạng thái:** kiểm thử Linux CI thành công; script Windows đã chuẩn bị nhưng chưa được chạy trên Docker Desktop Windows. Cần người dùng chạy script trên máy Windows và gửi lại kết quả trước khi đánh dấu kiểm thử Windows hoàn tất.
