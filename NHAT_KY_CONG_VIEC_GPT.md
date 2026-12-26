@@ -308,4 +308,19 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Script có trap tự xóa đúng hai volume thử nghiệm mang tên riêng khi kết thúc; không mount hoặc thao tác bất kỳ tài nguyên Pi Core Team nào.
 - Đã thêm bước chạy script vào GitHub Actions và cập nhật README cùng trạng thái #081 trong feature log. CI mới đang chờ kết quả; chưa tuyên bố kiểm thử named-volume đã thành công.
 - Các commit chính: `b0f650e4d3bc94c04b000c716dce8c596ec8e281` (Compose volume names configurable), `16c13bd6d9772b57c950fe52d2296be53e7aa351` (public-key fingerprint), `b9702dfcf19bfa637182c903ac27ae2f07b11d9d` (App identity log), `15945e4795154fdd1f26bd1b02286b21273335c0` (integration test), `7e21bebf151aa4e2804c209ca5cd69c9a40aaf3e` (CI step), `f5e0a0e26e74569523902e102217df210d9e9a69` (README), `703f4dc00d0cc1e3c6907bbc6a5b939a1189bd6e` (feature log).
-- **Bước tiếp theo:** theo dõi GitHub Actions, xem log từng bước; sửa lỗi nếu có. Chỉ sau khi test CI thành công mới đánh dấu bài kiểm thử named-volume là đạt. CI vẫn không thay thế kiểm thử Docker Desktop trên máy Windows thực tế.
+- **Kết quả CI cuối cùng:** completed/success tại [run 51930102163](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51930102163). Verify formatting, `go test -race ./...`, `go vet`, Go build, Docker image build, Docker lifecycle smoke test và bài kiểm thử named-volume đều thành công.
+
+### Kết quả kiểm thử named volumes – CI xác nhận thành công
+
+- Run cuối cùng trên commit `e67f071e7e71ac4f0005fc3e3d4cf4e7b763d3c9`: [GitHub Actions 51930102163](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51930102163), trạng thái completed/success.
+- Log thực tế xác nhận:
+  - Hai named volume riêng được mount đúng vào `/var/lib/pi-node-agent/data` và `/var/lib/pi-node-agent/keys`.
+  - Agent ID và SHA-256 fingerprint Public Key giữ nguyên qua restart container.
+  - Danh tính giữ nguyên qua force recreate container.
+  - Danh tính và cả hai volume giữ nguyên qua `docker compose down` rồi `up` không dùng `-v`.
+  - Sau khi xóa riêng wrapping-key volume trong môi trường thử nghiệm, Agent báo `encrypted record authentication failed`, dừng khởi tạo và không phát `agent_identity_ready`; không tạo khóa/danh tính thay thế.
+  - Script dùng volume name riêng theo CI run và tự dọn volume thử nghiệm, không thao tác volume triển khai thật.
+- Trong quá trình làm đã xử lý hai lỗi của bài test: (1) CI phát hiện import chưa theo gofmt, đã sửa; (2) Compose logs không cung cấp log theo cách script ban đầu giả định, chuyển sang đọc trực tiếp `docker logs`; đồng thời dùng `docker run` riêng cho kiểm thử mất key volume để tránh ảnh hưởng restart policy của service. Bản cuối đã chạy xanh.
+- Đã cập nhật trạng thái #081 trong feature log: persistence qua các vòng đời container nêu trên đã được kiểm thử CI thành công.
+- Giới hạn còn lại: đây là kiểm thử Docker Engine trên GitHub Actions Linux runner, chưa phải kiểm thử Docker Desktop/Windows trên máy người dùng. Chưa có installer/uninstaller chính thức. Không tuyên bố đã xác minh thao tác người dùng trên Windows.
+- Commit cập nhật trạng thái feature log: `b739648306d8a0a3ce7a3ebf0793eca59a3fe8bf`.
