@@ -40,3 +40,29 @@ jobs:
         run: go build ./cmd/agent
       - name: Build Docker image
         run: docker build -t pi-node-agent:ci .
+      - name: Smoke test Docker container lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_name="pi-node-agent-smoke"
+          trap 'docker rm -f "$container_name" >/dev/null 2>&1 || true' EXIT
+
+          docker create --name "$container_name" pi-node-agent:ci >/dev/null
+          docker start "$container_name" >/dev/null
+
+          for attempt in {1..20}; do
+            if [[ "$(docker inspect -f '{{.State.Running}}' "$container_name")" == "true" ]]; then
+              break
+            fi
+            sleep 0.25
+          done
+
+          test "$(docker inspect -f '{{.State.Running}}' "$container_name")" = "true"
+          docker stop --time 5 "$container_name" >/dev/null
+          test "$(docker inspect -f '{{.State.Status}}' "$container_name")" = "exited"
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$container_name")" = "0"
+
+          container_logs="$(docker logs "$container_name")"
+          printf '%s\\n' "$container_logs"
+          grep -q '"msg":"agent_started"' <<< "$container_logs"
+          grep -q '"msg":"agent_stopped"' <<< "$container_logs"
