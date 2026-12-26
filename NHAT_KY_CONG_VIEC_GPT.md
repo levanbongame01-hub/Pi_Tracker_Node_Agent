@@ -173,3 +173,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Chưa chốt chu kỳ polling, thời hạn cache hoặc độ trễ chấp nhận được khi có thu hồi chứng chỉ; không tự đặt các con số này vì ảnh hưởng đến chính sách an toàn và nghiệp vụ.
 - Workspace hiện vẫn chỉ có Project Foundation; **chưa viết mã Identity/P2P**. Các file Foundation đã được rà soát ở phiên này; không thay đổi mã nguồn.
 - Bước tiếp theo: đặc tả kỹ thuật Identity theo nguyên tắc #077, bao gồm mô hình dữ liệu công khai/cache, kiểm tra chữ ký tại chỗ, proof-of-possession chống replay, và thiết kế cập nhật trạng thái chứng chỉ/thu hồi có phiên bản; sau đó mới tạo module nhỏ và kiểm thử.
+
+
+### Cập nhật ngày 2026-12-26 – Bản sao lưu mã hóa có thể phục hồi trên Agent mới
+
+- Người dùng xác nhận bản sao lưu thủ công phải cho phép một bản cài đặt Agent mới đọc, xác minh và phục hồi danh tính Agent cũ.
+- Nếu không có bản sao lưu hợp lệ, mất vùng dữ liệu cũ vẫn dẫn đến tạo danh tính mới theo #075. Nếu phục hồi backup hợp lệ, Agent mới tiếp tục dùng Agent ID, khóa và chứng chỉ cũ.
+- Backup phải có tính di động, không phụ thuộc duy nhất vào khóa DPAPI/OS/hardware gắn với máy cũ; nội dung nhạy cảm được mã hóa và khóa riêng không hiển thị hoặc truyền lên Cloud.
+- Định hướng kỹ thuật: định dạng backup có phiên bản, AEAD, dẫn xuất khóa từ mật khẩu sao lưu đủ mạnh, kiểm tra toàn vẹn và tương thích/di trú định dạng có kiểm soát.
+- Quyết định được ghi tại #078 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`.
+- Chưa viết mã. Trước triển khai cần đặc tả xử lý bản sao cùng danh tính hoạt động đồng thời, định dạng backup/version migration, nhập và xác minh backup, lỗi mật khẩu hoặc dữ liệu hỏng.
