@@ -211,7 +211,9 @@ func TestIssueCertificateRejectsMissingAgentSubkeyProof(t *testing.T) {
 	profile, _, _ := testProfile(t)
 	profile.SubkeyBinding[len(profile.SubkeyBinding)-1] ^= 1
 	_, issuerPrivate, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC()
 	if _, err := IssueCertificate(profile, profile.AgentID, issuerPrivate, now.Add(-time.Minute), now.Add(time.Hour)); err == nil {
 		t.Fatal("issuer signed a profile without valid Agent proof of the encryption subkey")
