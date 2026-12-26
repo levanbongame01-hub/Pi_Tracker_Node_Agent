@@ -13,6 +13,10 @@
 6. Không tuyên bố đã triển khai, build hoặc kiểm thử thành công nếu chưa thực sự thực hiện và có kết quả xác nhận.
 7. Làm từng hạng mục độc lập: phân tích → thống nhất → triển khai → kiểm thử → người dùng xác nhận → mới chuyển hạng mục tiếp theo. Giữ các module có ranh giới và giao diện rõ ràng để ghép sau.
 8. Không chỉnh sửa, di chuyển hoặc xóa mã nguồn cũ ngoài phạm vi được người dùng cho phép.
+9. **Không tự ý bổ sung yêu cầu hoặc quyết định còn thiếu trong nhật ký:** Khi trong quá trình phân tích/triển khai gặp tình huống nghiệp vụ, phạm vi, hành vi sản phẩm, quyền truy cập, chính sách hoặc quyết định kiến trúc mà nhật ký hiện hành chưa quy định đủ để kết luận, GPT phải tạm dừng phần bị ảnh hưởng, mô tả rõ tình huống/vướng mắc bằng ngôn ngữ dễ hiểu, nêu các hệ quả hoặc phương án cần cân nhắc và hỏi người dùng để cùng thống nhất. Không tự suy diễn, tự thêm yêu cầu hay ghi một giả định thành quyết định đã chốt. Sau khi người dùng xác nhận, mới cập nhật nhật ký phù hợp và tiếp tục.
+10. **Phân biệt quyết định kỹ thuật được ủy quyền:** Người dùng không rành mã nguồn và đã giao GPT tự quyết định chi tiết triển khai kỹ thuật, thuật toán và lựa chọn kỹ thuật bên trong phạm vi yêu cầu đã thống nhất. GPT được chủ động chọn giải pháp kỹ thuật an toàn, phù hợp, giải thích ngắn gọn; nhưng quyền này không cho phép tự quyết định thay người dùng các điểm còn thiếu về mục tiêu nghiệp vụ, hành vi sản phẩm, phạm vi, quyền hạn, chính sách hoặc đánh đổi có ảnh hưởng đến yêu cầu. Nếu ranh giới chưa rõ, phải hỏi.
+11. Khi hỏi người dùng, tránh yêu cầu họ chọn tên thư viện, thuật toán mật mã hoặc chi tiết mã nguồn nếu đó là phần kỹ thuật đã được ủy quyền. Hãy trình bày vấn đề theo tình huống thực tế, tác động đến cách Agent hoạt động và điều cần người dùng xác nhận.
+
 
 ## 2. Repository và khu vực phát triển
 
