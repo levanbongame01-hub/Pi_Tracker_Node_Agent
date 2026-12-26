@@ -351,7 +351,6 @@ func TestRespondRejectsLegacyProtocolVersion(t *testing.T) {
 	}
 }
 
-
 func TestConcurrentReplayConsumesHybridChallengeExactlyOnce(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
