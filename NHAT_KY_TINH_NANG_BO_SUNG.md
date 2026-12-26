@@ -1595,3 +1595,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Kiểm thử bổ sung: X25519 public key ổn định sau restart, accessor trả bản sao, mất X25519 record bị từ chối; cùng toàn bộ test Profile/Certificate.
 - **CI:** run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success. Linux race tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và volume/key-loss fail-closed đều đạt; Windows unit tests, vet và build đều đạt.
 - **Giới hạn:** chưa dùng X25519 ECDH để mã hóa dữ liệu thực tế; chưa có HPKE envelope encryption. Việc giữ private subkey trong SecureStore đã có, nhưng encryption protocol sẽ được triển khai riêng theo chuẩn, không tự chế.
+
+
+### CI xác nhận tích hợp X25519 subkey (#090)
+- GitHub Actions run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success.
+- Linux: gofmt, go test -race, vet, build, Docker build, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt.
+- Windows: unit tests, vet và executable build đều đạt.
+- Xác nhận bằng CI rằng Identity tạo/lưu hai cặp khóa đúng cách; restart giữ nguyên X25519 public key; mất X25519 record không được tự tạo lại; Agent Profile lấy public key từ Identity thay vì caller truyền vào.
