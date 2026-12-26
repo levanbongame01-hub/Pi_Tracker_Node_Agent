@@ -194,7 +194,9 @@ func TestClassicalTLS13NegotiatesOnlyForLowImpactSignals(t *testing.T) {
 		t.Fatal(err)
 	}
 	clientConfig, err := NewClassicalTLS13Config(&tls.Config{RootCAs: roots, ServerName: "agent.test"})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	clientConn, serverConn := tlsPipe(t, clientConfig, serverConfig)
 	defer clientConn.Close()
 	defer serverConn.Close()
@@ -209,9 +211,13 @@ func TestClassicalTLS13NegotiatesOnlyForLowImpactSignals(t *testing.T) {
 func TestClassicalTLS13RejectsHybridOnlyPeer(t *testing.T) {
 	serverCertificate, roots := testCertificate(t)
 	serverConfig, err := NewStrictTLS13Config(&tls.Config{Certificates: []tls.Certificate{serverCertificate}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	clientConfig, err := NewClassicalTLS13Config(&tls.Config{RootCAs: roots, ServerName: "agent.test"})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	clientSide, serverSide := net.Pipe()
 	clientConn := tls.Client(clientSide, clientConfig)
 	serverConn := tls.Server(serverSide, serverConfig)
@@ -249,7 +255,9 @@ func TestMessageClassRequiresExpectedSecurityProfile(t *testing.T) {
 
 func TestMessageClassTLSConfigDefaultsUnknownToHybrid(t *testing.T) {
 	config, profile, err := NewTLS13ConfigForMessageClass(nil, 255)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if profile != ProfileHybrid || len(config.CurvePreferences) != 1 || config.CurvePreferences[0] != tls.X25519MLKEM768 {
 		t.Fatal("unknown message class did not default to strict hybrid TLS")
 	}
