@@ -42,7 +42,7 @@ func TestValidateSnapshotAcceptsVerifiedReadOnlyObservations(t *testing.T) {
 	now := time.Now().UTC()
 	localBlock := uint64(123)
 	networkBlock := uint64(125)
-	lag := 2 * time.Second
+	lag := uint64(2)
 	memory := uint64(1024)
 	uptime := time.Hour
 	ports := []PortObservation{{Protocol: ProtocolTCP, Port: 31400, Reachable: true}}
@@ -51,7 +51,7 @@ func TestValidateSnapshotAcceptsVerifiedReadOnlyObservations(t *testing.T) {
 		Source:       SourceVerifiedReadOnly,
 		LocalBlock:   availableMetric(localBlock, now),
 		NetworkBlock: availableMetric(networkBlock, now),
-		SyncLag:      availableMetric(lag, now),
+		SyncLag:      Metric[uint64]{Status: MetricAvailable, Value: &lag, Unit: "ledgers", ObservedAt: now},
 		MemoryBytes:  availableMetric(memory, now),
 		Uptime:       availableMetric(uptime, now),
 		ServicePorts: availableMetric(ports, now),
@@ -85,10 +85,10 @@ func TestValidateSnapshotRejectsUnavailableMetricWithValue(t *testing.T) {
 }
 
 func TestValidateSnapshotRejectsNegativeDurations(t *testing.T) {
-	lag := -time.Second
+	lag := uint64(0)
 	snapshot := emptyUnavailableSnapshot()
 	snapshot.Source = SourceVerifiedReadOnly
-	snapshot.SyncLag = Metric[time.Duration]{
+	snapshot.SyncLag = Metric[uint64]{
 		Status: MetricAvailable, Value: &lag, ObservedAt: time.Now().UTC(),
 	}
 	if err := ValidateSnapshot(snapshot); err == nil {
@@ -122,7 +122,7 @@ func emptyUnavailableSnapshot() Snapshot {
 		Source:       SourceNone,
 		LocalBlock:   unavailableMetric[uint64](),
 		NetworkBlock: unavailableMetric[uint64](),
-		SyncLag:      unavailableMetric[time.Duration](),
+		SyncLag:      unavailableMetric[uint64](),
 		MemoryBytes:  unavailableMetric[uint64](),
 		Uptime:       unavailableMetric[time.Duration](),
 		ServicePorts: unavailableMetric[[]PortObservation](),
