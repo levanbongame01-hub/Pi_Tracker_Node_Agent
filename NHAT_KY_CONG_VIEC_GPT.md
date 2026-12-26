@@ -584,3 +584,15 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Test mới xác nhận responder không ký nếu thiếu authorizer hoặc Challenger không được xác thực; domain separator trong signature preimage là byte NUL thực.
 - **Kết luận:** package proof-of-possession độc lập đã qua CI Linux/Windows sau khi bổ sung trust gate. Đây chưa phải P2P production-ready: chưa có wire schema CBOR/COSE, certificate issuer/revocation validator, transport binding TLS exporter, libp2p, Ring Membership Evidence/Consensus Proof integration hoặc interoperability tests.
 - **Bước kế tiếp:** thiết kế/triển khai profile hồ sơ danh tính và xác minh Identity Certificate trước khi nối agentauth vào mạng; không được dùng raw public key tự khai làm trust anchor.
+
+
+## 2026-12-26 — Xây dựng Agent Identity Profile và Identity Certificate validator
+- Đọc lại feature log/work log trước khi triển khai; giữ nguyên quyết định #071–#072: Agent ID độc lập với khóa, Ed25519 cho danh tính/chữ ký, X25519 cho mã hóa, Identity Certificate tách khỏi Ring Membership Evidence.
+- Tạo package internal/agentcert: public Profile versioned, SHA-256 Key IDs, deterministic CBOR; COSE_Sign1 EdDSA cho subkey binding và issuer certificate.
+- Certificate ràng buộc Agent ID, Identity Public Key, X25519 Encryption Public Key, key IDs, profile revision, issuer ID/key ID, serial ngẫu nhiên 128-bit và validity window.
+- Issuer bắt buộc xác minh proof-of-possession của Identity Key đối với Encryption Subkey trước khi ký. Validator yêu cầu cả IssuerResolver và RevocationChecker; thiếu một trong hai thì từ chối. Static resolver/checker chỉ nằm trong test, không nằm trong production package.
+- Siết strict parsing: giới hạn kích thước, từ chối duplicate map keys/indefinite length/unknown fields/non-deterministic CBOR, chỉ cho EdDSA, key ID protected header khớp, không cho unprotected/extra headers; kiểm tra X25519 point để từ chối low-order point.
+- Thêm test cho hợp lệ, issuer lạ, thiếu resolver/revocation state, thời hạn, revoked, signature tampering, subkey substitution, thiếu Agent proof, low-order X25519 và deterministic/malformed CBOR.
+- CI run #144 (ID 51948288182, commit e6068d09b3065720a98e3df28f3b8a58f239bb0e) completed/success: Linux race tests, vet, build, Docker, multiarch OCI, ARM64 QEMU runtime, lifecycle và volume fail-closed đều đạt; Windows unit tests, vet và build đều đạt.
+- **Giới hạn:** X25519 public key hiện do caller cung cấp; chưa tạo/lưu Encryption Private Key trong SecureStore. Chưa có concrete Master-signed Authorized Issuer delegation resolver, signed revocation checkpoint/delta, certificate lifecycle hoặc tích hợp với agentauth/libp2p. Chưa phải P2P production-ready.
+- **Bước tiếp theo:** tích hợp Agent tự sinh và lưu X25519 subkey trong SecureStore theo fail-closed, sau đó xây xác minh Master-signed Issuer Delegation và signed revocation state trước khi kết nối certificate validator với challenge-response.
