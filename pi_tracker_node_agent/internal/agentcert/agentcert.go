@@ -218,7 +218,7 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 // IssueCertificate creates an issuer-signed certificate. The issuer private key
 // is supplied by the caller (normally an offline Master or isolated Issuer service)
 // and is never persisted or transmitted by this package.
-func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519.PrivateKey, notBefore, notAfter time.Time) (Profile, error) {
+func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519.PrivateKey, issuerPQPrivateKey *pqsignature.PrivateKey, notBefore, notAfter time.Time) (Profile, error) {
 	if err := validateProfileBase(profile); err != nil {
 		return Profile{}, err
 	}
@@ -231,6 +231,9 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 	if len(issuerPrivateKey) != ed25519.PrivateKeySize {
 		return Profile{}, errors.New("issuer Ed25519 private key has invalid length")
 	}
+	if issuerPQPrivateKey == nil || len(issuerPQPrivateKey.PublicKey()) != pqsignature.PublicKeySize {
+		return Profile{}, errors.New("issuer ML-DSA-65 private key is required")
+	}
 	notBeforeUnix := notBefore.UTC().Unix()
 	notAfterUnix := notAfter.UTC().Unix()
 	if notBeforeUnix <= 0 || notAfterUnix <= notBeforeUnix {
@@ -238,6 +241,10 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 	}
 	issuerPublicKey := issuerPrivateKey.Public().(ed25519.PublicKey)
 	issuerKeyID := KeyID(issuerPublicKey)
+	issuerPQKeyID, err := pqsignature.KeyID(issuerPQPrivateKey.PublicKey())
+	if err != nil {
+		return Profile{}, fmt.Errorf("derive issuer ML-DSA-65 key ID: %w", err)
+	}
 	serialBytes := make([]byte, 16)
 	if _, err := io.ReadFull(rand.Reader, serialBytes); err != nil {
 		return Profile{}, fmt.Errorf("generate certificate serial: %w", err)
@@ -251,6 +258,8 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		ProfileRevision:     profile.Revision,
 		Serial:              hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
 		NotBefore: notBeforeUnix, NotAfter: notAfterUnix,
+		PQSignaturePublicKey: append([]byte(nil), profile.PQSignaturePublicKey...),
+		PQSignatureKeyID: profile.PQSignatureKeyID, IssuerPQKeyID: issuerPQKeyID,
 	}
 	raw, err := encoder.Marshal(payload)
 	if err != nil {
@@ -267,7 +276,11 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		},
 	}, raw, nil)
 	if err != nil {
-		return Profile{}, fmt.Errorf("sign identity certificate: %w", err)
+		return Profile{}, fmt.Errorf("sign classical identity certificate: %w", err)
+	}
+	profile.PQIdentityCertificate, err = signMLDSACOSE(raw, issuerPQSigner{key: issuerPQPrivateKey}, issuerPQKeyID)
+	if err != nil {
+		return Profile{}, fmt.Errorf("sign post-quantum identity certificate: %w", err)
 	}
 	return profile, nil
 }
@@ -297,7 +310,14 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 
 	certPayloadBytes, err := decodeCanonical(profile.IdentityCertificate, maxCertificateBytes)
 	if err != nil {
-		return VerifiedIdentity{}, fmt.Errorf("decode identity certificate: %w", err)
+		return VerifiedIdentity{}, fmt.Errorf("decode classical identity certificate: %w", err)
+	}
+	pqCertPayloadBytes, err := decodeCanonical(profile.PQIdentityCertificate, maxCertificateBytes)
+	if err != nil {
+		return VerifiedIdentity{}, fmt.Errorf("decode post-quantum identity certificate: %w", err)
+	}
+	if !bytes.Equal(certPayloadBytes, pqCertPayloadBytes) {
+		return VerifiedIdentity{}, errors.New("classical and post-quantum certificates do not sign the same payload")
 	}
 	var cert certificatePayload
 	if err := decoder.Unmarshal(certPayloadBytes, &cert); err != nil {
@@ -311,8 +331,11 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		!bytes.Equal(cert.IdentityPublicKey, profile.IdentityPublicKey) ||
 		cert.IdentityKeyID != profile.IdentityKeyID ||
 		!bytes.Equal(cert.EncryptionPublicKey, profile.EncryptionPublicKey) ||
-		cert.EncryptionKeyID != profile.EncryptionKeyID || cert.ProfileRevision != profile.Revision ||
-		!validID(cert.IssuerID) || !validID(cert.IssuerKeyID) || !validSerial(cert.Serial) ||
+		cert.EncryptionKeyID != profile.EncryptionKeyID ||
+		!bytes.Equal(cert.PQSignaturePublicKey, profile.PQSignaturePublicKey) ||
+		cert.PQSignatureKeyID != profile.PQSignatureKeyID ||
+		cert.ProfileRevision != profile.Revision ||
+		!validID(cert.IssuerID) || !validID(cert.IssuerKeyID) || !validID(cert.IssuerPQKeyID) || !validSerial(cert.Serial) ||
 		cert.NotBefore <= 0 || cert.NotAfter <= cert.NotBefore {
 		return VerifiedIdentity{}, errors.New("identity certificate claims do not match the profile or are malformed")
 	}
@@ -322,15 +345,22 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 	if now.Unix() >= cert.NotAfter {
 		return VerifiedIdentity{}, errors.New("identity certificate has expired")
 	}
-	issuerKey, err := policy.Issuers.ResolveIssuer(cert.IssuerID, cert.IssuerKeyID, now)
+	issuerKeys, err := policy.Issuers.ResolveIssuer(cert.IssuerID, cert.IssuerKeyID, cert.IssuerPQKeyID, now)
 	if err != nil {
 		return VerifiedIdentity{}, fmt.Errorf("identity certificate issuer is not trusted: %w", err)
 	}
-	if len(issuerKey) != ed25519.PublicKeySize || KeyID(issuerKey) != cert.IssuerKeyID {
-		return VerifiedIdentity{}, errors.New("trusted issuer key does not match certificate issuer key ID")
+	if len(issuerKeys.Ed25519) != ed25519.PublicKeySize || KeyID(issuerKeys.Ed25519) != cert.IssuerKeyID {
+		return VerifiedIdentity{}, errors.New("trusted issuer Ed25519 key does not match certificate key ID")
 	}
-	if err := verifyCOSE(profile.IdentityCertificate, issuerKey, cert.IssuerKeyID); err != nil {
-		return VerifiedIdentity{}, fmt.Errorf("invalid issuer signature on identity certificate: %w", err)
+	resolvedPQKeyID, pqKeyErr := pqsignature.KeyID(issuerKeys.MLDSA65)
+	if pqKeyErr != nil || resolvedPQKeyID != cert.IssuerPQKeyID {
+		return VerifiedIdentity{}, errors.New("trusted issuer ML-DSA-65 key does not match certificate key ID")
+	}
+	if err := verifyCOSE(profile.IdentityCertificate, issuerKeys.Ed25519, cert.IssuerKeyID); err != nil {
+		return VerifiedIdentity{}, fmt.Errorf("invalid Ed25519 issuer signature on identity certificate: %w", err)
+	}
+	if err := verifyMLDSACOSE(profile.PQIdentityCertificate, issuerKeys.MLDSA65, cert.IssuerPQKeyID); err != nil {
+		return VerifiedIdentity{}, fmt.Errorf("invalid ML-DSA-65 issuer signature on identity certificate: %w", err)
 	}
 	if err := policy.Revocations.CheckIdentityCertificate(cert.Serial, now); err != nil {
 		return VerifiedIdentity{}, fmt.Errorf("identity certificate revocation status is not acceptable: %w", err)
@@ -339,7 +369,9 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		AgentID:             cert.AgentID,
 		IdentityPublicKey:   append(ed25519.PublicKey(nil), cert.IdentityPublicKey...),
 		EncryptionPublicKey: append([]byte(nil), cert.EncryptionPublicKey...),
-		IdentityKeyID:       cert.IdentityKeyID, EncryptionKeyID: cert.EncryptionKeyID,
+		PQSignaturePublicKey: append([]byte(nil), cert.PQSignaturePublicKey...),
+		IdentityKeyID: cert.IdentityKeyID, EncryptionKeyID: cert.EncryptionKeyID,
+		PQSignatureKeyID: cert.PQSignatureKeyID,
 		ProfileRevision: cert.ProfileRevision, CertificateSerial: cert.Serial,
 		IssuerID: cert.IssuerID, NotAfter: time.Unix(cert.NotAfter, 0).UTC(),
 	}, nil
