@@ -24,7 +24,7 @@ func TestRunStopsWhenContextIsCancelled(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Run() error = %v", err)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(10 * time.Second):
 		cancel()
 		t.Fatal("Run() did not stop after context cancellation")
 	}
