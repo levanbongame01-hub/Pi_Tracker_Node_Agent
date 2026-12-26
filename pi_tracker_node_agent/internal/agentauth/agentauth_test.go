@@ -1,6 +1,7 @@
 package agentauth
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -110,7 +111,7 @@ func TestInvalidSignatureDoesNotConsumeChallenge(t *testing.T) {
 		t.Fatal("invalid Ed25519 signature was accepted")
 	}
 
-	response, err := Respond(challenge, bob)
+	response, err := Respond(challenge, bob, authorizerFor(alice))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +129,7 @@ func TestWrongPublicKeyAndTamperedContextAreRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := Respond(challenge, bob)
+	response, err := Respond(challenge, bob, authorizerFor(alice))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +155,7 @@ func TestExpiredChallengeIsRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(5 * time.Millisecond)
-	response, err := Respond(challenge, bob)
+	response, err := Respond(challenge, bob, authorizerFor(alice))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,5 +236,19 @@ func TestRespondRequiresAuthorizedChallenger(t *testing.T) {
 	}
 	if _, err := Respond(challenge, bob, authorizerFor(alice)); err != nil {
 		t.Fatalf("authorized challenger was rejected: %v", err)
+	}
+}
+
+func TestTranscriptUsesNULTerminatedDomainSeparator(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := []byte("pi-node-agent:agent-auth:challenge-response:v1\\x00")
+	if !bytes.HasPrefix(transcript(challenge), prefix) {
+		t.Fatal("signature transcript is missing the NUL-terminated domain separator")
 	}
 }
