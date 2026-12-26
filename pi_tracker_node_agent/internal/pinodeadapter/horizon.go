@@ -39,8 +39,11 @@ func NewHorizonAdapter(endpoint string) (*HorizonAdapter, error) {
 	if err != nil {
 		return nil, err
 	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
 	client := &http.Client{
-		Timeout: horizonRequestTimeout,
+		Transport: transport,
+		Timeout:   horizonRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
