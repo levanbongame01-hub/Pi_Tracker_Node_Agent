@@ -93,8 +93,11 @@ jobs:
           done
           test "$(docker inspect -f '{{.State.Running}}' "$container_name")" = "true"
           docker stop --time 5 "$container_name" >/dev/null
-          test "$(docker inspect -f '{{.State.ExitCode}}' "$container_name")" = "0"
+          container_exit_code="$(docker inspect -f '{{.State.ExitCode}}' "$container_name")"
           container_logs="$(docker logs "$container_name")"
+          printf 'ARM64 container exit code: %s\n' "$container_exit_code"
+          printf 'ARM64 container logs:\n%s\n' "$container_logs"
+          test "$container_exit_code" = "0"
           grep -q '"msg":"agent_started"' <<< "$container_logs"
           grep -q '"msg":"agent_stopped"' <<< "$container_logs"
       - name: Smoke test Docker container lifecycle
