@@ -1233,3 +1233,36 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất định hướng đặc tả cấp giao thức; schema cuối cùng, RFC/profile cụ thể, thư viện/phiên bản, key lifecycle chi tiết, triển khai và kiểm thử vẫn còn phải hoàn thiện.**
 - **Liên hệ:** Cụ thể hóa #070; phối hợp #061–#069, Agent ID/Agent Key Pair, Master/Authorized Issuer, Ring ID/Ring Epoch, distributed membership consensus, libp2p/QUIC/TLS 1.3 và local encryption at rest.
 
+## #072 — 2026-12-26: Cấu trúc chứng chỉ danh tính Agent và chứng chỉ thành viên Ring
+
+- **Hạng mục:** Phân tách chứng nhận danh tính mật mã của Agent khỏi bằng chứng tư cách thành viên trong một Ring; chuẩn hóa cách các Agent kiểm tra chứng chỉ và trạng thái.
+- **Mô hình hai loại chứng nhận độc lập:**
+  - **Identity Certificate:** chứng minh mối liên kết giữa Agent ID và Identity Public Key. Chứng chỉ do Master hoặc Authorized Issuer hợp lệ cấp theo chuỗi ủy quyền đã thống nhất; có Certificate ID/Serial, Agent ID, Identity Public Key/Key ID, Issuer ID, thời điểm cấp và hiệu lực, policy version và chữ ký issuer.
+  - **Ring Membership Certificate/Evidence:** chứng minh Agent đã được chấp nhận làm thành viên của một Ring cụ thể. Tối thiểu có Membership ID, Agent ID, tham chiếu Identity Certificate, Ring ID, Ring Epoch, Membership Revision/sequence, Join Event ID, thời điểm hiệu lực, trạng thái membership, policy version và Consensus Proof.
+  - Identity Certificate là danh tính dài hạn, không thay đổi chỉ vì Agent chuyển Ring. Membership Evidence có phạm vi Ring/Epoch và phải cập nhật khi membership thay đổi.
+  - Master/Authorized Issuer chịu trách nhiệm chứng nhận danh tính Agent; cơ chế đồng thuận phân tán của Ring chịu trách nhiệm xác nhận tư cách thành viên. Master không thay Ring quyết định membership; một Agent đơn lẻ không được tự cấp membership thay cho đồng thuận.
+- **Phân tách mục đích khóa:**
+  - Identity Key Pair dùng cho định danh/chữ ký (định hướng Ed25519); không dùng trực tiếp làm khóa mã hóa/trao đổi khóa.
+  - Encryption Subkey Pair dùng cho mã hóa/thiết lập khóa (định hướng X25519), có Key ID, version, hiệu lực và trạng thái riêng; Identity Private Key ký xác nhận liên kết Encryption Public Key với Agent ID và Identity Key ID.
+  - Xoay Encryption Subkey không làm đổi Agent ID hoặc Identity Certificate. Thay Identity Key phải theo quy trình rotation/recovery riêng có bằng chứng xác thực; không tự động tin khóa mới do Agent tự khai.
+  - Không đưa bất kỳ private key nào vào chứng chỉ, hồ sơ công khai, Ring replica, log hoặc thông điệp gửi cho Agent khác/Cloud.
+- **Nguyên tắc xác minh:**
+  - Kiểm tra chữ ký issuer và chuỗi ủy quyền, Agent ID, Public Key, Key ID, thời hạn, policy và trạng thái thu hồi của Identity Certificate.
+  - Thực hiện Proof of Possession bằng challenge-response: nonce ngẫu nhiên mật mã, challenge gắn với hai Agent ID, key ID, mục đích, protocol context và Ring ID/Epoch khi áp dụng; Agent ký bằng Identity Private Key. Chống replay, reflection, cross-protocol và session mix-up.
+  - Kiểm tra Ring ID/Epoch, Membership Revision, Join Event và Consensus Proof; xác thực danh tính thành công không tự động cấp quyền gia nhập Ring hoặc quyền đọc dữ liệu.
+  - Kiểm tra trạng thái mới nhất trước khi coi chứng chỉ/membership cache là hiện hành. Nếu offline hoặc checkpoint quá cũ, đánh dấu chưa đồng bộ; không khẳng định trạng thái hiện hành và hạn chế thao tác nhạy cảm cần trạng thái mới.
+- **Thu hồi và đồng bộ quy mô lớn:**
+  - Dùng signed revocation checkpoint/delta để Agent đồng bộ thông tin thu hồi và trạng thái khóa theo đợt hoặc theo chênh lệch, tránh yêu cầu toàn mạng truy vấn Cloud liên tục.
+  - Checkpoint phải có issuer, version/sequence, thời điểm phát hành, phạm vi, dữ liệu thu hồi hoặc commitment/hash tương ứng và chữ ký kiểm chứng được.
+  - Ring phân phối bằng chứng thay đổi membership theo Ring ID/Epoch; không dùng membership cache của Epoch cũ để xác nhận quyền hiện hành sau khi có Epoch mới.
+  - Chứng chỉ hết hạn, bị thu hồi, sai khóa hoặc thiếu bằng chứng hợp lệ phải bị xử lý theo đúng loại trạng thái; không tự động suy diễn Agent mất danh tính khi chỉ có membership hoặc Service Certificate hết hạn.
+- **Quy tắc bắt buộc về Service Certificate và tư cách thành viên:**
+  - **Service Certificate/chứng chỉ thời gian sử dụng gói dịch vụ hết hạn không làm mất Agent ID, Agent Identity Key hoặc tư cách thành viên P2P/Ring.**
+  - Nếu Agent vẫn chứng minh được danh tính hợp lệ và membership hợp lệ theo Ring ID/Epoch cùng bằng chứng đồng thuận, Agent tiếp tục là thành viên mạng: được tham gia P2P, điểm danh, đồng bộ và hỗ trợ các Agent khác theo quy tắc mạng.
+  - Hết hạn gói chỉ làm Agent mất quyền cung cấp dịch vụ giám sát/trạng thái Node cho người dùng sở hữu Agent và mất quyền gửi thông báo trực tiếp đến người dùng đó trong phạm vi dịch vụ hết hạn.
+  - Khi Agent mất kết nối, các Agent khác vẫn có thể hỗ trợ gửi thông báo offline theo cơ chế ủy quyền đã thống nhất (delegated notification tối đa 48 giờ, chu kỳ 6 giờ, tối đa 8 lần gửi; dừng khi Agent trở lại; Gateway thực thi giới hạn). Việc Agent hết hạn gói không tự nó loại bỏ vai trò thành viên P2P hoặc sự hỗ trợ liên-Agent; quyền thông báo vẫn phải tuân thủ authorization, thời hạn và giới hạn nêu trên.
+  - Không dùng trạng thái hết hạn Service Certificate làm lý do loại Agent khỏi Ring, ngừng điểm danh, ngừng đồng bộ hoặc từ chối hỗ trợ P2P. Phải kiểm tra riêng Identity/ Membership status và Service Entitlement status.
+- **Lý do:** Tránh nhầm lẫn giữa danh tính, tư cách thành viên mạng và quyền sử dụng dịch vụ trả phí; bảo đảm tính liên tục của P2P ngay cả khi một Agent hết hạn gói hoặc tạm thời mất kết nối, đồng thời giới hạn quyền dịch vụ đúng theo subscription.
+- **Trạng thái:** **Đã thống nhất mô hình hai loại chứng nhận và quy tắc tách biệt membership với thời hạn gói dịch vụ; schema cuối cùng, wire format, bộ thuật toán/thư viện cụ thể, checkpoint/revocation protocol, triển khai và kiểm thử chưa hoàn tất.**
+- **Liên hệ:** Cụ thể hóa #070–#071; phối hợp #061–#069, quy tắc gia hạn/entitlement, Agent P2P, Ring ID/Ring Epoch, đồng thuận membership và cơ chế offline notifications.
+
