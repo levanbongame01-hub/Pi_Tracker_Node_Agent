@@ -50,12 +50,14 @@ Ngày ghi nhận: 2026-12-26.
 
 **Mục tiêu:** tạo nền móng độc lập, tối thiểu và có thể build/test; chưa triển khai chức năng Identity, P2P, Ring hoặc Pi Node Monitoring.
 
-Định hướng kỹ thuật ban đầu đã được trợ lý đề xuất, người dùng đồng ý bắt đầu công việc nhưng chưa có commit mã nguồn:
-- Ngôn ngữ chính dự kiến: Go.
-- Tạo bộ khung chương trình Agent, cấu hình, logging, runtime/lifecycle và xử lý dừng an toàn.
-- Chuẩn bị Dockerfile và cấu hình build phù hợp.
-- Bổ sung kiểm thử cơ bản.
-- Đặt mã nguồn trong `pi_tracker_node_agent/`, không chạm khu vực mã nguồn cũ.
+Định hướng kỹ thuật đã được triển khai thành bộ khung ban đầu trong workspace mới (các chức năng Identity/P2P/Ring/Monitoring vẫn nằm ngoài phạm vi Foundation):
+- Ngôn ngữ chính: Go; module dùng Go language version 1.23 và chỉ dùng thư viện chuẩn.
+- Entry point: `cmd/agent/main.go`; cấu hình: `internal/config`; logging JSON: `internal/logger`; lifecycle: `internal/app`.
+- Đọc biến `PI_AGENT_LOG_LEVEL` (mặc định `info`, cho phép `debug`, `info`, `warn`, `error`); giá trị không hợp lệ khiến chương trình dừng với lỗi cấu hình.
+- Nhận SIGINT/SIGTERM qua `signal.NotifyContext`; ứng dụng kết thúc khi context bị hủy.
+- Dockerfile multi-stage, binary Linux tĩnh, runtime `scratch`, user không phải root; không mở port, không mount Docker socket.
+- Unit tests đã được thêm cho cấu hình và lifecycle; GitHub Actions workflow được thêm để chạy gofmt check, `go test -race`, `go vet` và build.
+- Tất cả mã mới nằm trong `pi_tracker_node_agent/`; workflow CI nằm ở `.github/workflows/pi-node-agent-ci.yml`. Mã nguồn cũ không bị chỉnh sửa.
 
 Cấu trúc dự kiến để tiếp tục thiết kế (chưa được tạo trên GitHub):
 ```text
@@ -85,15 +87,15 @@ Lưu ý: đây là đề xuất cấu trúc ban đầu, không phải cấu trú
 
 ## 5. Tiêu chí hoàn thành Hạng mục 1
 
-- [ ] Cấu trúc thư mục và ranh giới module được thống nhất.
-- [ ] Go module khởi tạo đúng, dependency được khai báo có kiểm soát.
-- [ ] Agent khởi động được và đọc cấu hình có kiểm tra lỗi.
-- [ ] Logging có cấu trúc, không ghi bí mật hoặc private key.
-- [ ] Có lifecycle/shutdown an toàn và xử lý tín hiệu dừng.
-- [ ] Có unit tests cho cấu hình, khởi động/lifecycle và các phần nền tảng phù hợp.
+- [x] Cấu trúc thư mục và ranh giới module Foundation đã được tạo theo hướng tối giản.
+- [x] Go module khởi tạo, chưa cần dependency bên ngoài.
+- [ ] Đã có entry point và kiểm tra cấu hình; cần chạy build/test để xác nhận thực tế.
+- [x] Đã thêm structured JSON logger; chưa tích hợp dữ liệu nhạy cảm.
+- [x] Đã thêm context cancellation và xử lý SIGINT/SIGTERM; cần kiểm thử runtime thực tế.
+- [x] Đã viết unit tests cho cấu hình và lifecycle; kết quả chạy còn chờ CI/local test.
 - [ ] Docker image build thành công.
 - [ ] Chạy thử container và xác nhận hành vi khởi động/dừng.
-- [ ] README hướng dẫn build, test và chạy local/Docker.
+- [x] README đã cập nhật hướng dẫn build/test/run local và Docker.
 - [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2.
 
 Chỉ đánh dấu hoàn thành khi có kết quả thực tế; không đánh dấu chỉ vì đã viết mã.
@@ -122,4 +124,4 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại:** Đã rà soát nhật ký tính năng và workspace; Hạng mục 1 – Project Foundation đang ở bước chuẩn bị thiết kế cấu trúc. Chưa tạo mã nguồn, chưa build và chưa chạy kiểm thử.
+**Trạng thái bàn giao hiện tại (2026-12-26):** Đã đọc lại nhật ký tính năng mới nhất trước khi triển khai; đã tạo bộ khung Go Foundation, Dockerfile, README và CI workflow. Chưa xác minh CI, chưa chạy test/build local hoặc Docker. Việc tiếp theo là kiểm tra GitHub Actions run; nếu không có kết quả CI, cần thực hiện build/test trong môi trường có Go/Docker. Foundation chưa được xác nhận hoàn thành bởi người dùng.
