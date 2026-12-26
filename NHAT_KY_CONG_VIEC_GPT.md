@@ -700,3 +700,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã đánh dấu cần rà soát chính sách phân loại TLS #096 và Agent Authentication dual-signature #094 vì không được đồng nhất yêu cầu PQ signature với PQ transport/key exchange.
 - **Trạng thái:** Chỉ hoàn thành cập nhật quyết định vào nhật ký. Chưa thay đổi mã nguồn, chưa chạy tests/CI cho quyết định mới.
 - Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không tác động Pi Node.
+
+
+## 2026-12-26 — Điều chỉnh TLS profile theo quyết định Master-rooted PQ (#098)
+- Đã cập nhật `securetransport/tls.go`: mọi message class dùng TLS 1.3/X25519 làm profile mặc định; hybrid X25519MLKEM768 vẫn là lựa chọn tường minh, không tự động bắt buộc chỉ vì gói tin chứa chứng chỉ/bằng chứng Master.
+- Đã cập nhật tests để xác nhận chứng chỉ dịch vụ và các message class khác có thể đi trên classical TLS; unknown transport profile vẫn bị từ chối.
+- Quy tắc xác minh ML-DSA của chứng chỉ/bằng chứng Master là độc lập với TLS và vẫn bắt buộc ở tầng đối tượng. Production Master-signed Issuer resolver và tích hợp xác minh trước khi sử dụng chứng chỉ vẫn chưa được triển khai.
+- **Trạng thái:** Code/tests đã cập nhật trên GitHub; CI chưa chạy/xác minh tại thời điểm ghi log.
+- Không yêu cầu user chạy kiểm thử máy cá nhân; không tác động Pi Node.
