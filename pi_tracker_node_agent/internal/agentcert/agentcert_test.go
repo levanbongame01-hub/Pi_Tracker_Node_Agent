@@ -186,3 +186,24 @@ func TestUnmarshalProfileRejectsMalformedAndOversizedData(t *testing.T) {
 		t.Fatal("oversized profile was accepted")
 	}
 }
+
+func TestIssueCertificateRejectsMissingAgentSubkeyProof(t *testing.T) {
+	profile, _, _ := testProfile(t)
+	profile.SubkeyBinding[len(profile.SubkeyBinding)-1] ^= 1
+	_, issuerPrivate, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil { t.Fatal(err) }
+	now := time.Now().UTC()
+	if _, err := IssueCertificate(profile, profile.AgentID, issuerPrivate, now.Add(-time.Minute), now.Add(time.Hour)); err == nil {
+		t.Fatal("issuer signed a profile without valid Agent proof of the encryption subkey")
+	}
+}
+
+func TestNewProfileRejectsLowOrderX25519PublicKey(t *testing.T) {
+	agent, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
+	if err != nil { t.Fatal(err) }
+	lowOrder := make([]byte, 32)
+	lowOrder[0] = 1
+	if _, err := NewProfile(agent, lowOrder, 1); err == nil {
+		t.Fatal("low-order X25519 public key was accepted")
+	}
+}
