@@ -38,6 +38,20 @@ func TestNewHorizonAdapterRestrictsEndpoint(t *testing.T) {
 	}
 }
 
+func TestNewHorizonAdapterBypassesEnvironmentProxies(t *testing.T) {
+	adapter, err := NewHorizonAdapter("http://host.docker.internal:31401/")
+	if err != nil {
+		t.Fatalf("NewHorizonAdapter() error = %v", err)
+	}
+	transport, ok := adapter.client.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("transport type = %T, want *http.Transport", adapter.client.Transport)
+	}
+	if transport.Proxy != nil {
+		t.Fatal("local Horizon requests must not use environment proxies")
+	}
+}
+
 func TestHorizonAdapterCollectsReadOnlyStatus(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
