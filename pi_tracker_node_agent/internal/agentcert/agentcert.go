@@ -179,7 +179,7 @@ func NewProfile(id IdentitySigner, encryptionPublicKey []byte, revision uint64) 
 // is supplied by the caller (normally an offline Master or isolated Issuer service)
 // and is never persisted or transmitted by this package.
 func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519.PrivateKey, notBefore, notAfter time.Time) (Profile, error) {
-	if err := validateProfileShape(profile); err != nil {
+	if err := validateProfileBase(profile); err != nil {
 		return Profile{}, err
 	}
 	if !validID(issuerID) {
@@ -419,7 +419,7 @@ func decodeCanonical(encoded []byte, limit int) ([]byte, error) {
 	return append([]byte(nil), message.Payload...), nil
 }
 
-func validateProfileShape(p Profile) error {
+func validateProfileBase(p Profile) error {
 	if p.Version != ProfileVersion || !validID(p.AgentID) || p.Revision == 0 {
 		return errors.New("Agent profile version, ID, or revision is invalid")
 	}
@@ -429,9 +429,18 @@ func validateProfileShape(p Profile) error {
 	if len(p.EncryptionPublicKey) != 32 || allZero(p.EncryptionPublicKey) || p.EncryptionKeyID != KeyID(p.EncryptionPublicKey) {
 		return errors.New("Agent X25519 public key or key ID is invalid")
 	}
-	if len(p.SubkeyBinding) == 0 || len(p.SubkeyBinding) > maxCertificateBytes ||
-		len(p.IdentityCertificate) == 0 || len(p.IdentityCertificate) > maxCertificateBytes {
-		return errors.New("Agent subkey binding or identity certificate is missing or oversized")
+	if len(p.SubkeyBinding) == 0 || len(p.SubkeyBinding) > maxCertificateBytes {
+		return errors.New("Agent subkey binding is missing or oversized")
+	}
+	return nil
+}
+
+func validateProfileShape(p Profile) error {
+	if err := validateProfileBase(p); err != nil {
+		return err
+	}
+	if len(p.IdentityCertificate) == 0 || len(p.IdentityCertificate) > maxCertificateBytes {
+		return errors.New("Agent identity certificate is missing or oversized")
 	}
 	return nil
 }
