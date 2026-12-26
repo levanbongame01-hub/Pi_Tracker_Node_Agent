@@ -575,3 +575,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã cập nhật mọi bài test gọi `Respond` để cung cấp authorizer hợp lệ; thêm test từ chối challenger không xác thực/không khớp và kiểm tra byte NUL thực trong domain separator.
 - Rà soát lại signature preimage để domain separation dùng đúng byte NUL, không phải hai ký tự backslash-x.
 - Chờ CI xác nhận phiên bản đã siết ranh giới; vẫn chưa có transport hoặc kết nối mạng.
+
+
+## 2026-12-26 — CI #115 xác nhận challenge-response sau rà soát bảo mật
+- Run #115 (ID `51943201496`, commit `59a6f42ccb078aa245f454667d463853311161b7`) completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51943201496
+- Linux: gofmt, `go test -race ./...`, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/fail-closed đều đạt.
+- Windows: `go test ./...`, vet và build executable đều đạt.
+- Test mới xác nhận responder không ký nếu thiếu authorizer hoặc Challenger không được xác thực; domain separator trong signature preimage là byte NUL thực.
+- **Kết luận:** package proof-of-possession độc lập đã qua CI Linux/Windows sau khi bổ sung trust gate. Đây chưa phải P2P production-ready: chưa có wire schema CBOR/COSE, certificate issuer/revocation validator, transport binding TLS exporter, libp2p, Ring Membership Evidence/Consensus Proof integration hoặc interoperability tests.
+- **Bước kế tiếp:** thiết kế/triển khai profile hồ sơ danh tính và xác minh Identity Certificate trước khi nối agentauth vào mạng; không được dùng raw public key tự khai làm trust anchor.
