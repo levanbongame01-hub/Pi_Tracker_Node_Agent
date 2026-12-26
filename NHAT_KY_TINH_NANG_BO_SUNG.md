@@ -1485,3 +1485,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Kiểm thử:** Bổ sung `horizon_test.go` kiểm tra endpoint allowlist, GET root, parse ledger, sync lag, unsupported metrics, lỗi HTTP/Content-Type/JSON, thiếu field, redirect, response quá lớn và context cancellation. GitHub Actions run [#60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937) completed/success: gofmt, `go test -race ./...`, `go vet ./...`, Go build, Docker image build, container lifecycle smoke test và named-volume/fail-closed test đều đạt.
 - **Trạng thái:** **Đã có bộ đọc Horizon độc lập ở cấp package và CI Linux xanh. Chưa tích hợp vào App, chưa xác nhận port có sẵn trên máy người dùng, chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thực tế; tuyệt đối chưa bật kết nối trong bản chạy.**
 - **Liên hệ:** Triển khai kỹ thuật theo hướng outbound read-only tại #083, tuân thủ quyền chỉ đọc #082, cách ly Docker #011/#081 và hợp đồng metric #084.
+
+
+### Bổ sung kỹ thuật cho #085 – Không đi qua HTTP proxy môi trường
+
+- HorizonAdapter dùng bản sao cấu hình HTTP transport chuẩn nhưng đặt `Proxy = nil`, bảo đảm yêu cầu tới `host.docker.internal` không bị chuyển qua HTTP(S) proxy do biến môi trường cấu hình. Điều này giữ kết nối trong đường host-gateway dự kiến.
+- Bổ sung unit test xác nhận transport không sử dụng proxy môi trường.
+- CI đầy đủ cho commit kiểm thử proxy [run #62](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937036551) completed/success.
