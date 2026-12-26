@@ -1509,3 +1509,12 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Kiểm thử:** Bổ sung tests cho cấu hình mặc định tắt, parse endpoint/chu kỳ, từ chối chu kỳ quá ngắn, chấp nhận host gateway, từ chối host không được allowlist và chu kỳ quá ngắn. GitHub Actions [run #81](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937493300) completed/success: gofmt, `go test -race ./...`, `go vet ./...`, Go build, Docker image build, lifecycle smoke test và named-volume/fail-closed test đều đạt.
 - **Trạng thái:** **Đã nối Adapter vào App theo cơ chế opt-in và CI Linux xanh. Endpoint mặc định vẫn tắt; chưa gửi request tới Pi Node thật, chưa xác nhận port host hiện hữu, chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thực tế.**
 - **Liên hệ:** Tiếp nối #085; tuân thủ #083 (outbound read-only), #082 (không điều khiển Pi Node), #011/#081 (cách ly Docker/host), #084 (hợp đồng metric).
+
+
+## #087 — Tương thích lưu trữ mã hóa khi kiểm thử native Windows
+- **Phát hiện:** Windows CI cho thấy `os.File.Sync()` trên directory handle trả `Access is denied`; sau khi tách hàm sync theo hệ điều hành, kiểm thử tiếp tục phát hiện Unix permission bits không phản ánh ACL Windows, làm các kiểm tra `Mode().Perm()&0077` từ chối file hợp lệ.
+- **Điều chỉnh:** Tách thao tác sync thư mục và kiểm tra/đặt permission thành implementation theo build tag. Unix tiếp tục chmod thư mục/tệp riêng tư và từ chối mode quá rộng; Windows native build dựa vào ACL kế thừa của thư mục cha, không giả vờ rằng Unix permission bits có hiệu lực trên NTFS.
+- **Ranh giới:** Đây là tương thích để biên dịch/kiểm thử native Windows, không phải cam kết bảo vệ ACL Windows. Triển khai Agent được hỗ trợ vẫn chạy bên trong Linux Docker và lưu dữ liệu trong các Docker volume riêng; người dùng chịu trách nhiệm bảo mật host/Docker theo #081. Không thêm Windows service, helper, IPC hay host security software.
+- **Mã thay đổi:** `securestore` và `identity` có helper permissions theo nền tảng; directory sync Unix/Windows tách riêng. AES-256-GCM, nonce ngẫu nhiên, AAD ràng buộc Agent ID/tên record, fail-closed khi mất khóa và quy tắc không tự tạo lại danh tính không đổi.
+- **Kiểm thử:** Windows CI trước đó đã vượt qua lỗi directory Sync nhưng phát hiện lỗi permission semantics; lần chạy tiếp theo cần xác nhận đầy đủ Windows unit tests, vet và build `.exe`, đồng thời Linux CI phải giữ xanh. Chưa tuyên bố Windows đã đạt.
+- **Liên hệ:** #069, #075, #078–#081; không thay đổi chính sách dữ liệu hay mô hình triển khai Docker.
