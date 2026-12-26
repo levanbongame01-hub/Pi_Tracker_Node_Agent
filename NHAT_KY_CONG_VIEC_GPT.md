@@ -537,3 +537,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 ## 2026-12-26 — Sửa lỗi định dạng package agentauth
 - CI #104 dừng ở bước `gofmt` và chỉ ra `internal/agentauth/agentauth.go` chưa đúng thứ tự import; chưa chạy các bước test/build của Linux ở run đó.
 - Đã sắp xếp lại import theo chuẩn gofmt. CI #105/#106 đang chạy trên các commit package/test; tiếp tục theo dõi CI mới nhất để xác nhận cả định dạng và kiểm thử.
+
+
+## 2026-12-26 — Sửa định dạng khai báo hằng số agentauth
+- CI #107 vẫn chỉ ra `internal/agentauth/agentauth.go` chưa qua `gofmt`, dù thứ tự import đã được sửa.
+- Đã tách hằng protocol version khỏi nhóm hằng kích thước/giới hạn để loại bỏ căn chỉnh thủ công; chờ CI tiếp theo xác nhận formatter và chạy test.
