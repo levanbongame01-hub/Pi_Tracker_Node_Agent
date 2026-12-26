@@ -28,7 +28,12 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := app.New(log, cfg.DataDir, cfg.KeysDir).Run(ctx); err != nil {
+	instance, err := app.NewWithPiNodeMonitoring(log, cfg.DataDir, cfg.KeysDir, cfg.HorizonEndpoint, cfg.HorizonPollInterval)
+	if err != nil {
+		log.Error("agent_configuration_invalid", "error", err)
+		os.Exit(2)
+	}
+	if err := instance.Run(ctx); err != nil {
 		log.Error("agent_stopped_with_error", "error", err)
 		os.Exit(1)
 	}
