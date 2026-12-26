@@ -231,7 +231,6 @@ func (r *MasterIssuerResolver) ResolveIssuer(issuerID, ed25519KeyID, pqKeyID str
 	return IssuerPublicKeys{}, errors.New("no valid, Master-authorized post-quantum Issuer delegation found")
 }
 
-
 type issuerDelegationEnvelope struct {
 	Ed25519Signature []byte `cbor:"1,keyasint"`
 	MLDSA65Signature []byte `cbor:"2,keyasint"`
