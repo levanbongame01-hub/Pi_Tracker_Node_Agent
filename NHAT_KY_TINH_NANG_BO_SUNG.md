@@ -1323,3 +1323,17 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
   - Không yêu cầu mọi Agent trong cùng Ring kết nối trực tiếp với nhau; không thiết lập full mesh toàn Ring hoặc toàn mạng.
 - **Phạm vi và trạng thái:** **Giới hạn mặc định 8 Incoming + 8 Outgoing đã được người dùng chốt về mặt thiết kế.** Đây là cấu hình khởi đầu cần benchmark và mô phỏng tải ở nhiều quy mô, loại phần cứng, băng thông và điều kiện NAT; chưa phải kết quả tối ưu đã được chứng minh, chưa triển khai hoặc kiểm thử. Việc thay đổi hạn mức trong tương lai phải dựa trên số liệu đo và không được làm mất nguyên tắc giới hạn tài nguyên.
 - **Liên hệ:** Kiến trúc P2P/libp2p, Kademlia DHT, GossipSub, Request–Response, QUIC/TLS 1.3, AutoNAT, Hole Punching và Circuit Relay; phối hợp #070–#073 về xác thực Agent, membership và mở rộng Ring.
+
+
+## #075 — 2026-12-26: Agent tự chịu trách nhiệm dữ liệu và không khôi phục danh tính khi mất dữ liệu khóa
+
+- **Hạng mục:** Quyền sở hữu dữ liệu Agent, vòng đời danh tính và xử lý mất dữ liệu cục bộ.
+- **Quyết định người dùng đã xác nhận:**
+  - Mỗi Agent tự chịu toàn bộ trách nhiệm đối với dữ liệu và danh tính được lưu giữ trong phạm vi Agent của mình.
+  - Nếu người dùng làm mất dữ liệu Agent, bao gồm dữ liệu cần thiết để sử dụng Identity Private Key, người dùng tự xóa Agent cũ và cài đặt Agent mới.
+  - Cài đặt mới tạo một Agent với danh tính mới (Agent ID và Agent Key Pair mới); không khôi phục hoặc tự nhận lại danh tính cũ chỉ từ thông tin tự khai.
+  - Không xây dựng quy trình khôi phục Identity Private Key/danh tính cũ cho trường hợp mất toàn bộ dữ liệu Agent.
+- **Lý do:** Giữ trách nhiệm dữ liệu ở chính Agent và tránh một quy trình recovery phức tạp hoặc tạo cơ hội chiếm đoạt danh tính khi không còn bằng chứng sở hữu khóa riêng.
+- **Trạng thái:** **Đã thống nhất chính sách nghiệp vụ; chưa triển khai hoặc kiểm thử.**
+- **Phạm vi cần tuân thủ khi thiết kế:** Không được diễn giải việc cài lại thành khôi phục danh tính cũ. Các quy tắc mạng hiện hành về membership, offline và tự rời Ring vẫn áp dụng; việc Agent mất kết nối đơn thuần không tự động chứng minh Agent đã rời Ring theo #047. Cơ chế phát tín hiệu rời mạng khi người dùng chủ động xóa Agent chỉ được đặc tả trong phạm vi hành vi đã thống nhất, không tự suy diễn thêm.
+- **Liên hệ:** #023, #047, #049–#050, #069–#072; phân biệt Identity Certificate, Agent Identity Key và Ring Membership Evidence.
