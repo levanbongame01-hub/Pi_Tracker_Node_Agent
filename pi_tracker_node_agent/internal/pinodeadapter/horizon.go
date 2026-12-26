@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -132,7 +131,7 @@ func (a *HorizonAdapter) Collect(ctx context.Context) (Snapshot, error) {
 		Source:       SourceVerifiedReadOnly,
 		LocalBlock:   availableMetric(localBlock, now),
 		NetworkBlock: unavailableMetric[uint64](),
-		SyncLag:      availableMetric(time.Duration(lag), now),
+		SyncLag:      Metric[uint64]{Status: MetricAvailable, Value: &lag, Unit: "ledgers", ObservedAt: now},
 		MemoryBytes:  unavailableMetric[uint64](),
 		Uptime:       unavailableMetric[time.Duration](),
 		ServicePorts: unavailableMetric[[]PortObservation](),
@@ -155,4 +154,3 @@ func absoluteDifference(left, right uint64) time.Duration {
 	return time.Duration(right - left)
 }
 
-var _ = net.JoinHostPort
