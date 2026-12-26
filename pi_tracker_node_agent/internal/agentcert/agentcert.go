@@ -16,16 +16,18 @@ import (
 	"time"
 
 	"github.com/fxamacker/cbor/v2"
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
 	"github.com/veraison/go-cose"
 )
 
 const (
-	ProfileVersion      = 1
-	CertificateVersion  = 1
-	BindingVersion      = 1
-	identityPurpose     = "pi-node-agent:identity-subkey-binding:v1"
-	maxProfileBytes     = 16 * 1024
-	maxCertificateBytes = 8 * 1024
+	ProfileVersion       = 2
+	CertificateVersion   = 2
+	BindingVersion       = 2
+	identityPurpose      = "pi-node-agent:identity-subkey-binding:v2"
+	maxProfileBytes      = 32 * 1024
+	maxCertificateBytes  = 16 * 1024
+	coseAlgorithmMLDSA65 cose.Algorithm = -49
 )
 
 var (
@@ -64,7 +66,11 @@ type Profile struct {
 	EncryptionKeyID     string `cbor:"6,keyasint"`
 	Revision            uint64 `cbor:"7,keyasint"`
 	SubkeyBinding       []byte `cbor:"8,keyasint"`
-	IdentityCertificate []byte `cbor:"9,keyasint"`
+	IdentityCertificate    []byte `cbor:"9,keyasint"`
+	PQSignaturePublicKey   []byte `cbor:"10,keyasint"`
+	PQSignatureKeyID       string `cbor:"11,keyasint"`
+	PQSubkeyBinding        []byte `cbor:"12,keyasint"`
+	PQIdentityCertificate  []byte `cbor:"13,keyasint"`
 }
 
 type certificatePayload struct {
@@ -79,7 +85,10 @@ type certificatePayload struct {
 	IssuerID            string `cbor:"9,keyasint"`
 	IssuerKeyID         string `cbor:"10,keyasint"`
 	NotBefore           int64  `cbor:"11,keyasint"`
-	NotAfter            int64  `cbor:"12,keyasint"`
+	NotAfter             int64  `cbor:"12,keyasint"`
+	PQSignaturePublicKey []byte `cbor:"13,keyasint"`
+	PQSignatureKeyID     string `cbor:"14,keyasint"`
+	IssuerPQKeyID        string `cbor:"15,keyasint"`
 }
 
 type subkeyBindingPayload struct {
@@ -90,6 +99,7 @@ type subkeyBindingPayload struct {
 	EncryptionPublicKey []byte `cbor:"5,keyasint"`
 	EncryptionKeyID     string `cbor:"6,keyasint"`
 	ProfileRevision     uint64 `cbor:"7,keyasint"`
+	PQSignatureKeyID    string `cbor:"8,keyasint"`
 }
 
 // IdentitySigner is the minimum public interface required from the local identity.
@@ -98,12 +108,20 @@ type IdentitySigner interface {
 	PublicKey() ed25519.PublicKey
 	Sign(message []byte) []byte
 	EncryptionPublicKey() []byte
+	PQSignaturePublicKey() []byte
+	PQSignatureKeyID() string
+	SignPostQuantum(message []byte) ([]byte, error)
 }
 
-// IssuerResolver MUST return a key only after validating that it belongs to the
-// Master or to an Authorized Issuer with a valid, scope-appropriate delegation.
+type IssuerPublicKeys struct {
+	Ed25519 ed25519.PublicKey
+	MLDSA65 []byte
+}
+
+// IssuerResolver MUST return both keys only after validating the issuer's
+// Master authorization, delegation scope, validity, and key bindings.
 type IssuerResolver interface {
-	ResolveIssuer(issuerID, keyID string, at time.Time) (ed25519.PublicKey, error)
+	ResolveIssuer(issuerID, ed25519KeyID, pqKeyID string, at time.Time) (IssuerPublicKeys, error)
 }
 
 // RevocationChecker MUST validate the authenticity and freshness of its
@@ -122,9 +140,11 @@ type VerifiedIdentity struct {
 	AgentID             string
 	IdentityPublicKey   ed25519.PublicKey
 	EncryptionPublicKey []byte
-	IdentityKeyID       string
-	EncryptionKeyID     string
-	ProfileRevision     uint64
+	IdentityKeyID        string
+	EncryptionKeyID      string
+	PQSignaturePublicKey []byte
+	PQSignatureKeyID     string
+	ProfileRevision      uint64
 	CertificateSerial   string
 	IssuerID            string
 	NotAfter            time.Time
@@ -142,6 +162,8 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 	}
 	pub := id.PublicKey()
 	encryptionPublicKey := id.EncryptionPublicKey()
+	pqPublicKey := id.PQSignaturePublicKey()
+	pqKeyID := id.PQSignatureKeyID()
 	if len(pub) != ed25519.PublicKeySize {
 		return Profile{}, errors.New("Agent identity public key has invalid length")
 	}
@@ -151,13 +173,22 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 	if !validX25519PublicKey(encryptionPublicKey) {
 		return Profile{}, errors.New("X25519 encryption public key must be 32 non-zero bytes")
 	}
+	if len(pqPublicKey) != pqsignature.PublicKeySize {
+		return Profile{}, errors.New("Agent ML-DSA-65 public key has invalid length")
+	}
+	calculatedPQKeyID, err := pqsignature.KeyID(pqPublicKey)
+	if err != nil || calculatedPQKeyID != pqKeyID {
+		return Profile{}, errors.New("Agent ML-DSA-65 public key or key ID is invalid")
+	}
 	profile := Profile{
 		Version: ProfileVersion, AgentID: id.AgentID(),
 		IdentityPublicKey:   append([]byte(nil), pub...),
 		IdentityKeyID:       KeyID(pub),
 		EncryptionPublicKey: append([]byte(nil), encryptionPublicKey...),
-		EncryptionKeyID:     KeyID(encryptionPublicKey),
-		Revision:            revision,
+		EncryptionKeyID:      KeyID(encryptionPublicKey),
+		PQSignaturePublicKey: append([]byte(nil), pqPublicKey...),
+		PQSignatureKeyID:     pqKeyID,
+		Revision:             revision,
 	}
 	payload := subkeyBindingPayload{
 		Version: BindingVersion, Purpose: identityPurpose, AgentID: profile.AgentID,
@@ -165,6 +196,7 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 		EncryptionPublicKey: profile.EncryptionPublicKey,
 		EncryptionKeyID:     profile.EncryptionKeyID,
 		ProfileRevision:     profile.Revision,
+		PQSignatureKeyID:    profile.PQSignatureKeyID,
 	}
 	raw, err := encoder.Marshal(payload)
 	if err != nil {
@@ -173,7 +205,12 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 	signer := localIdentitySigner{id: id}
 	profile.SubkeyBinding, err = signCOSE(raw, signer, profile.IdentityKeyID)
 	if err != nil {
-		return Profile{}, fmt.Errorf("sign encryption subkey binding: %w", err)
+		return Profile{}, fmt.Errorf("sign classical encryption subkey binding: %w", err)
+	}
+	pqSigner := localPQIdentitySigner{id: id}
+	profile.PQSubkeyBinding, err = signMLDSACOSE(raw, pqSigner, profile.PQSignatureKeyID)
+	if err != nil {
+		return Profile{}, fmt.Errorf("sign post-quantum encryption subkey binding: %w", err)
 	}
 	return profile, nil
 }
