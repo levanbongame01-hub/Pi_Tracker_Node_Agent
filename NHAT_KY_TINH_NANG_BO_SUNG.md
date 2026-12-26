@@ -1354,3 +1354,19 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Agent có thể hình thành danh tính ngay cả khi Cloud tạm thời không sẵn sàng; khóa riêng luôn nằm trong quyền kiểm soát cục bộ của Agent; Cloud vẫn duy trì hồ sơ chính thức để quản lý và cấp chứng chỉ.
 - **Trạng thái:** **Đã chốt phương án tạo danh tính tại Agent và đăng ký hồ sơ với Cloud; giao thức đăng ký, định dạng Agent ID, xử lý xung đột/nhân bản, lưu trữ khóa an toàn, chứng chỉ và kiểm thử vẫn cần được thiết kế. Chưa triển khai.**
 - **Liên hệ:** Cụ thể hóa phần còn mở tại #062; phối hợp #061, #069–#072 và #075. Không thay đổi chính sách membership, Service Certificate hoặc quy tắc Agent tự chịu trách nhiệm dữ liệu.
+
+## #077 — 2026-12-26: Kiến trúc Local-first, P2P-first và giảm tối đa request tới Cloud
+
+- **Hạng mục:** Identity & Security, P2P, đồng bộ dữ liệu và hiệu quả vận hành Cloud.
+- **Nguyên tắc người dùng đã xác nhận:**
+  - Thiết kế Pi Node Agent theo hướng **Local-first, P2P-first, Cloud-minimal**: Agent tự xử lý tối đa các tác vụ có thể xác minh an toàn tại chỗ; các Agent trao đổi và đồng bộ trực tiếp qua P2P khi phù hợp; Cloud không tham gia vào từng thao tác thông thường của mạng.
+  - Agent lưu cache cục bộ đối với dữ liệu công khai đã xác minh như Agent Public Key, chứng chỉ, thông tin Ring/membership và checkpoint/trạng thái liên quan. Không yêu cầu Cloud cung cấp lại dữ liệu không thay đổi trong mỗi lần xác minh.
+  - Xác minh chữ ký, proof-of-possession và dữ liệu đã có đủ bằng chứng được thực hiện tại Agent; không gọi Cloud chỉ để lặp lại phép xác minh mật mã.
+  - Ưu tiên đồng bộ phần thay đổi (delta), gộp nhiều cập nhật thành batch khi phù hợp; sử dụng P2P cho trao đổi, phân phối và hỗ trợ giữa các Agent thay vì mặc định chuyển tiếp qua Cloud.
+  - Cloud chủ yếu phục vụ các tác vụ cần thẩm quyền/dữ liệu quản lý tập trung như đăng ký hồ sơ ban đầu, cấp hoặc gia hạn chứng chỉ, cung cấp bootstrap/cập nhật trạng thái có thẩm quyền và xử lý ngoại lệ không thể xác minh bằng dữ liệu cục bộ.
+  - Dữ liệu cache phải gắn với phiên bản, nguồn phát hành và bằng chứng chữ ký/checkpoint phù hợp. Khi có dữ liệu mới, Agent cập nhật phần thay đổi thay vì tải lại toàn bộ.
+  - Giảm request không được đánh đổi tính xác thực, an toàn hoặc khả năng phát hiện chứng chỉ bị thu hồi. Agent phải có cách đánh giá độ mới và trạng thái đồng bộ của dữ liệu; dữ liệu quá cũ hoặc không xác minh được không được âm thầm coi là còn hợp lệ.
+- **Ranh giới chưa chốt:** Chưa ấn định chu kỳ polling, thời hạn cache, thời gian chấp nhận trạng thái thu hồi cũ, SLA cập nhật hoặc chính sách hoạt động khi Cloud không truy cập được. Các thông số này phải được thiết kế dựa trên mô hình rủi ro và yêu cầu nghiệp vụ liên quan; không tự đặt con số chỉ để giảm request.
+- **Lý do:** Giảm tải máy chủ và chi phí vận hành, tăng khả năng mở rộng tới số lượng Agent rất lớn, đồng thời giữ mạng P2P có khả năng tiếp tục hoạt động khi Cloud tạm thời không sẵn sàng.
+- **Trạng thái:** **Đã thống nhất nguyên tắc kiến trúc; chưa hoàn tất giao thức cache/version/revocation, chưa triển khai và chưa kiểm thử.**
+- **Liên hệ:** #061–#062, #067–#076; phối hợp kiến trúc P2P, Ring, chứng chỉ, revocation và đồng bộ dữ liệu.
