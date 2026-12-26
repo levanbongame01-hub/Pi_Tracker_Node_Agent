@@ -652,7 +652,7 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Bổ sung kiểm thử: ký/xác minh qua restart, ổn định public key và Key ID, public key accessor copy, migration Agent cũ không đổi danh tính, thiếu PQ key sau migration và seed sai đều fail-closed.
 - CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success cho primitive độc lập.
 - CI #160–#163 thất bại do các lỗi được log xác định: thiếu import test, gofmt; đã sửa. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) completed/success. Linux race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt; Windows unit tests, vet và executable build đều đạt.
-- **Chưa làm:** hybrid Ed25519+ML-DSA trong agentauth; production Master-signed Issuer delegation/resolver; ML-KEM-768; TLS hybrid; P2P transport. Không đổi Agent ID, Ring, membership hoặc Pi Node.
+- **Giới hạn tại thời điểm #092:** hybrid agentauth đã được hoàn tất ở #094. Production Master-signed Issuer delegation/resolver; ML-KEM-768; TLS hybrid; P2P transport vẫn chưa làm. Không đổi Agent ID, Ring, membership hoặc Pi Node.
 - Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không truy cập hoặc thay đổi Pi Node.
 
 
@@ -664,5 +664,18 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Agent ML-DSA public key và Key ID được đưa vào profile/certificate payload; tăng giới hạn encoded size phù hợp. Version 1 không được validator mới chấp nhận.
 - Bổ sung tests chống tamper Ed/PQ, thiếu PQ signatures, thiếu trusted issuer PQ key, downgrade profile v1, certificate signatures ký payload khác nhau và deterministic CBOR round trip.
 - Source cuối: `b184d43d028c74ed49facf83865a4a901c9ec92c`. CI #178 (ID `51951438324`) completed/success: Linux race tests, vet, build, Docker, multi-arch OCI, ARM64 QEMU runtime, lifecycle, named-volume/key-loss fail-closed; Windows tests, vet, executable build.
-- **Chưa làm:** agentauth challenge-response dual signature; production Master-signed Issuer delegation/resolver; ML-KEM-768 + X25519 hybrid key establishment; TLS hybrid; P2P transport. Không thay đổi Ring/Pi Node.
+- **Giới hạn tại thời điểm #093:** agentauth challenge-response dual signature đã được hoàn tất ở #094. Production Master-signed Issuer delegation/resolver; ML-KEM-768 + X25519 hybrid key establishment; TLS hybrid; P2P transport vẫn chưa làm. Không thay đổi Ring/Pi Node.
+- Không yêu cầu user chạy local tests; không tác động Pi Node.
+
+
+## 2026-12-26 — Agent Authentication challenge-response chữ ký kép (#094)
+- Protocol v2 bắt buộc Ed25519 + ML-DSA-65. Protocol v1/classical-only bị từ chối.
+- Challenge chứa Agent ID, Ed25519 Key ID và ML-DSA-65 Key ID cho cả hai phía. Signature transcript domain-separated v2 và gắn purpose, Ring context, session ID, nonce, cả hai cặp Key ID.
+- Response chứa hai chữ ký trên cùng transcript. Respond yêu cầu ChallengeAuthorizer xác thực challenger và kiểm tra signer đúng responder Agent ID/Ed/PQ Key IDs.
+- VerifyResponse xác minh cả Ed25519 và ML-DSA-65, chỉ consume nonce khi cả hai đúng. Chữ ký sai không tiêu thụ challenge.
+- Tối ưu replay protection: kiểm tra pending nonce trước khi thực hiện PQ verification; crypto chạy ngoài mutex; recheck pending dưới mutex trước khi consume. Bổ sung test hai request đồng thời chỉ một request thành công.
+- Tests bổ sung: wrong PQ public key, tampered challenger/responder PQ Key ID, protocol v1 downgrade, PQ signature tamper/no-consume, transcript binds PQ Key IDs, concurrent replay exactly-once.
+- Source anti-DoS/replay lock: `ee28bfb19ed93599dce25c92b198962f4478b0a9`; tests cuối: `d80992e8619e59d03b9a7912285de8dcb56974ea`.
+- CI #190 (ID `51952010944`, commit `d80992e8619e59d03b9a7912285de8dcb56974ea`) completed/success. Linux race tests, vet, build, Docker, multi-arch OCI, ARM64 QEMU, lifecycle, named-volume/key-loss fail-closed; Windows unit tests, vet, executable build.
+- **Chưa làm:** production Master-signed Issuer delegation/resolver; ML-KEM-768 + X25519 hybrid key establishment; TLS hybrid; P2P wire codec/transport. Caller vẫn phải validate cert/profile và authorization trước khi sử dụng peer keys. Không thay đổi Ring/Pi Node.
 - Không yêu cầu user chạy local tests; không tác động Pi Node.
