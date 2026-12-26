@@ -78,6 +78,13 @@ go vet ./...
 go build ./cmd/agent
 ```
 
+Trên Windows có Docker Desktop đang chạy, có thể kiểm tra named volumes bằng PowerShell (script tự tạo tên container/image/volume thử nghiệm riêng và tự dọn chúng):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-docker-volumes.ps1
+```
+
+Script sẽ dừng nếu Docker Desktop chưa chạy; không cần quyền Administrator.
 Build image từ thư mục này:
 
 ```powershell
