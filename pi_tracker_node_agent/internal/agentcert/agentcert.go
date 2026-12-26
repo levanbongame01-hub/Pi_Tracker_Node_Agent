@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto"
 	"crypto/ed25519"
+	"crypto/ecdh"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -182,6 +183,9 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 	if err := validateProfileBase(profile); err != nil {
 		return Profile{}, err
 	}
+	if err := verifySubkeyBinding(profile); err != nil {
+		return Profile{}, fmt.Errorf("Agent has not proven control of its encryption subkey: %w", err)
+	}
 	if !validID(issuerID) {
 		return Profile{}, errors.New("issuer ID must be 32-byte lowercase hexadecimal")
 	}
@@ -246,26 +250,8 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 	}
 	now = now.UTC()
 
-	if err := verifyCOSE(profile.SubkeyBinding, ed25519.PublicKey(profile.IdentityPublicKey), profile.IdentityKeyID); err != nil {
+	if err := verifySubkeyBinding(profile); err != nil {
 		return VerifiedIdentity{}, fmt.Errorf("invalid Agent encryption-subkey binding: %w", err)
-	}
-	bindingMessage, err := decodeCanonical(profile.SubkeyBinding, maxCertificateBytes)
-	if err != nil {
-		return VerifiedIdentity{}, fmt.Errorf("decode subkey binding: %w", err)
-	}
-	var binding subkeyBindingPayload
-	if err := decoder.Unmarshal(bindingMessage, &binding); err != nil {
-		return VerifiedIdentity{}, fmt.Errorf("decode subkey binding payload: %w", err)
-	}
-	expectedBinding := subkeyBindingPayload{
-		Version: BindingVersion, Purpose: identityPurpose, AgentID: profile.AgentID,
-		IdentityKeyID:       profile.IdentityKeyID,
-		EncryptionPublicKey: profile.EncryptionPublicKey,
-		EncryptionKeyID:     profile.EncryptionKeyID, ProfileRevision: profile.Revision,
-	}
-	canonicalBinding, err := encoder.Marshal(binding)
-	if err != nil || !bytes.Equal(canonicalBinding, bindingMessage) || !equalPayload(binding, expectedBinding) {
-		return VerifiedIdentity{}, errors.New("subkey binding does not match Agent profile or is not deterministic CBOR")
 	}
 
 	certPayloadBytes, err := decodeCanonical(profile.IdentityCertificate, maxCertificateBytes)
@@ -379,6 +365,34 @@ func signCOSE(payload []byte, signer cose.Signer, keyID string) ([]byte, error) 
 	}, payload, nil)
 }
 
+func verifySubkeyBinding(profile Profile) error {
+	if err := verifyCOSE(profile.SubkeyBinding, ed25519.PublicKey(profile.IdentityPublicKey), profile.IdentityKeyID); err != nil {
+		return err
+	}
+	payloadBytes, err := decodeCanonical(profile.SubkeyBinding, maxCertificateBytes)
+	if err != nil {
+		return err
+	}
+	var binding subkeyBindingPayload
+	if err := decoder.Unmarshal(payloadBytes, &binding); err != nil {
+		return err
+	}
+	canonical, err := encoder.Marshal(binding)
+	if err != nil || !bytes.Equal(canonical, payloadBytes) {
+		return errors.New("subkey binding is not deterministic CBOR")
+	}
+	expected := subkeyBindingPayload{
+		Version: BindingVersion, Purpose: identityPurpose, AgentID: profile.AgentID,
+		IdentityKeyID: profile.IdentityKeyID,
+		EncryptionPublicKey: profile.EncryptionPublicKey,
+		EncryptionKeyID: profile.EncryptionKeyID, ProfileRevision: profile.Revision,
+	}
+	if !equalPayload(binding, expected) {
+		return errors.New("subkey binding claims do not match the Agent profile")
+	}
+	return nil
+}
+
 func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID string) error {
 	if len(encoded) == 0 || len(encoded) > maxCertificateBytes {
 		return errors.New("COSE object size is invalid")
@@ -426,7 +440,7 @@ func validateProfileBase(p Profile) error {
 	if len(p.IdentityPublicKey) != ed25519.PublicKeySize || p.IdentityKeyID != KeyID(p.IdentityPublicKey) {
 		return errors.New("Agent identity public key or key ID is invalid")
 	}
-	if len(p.EncryptionPublicKey) != 32 || allZero(p.EncryptionPublicKey) || p.EncryptionKeyID != KeyID(p.EncryptionPublicKey) {
+	if !validX25519PublicKey(p.EncryptionPublicKey) || p.EncryptionKeyID != KeyID(p.EncryptionPublicKey) {
 		return errors.New("Agent X25519 public key or key ID is invalid")
 	}
 	if len(p.SubkeyBinding) == 0 || len(p.SubkeyBinding) > maxCertificateBytes {
@@ -459,6 +473,22 @@ func validSerial(value string) bool {
 	decoded, err := hex.DecodeString(value)
 	return err == nil && len(decoded) == 16
 }
+func validX25519PublicKey(value []byte) bool {
+	if len(value) != 32 || allZero(value) {
+		return false
+	}
+	publicKey, err := ecdh.X25519().NewPublicKey(value)
+	if err != nil {
+		return false
+	}
+	privateKey, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		return false
+	}
+	_, err = privateKey.ECDH(publicKey)
+	return err == nil
+}
+
 func allZero(value []byte) bool {
 	var aggregate byte
 	for _, b := range value {
