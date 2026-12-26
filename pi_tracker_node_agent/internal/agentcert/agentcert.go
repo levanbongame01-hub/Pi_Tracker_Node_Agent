@@ -4,8 +4,8 @@ package agentcert
 import (
 	"bytes"
 	"crypto"
-	"crypto/ed25519"
 	"crypto/ecdh"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
