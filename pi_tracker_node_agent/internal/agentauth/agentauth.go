@@ -27,6 +27,7 @@ const (
 	maxPendingLimit  = 65536
 	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v1\\x00"
 )
+
 // Signer is implemented by the local Agent identity.
 type Signer interface {
 	AgentID() string
