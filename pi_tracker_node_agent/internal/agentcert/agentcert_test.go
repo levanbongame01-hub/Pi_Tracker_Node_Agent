@@ -92,7 +92,7 @@ func testPolicy(issuer testIssuer, resolverKey string, now time.Time) Validation
 }
 
 func TestProfileCertificateAndSubkeyBindingValidate(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
+	profile, issuer, resolverKey := testProfile(t)
 	now := time.Now().UTC()
 	verified, err := Validate(profile, testPolicy(issuer, resolverKey, now))
 	if err != nil {
@@ -108,13 +108,13 @@ func TestProfileCertificateAndSubkeyBindingValidate(t *testing.T) {
 }
 
 func TestValidateRejectsMissingTrustAndRevocationSources(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
-	policy := testPolicy(issuerPrivate, resolverKey, time.Now())
+	profile, issuer, resolverKey := testProfile(t)
+	policy := testPolicy(issuer, resolverKey, time.Now())
 	policy.Issuers = nil
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("profile validated without a trusted issuer resolver")
 	}
-	policy = testPolicy(issuerPrivate, resolverKey, time.Now())
+	policy = testPolicy(issuer, resolverKey, time.Now())
 	policy.Revocations = nil
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("profile validated without fresh revocation state")
@@ -130,20 +130,20 @@ func TestValidateRejectsUnknownIssuer(t *testing.T) {
 }
 
 func TestValidateRejectsExpiredAndNotYetValidCertificates(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
-	policy := testPolicy(issuerPrivate, resolverKey, time.Now().Add(2*time.Hour))
+	profile, issuer, resolverKey := testProfile(t)
+	policy := testPolicy(issuer, resolverKey, time.Now().Add(2*time.Hour))
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("expired certificate was accepted")
 	}
-	policy = testPolicy(issuerPrivate, resolverKey, time.Now().Add(-2*time.Hour))
+	policy = testPolicy(issuer, resolverKey, time.Now().Add(-2*time.Hour))
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("not-yet-valid certificate was accepted")
 	}
 }
 
 func TestValidateRejectsRevokedCertificate(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
-	policy := testPolicy(issuerPrivate, resolverKey, time.Now())
+	profile, issuer, resolverKey := testProfile(t)
+	policy := testPolicy(issuer, resolverKey, time.Now())
 	verified, err := Validate(profile, policy)
 	if err != nil {
 		t.Fatal(err)
@@ -155,19 +155,19 @@ func TestValidateRejectsRevokedCertificate(t *testing.T) {
 }
 
 func TestValidateRejectsEncryptionSubkeySubstitution(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
+	profile, issuer, resolverKey := testProfile(t)
 	profile.EncryptionPublicKey = make([]byte, 32)
 	profile.EncryptionPublicKey[0] = 7
 	profile.EncryptionKeyID = KeyID(profile.EncryptionPublicKey)
-	if _, err := Validate(profile, testPolicy(issuerPrivate, resolverKey, time.Now())); err == nil {
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
 		t.Fatal("substituted encryption key was accepted")
 	}
 }
 
 func TestValidateRejectsTamperedIssuerSignature(t *testing.T) {
-	profile, issuerPrivate, resolverKey := testProfile(t)
+	profile, issuer, resolverKey := testProfile(t)
 	profile.IdentityCertificate[len(profile.IdentityCertificate)-1] ^= 1
-	if _, err := Validate(profile, testPolicy(issuerPrivate, resolverKey, time.Now())); err == nil {
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
 		t.Fatal("tampered identity certificate signature was accepted")
 	}
 }
