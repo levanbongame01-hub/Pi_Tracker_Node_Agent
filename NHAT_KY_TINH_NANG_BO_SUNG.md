@@ -1664,3 +1664,16 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Tests: mutual auth, replay, invalid Ed/PQ signature không consume, wrong Ed/PQ public key, tampered challenge, hết hạn, queue bounded, transcript bind PQ Key IDs, challenger authorization, protocol downgrade v1 và concurrent replay exactly-once.
 - CI #190 (ID `51952010944`, commit `d80992e8619e59d03b9a7912285de8dcb56974ea`) completed/success: Linux race tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed; Windows unit tests, vet và executable build.
 - **Giới hạn:** agentauth chỉ xác minh proof-of-possession; caller vẫn phải validate Identity Profile/Certificate và authorization bằng agentcert trước khi tin các public keys. Chưa có production Master-signed Issuer delegation/resolver; chưa triển khai ML-KEM-768/X25519 hybrid key establishment/TLS; chưa có network wire codec. Không thay đổi P2P/Ring hoặc Pi Node.
+
+
+### TLS 1.3 phân tầng theo mức độ quan trọng của thông điệp (#096) — CI đã đạt
+- Mở rộng `internal/securetransport` với hai profile TLS 1.3 tách biệt:
+  - `ProfileHybrid`: chỉ cho phép X25519MLKEM768; dùng cho dữ liệu/chức năng quan trọng.
+  - `ProfileClassical`: chỉ cho phép X25519; chỉ dành cho heartbeat, status signal và telemetry ít tác động.
+- Thêm phân loại message: Identity Certificate, Service Certificate, Ring Consensus, Authorization luôn yêu cầu Hybrid; Heartbeat, Status Signal, Telemetry được phép dùng Classical. Loại thông điệp không biết hoặc mới thêm mặc định Hybrid.
+- `ValidateMessageProfile` từ chối đưa message quan trọng/không rõ loại qua kênh Classical. Message class phải được xác định từ loại message sau khi decode theo protocol, không được tin nhãn do bên gửi tự chọn.
+- Hai profile có TLS config riêng; không tự downgrade/fallback trong một handshake. Cả hai vẫn yêu cầu TLS 1.3 và xác thực TLS thông thường. Classical profile không có bảo mật hậu lượng tử đối với trao đổi khóa.
+- Giữ nguyên `NewStrictTLS13Config` cho Hybrid; thêm `NewClassicalTLS13Config`, `NewTLS13Config`, `NewTLS13ConfigForMessageClass`.
+- Tests: classical TLS 1.3 X25519 handshake; classical-only client/server từ chối hybrid-only peer; message critical/unknown bị chặn ở classical; low-impact class được phép; unknown class mặc định hybrid; unknown profile bị từ chối.
+- CI #198 (ID `51953234991`, commit `cef1c1780972b4d8bba945561b38942af42031e7`) completed/success: Linux formatting, unit tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU runtime, lifecycle, named-volume/key-loss fail-closed; Windows unit tests, vet và executable build.
+- **Giới hạn:** đây là policy/config foundation; chưa được gắn vào P2P/QUIC/libp2p vì transport và wire codec chưa được xây dựng. Caller tương lai phải phân loại theo message type đã decode và gọi `ValidateMessageProfile` trước khi xử lý. Không thay đổi Agent ID, Ring rules hoặc Pi Node.
