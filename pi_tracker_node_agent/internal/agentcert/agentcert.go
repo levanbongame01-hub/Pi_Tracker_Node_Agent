@@ -219,12 +219,19 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		EncryptionPublicKey: profile.EncryptionPublicKey,
 		EncryptionKeyID: profile.EncryptionKeyID, ProfileRevision: profile.Revision,
 	}
-	if !equalPayload(binding, expectedBinding) { return VerifiedIdentity{}, errors.New("subkey binding does not match Agent profile") }
+	canonicalBinding, err := encoder.Marshal(binding)
+	if err != nil || !bytes.Equal(canonicalBinding, bindingMessage) || !equalPayload(binding, expectedBinding) {
+		return VerifiedIdentity{}, errors.New("subkey binding does not match Agent profile or is not deterministic CBOR")
+	}
 
 	certPayloadBytes, err := decodeCanonical(profile.IdentityCertificate, maxCertificateBytes)
 	if err != nil { return VerifiedIdentity{}, fmt.Errorf("decode identity certificate: %w", err) }
 	var cert certificatePayload
 	if err := decoder.Unmarshal(certPayloadBytes, &cert); err != nil { return VerifiedIdentity{}, fmt.Errorf("decode identity certificate payload: %w", err) }
+	canonicalCertificate, err := encoder.Marshal(cert)
+	if err != nil || !bytes.Equal(canonicalCertificate, certPayloadBytes) {
+		return VerifiedIdentity{}, errors.New("identity certificate payload is not in deterministic CBOR form")
+	}
 	if cert.Version != CertificateVersion || cert.AgentID != profile.AgentID ||
 		!bytes.Equal(cert.IdentityPublicKey, profile.IdentityPublicKey) ||
 		cert.IdentityKeyID != profile.IdentityKeyID ||
@@ -255,6 +262,27 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		ProfileRevision: cert.ProfileRevision, CertificateSerial: cert.Serial,
 		IssuerID: cert.IssuerID, NotAfter: time.Unix(cert.NotAfter, 0).UTC(),
 	}, nil
+}
+
+// MarshalProfile encodes a complete public Agent profile using deterministic CBOR.
+func MarshalProfile(profile Profile) ([]byte, error) {
+	if err := validateProfileShape(profile); err != nil { return nil, err }
+	encoded, err := encoder.Marshal(profile)
+	if err != nil { return nil, fmt.Errorf("encode Agent profile: %w", err) }
+	if len(encoded) > maxProfileBytes { return nil, errors.New("Agent profile exceeds the maximum encoded size") }
+	return encoded, nil
+}
+
+// UnmarshalProfile rejects oversized, malformed, non-deterministic, or unknown-field
+// profile encodings before returning a profile for cryptographic verification.
+func UnmarshalProfile(encoded []byte) (Profile, error) {
+	if len(encoded) == 0 || len(encoded) > maxProfileBytes { return Profile{}, errors.New("encoded Agent profile size is invalid") }
+	var profile Profile
+	if err := decoder.Unmarshal(encoded, &profile); err != nil { return Profile{}, fmt.Errorf("decode Agent profile: %w", err) }
+	canonical, err := encoder.Marshal(profile)
+	if err != nil || !bytes.Equal(canonical, encoded) { return Profile{}, errors.New("Agent profile is not in the required deterministic CBOR form") }
+	if err := validateProfileShape(profile); err != nil { return Profile{}, err }
+	return profile, nil
 }
 
 // KeyID is the lowercase hexadecimal SHA-256 fingerprint of a public key.
