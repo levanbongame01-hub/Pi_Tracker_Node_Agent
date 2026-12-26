@@ -547,3 +547,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 ## 2026-12-26 — Hoàn thiện khoảng trắng gofmt trong agentauth
 - CI #108 tiếp tục dừng ở bước formatter và chỉ ra cùng tệp `internal/agentauth/agentauth.go`.
 - Rà soát nội dung phát hiện thiếu dòng trống giữa nhóm hằng số và phần khai báo `Signer`; đã bổ sung đúng định dạng Go. Chờ CI kế tiếp xác nhận.
+
+
+## 2026-12-26 — Sửa căn chỉnh struct theo gofmt
+- CI #109 tiếp tục báo một tệp chưa định dạng. Chạy formatter trên bản sao chính xác của source cho thấy nguyên nhân là khoảng căn chỉnh thủ công trong các field của `Challenge`; Go formatter yêu cầu căn theo tên field thực tế.
+- Đã cập nhật căn chỉnh theo kết quả `gofmt`. Chờ CI tiếp theo để xác nhận formatter và test.
