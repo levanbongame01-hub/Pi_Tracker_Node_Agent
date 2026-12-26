@@ -1,6 +1,6 @@
 // Package agentauth implements application-level Agent proof-of-possession.
 // It does not validate certificates, grant Ring membership, or open network
-// connections. Callers must authenticate the peer's public key separately.
+// connections. Callers must authenticate peer identities and authorization.
 package agentauth
 
 import (
@@ -33,6 +33,13 @@ type Signer interface {
 	AgentID() string
 	PublicKeyFingerprint() string
 	Sign(message []byte) []byte
+}
+
+// ChallengeAuthorizer verifies the challenger's authenticated identity and
+// whether the requested purpose/Ring context may be answered. Implementations
+// must validate the challenger's certificate/key binding and applicable policy.
+type ChallengeAuthorizer interface {
+	AuthorizeChallenge(challenge Challenge) error
 }
 
 // Challenge binds proof of possession to both Agent identities, both key IDs,
@@ -95,8 +102,9 @@ func NewManager(localAgentID, localKeyID string, ttl time.Duration, maxPending i
 	}, nil
 }
 
-// Issue creates a challenge for peerAgentID. A new challenge must be issued in
-// the opposite direction as well to complete mutual authentication.
+// Issue creates a challenge for peerAgentID. The caller must first validate
+// the peer's identity certificate and key binding. A new challenge must be
+// issued in the opposite direction as well to complete mutual authentication.
 func (m *Manager) Issue(peerAgentID, peerKeyID, purpose, ringID string, ringEpoch uint64) (Challenge, error) {
 	challenge := Challenge{
 		ProtocolVersion:   ProtocolVersion,
@@ -139,12 +147,18 @@ func (m *Manager) Issue(peerAgentID, peerKeyID, purpose, ringID string, ringEpoc
 
 // Respond signs a challenge only when the supplied local identity matches the
 // responder Agent ID and public-key fingerprint named by that challenge.
-func Respond(challenge Challenge, signer Signer) (Response, error) {
+func Respond(challenge Challenge, signer Signer, authorizer ChallengeAuthorizer) (Response, error) {
 	if signer == nil {
 		return Response{}, errors.New("Agent signer is required")
 	}
 	if err := validateChallenge(challenge); err != nil {
 		return Response{}, err
+	}
+	if authorizer == nil {
+		return Response{}, errors.New("challenger identity and authorization verifier is required")
+	}
+	if err := authorizer.AuthorizeChallenge(challenge); err != nil {
+		return Response{}, fmt.Errorf("challenger is not authorized: %w", err)
 	}
 	if signer.AgentID() != challenge.ResponderAgentID {
 		return Response{}, errors.New("challenge names a different responder Agent ID")
