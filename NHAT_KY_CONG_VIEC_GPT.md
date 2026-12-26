@@ -203,3 +203,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Quyền quyết định này không cho phép tự ý thay đổi chính sách nghiệp vụ, quyền hạn, phạm vi dữ liệu, mô hình tin cậy hoặc đánh đổi bảo mật/riêng tư. Nếu phát sinh lựa chọn làm thay đổi các nội dung đó, phải trình bày rõ và xin người dùng xác nhận trước.
 - Chính sách hiện hành tiếp tục theo #069–#079: private key không rời Agent; dữ liệu nhạy cảm được bảo vệ khi lưu; không có backup/restore; gỡ cài đặt xóa dữ liệu Agent; restart/update phải giữ nguyên danh tính.
 - Chưa có thay đổi mã nguồn trong cập nhật này.
+
+
+### Cập nhật ngày 2026-12-26 – Tách quyền tham gia P2P khỏi chứng chỉ gói dịch vụ
+
+- Người dùng xác nhận: một Agent sau khi máy chủ công nhận danh tính hợp lệ đã có quyền tham gia mạng P2P và tự chọn Ring theo quy tắc chung, kể cả khi chưa đăng ký gói và chưa được cấp Service Certificate.
+- Agent chưa có Service Certificate hoặc Service Certificate hết hạn vẫn được tham gia P2P/Ring, điểm danh, đồng bộ và hỗ trợ Agent khác. Service Certificate chỉ kiểm soát quyền cung cấp dịch vụ dành cho người sở hữu gói (ví dụ giám sát/trạng thái Pi Node).
+- Khi người dùng đăng ký gói sau này, quyền dịch vụ được kích hoạt/cấp trên danh tính Agent hiện tại; không tạo lại Agent ID/key pair và không phải gia nhập lại mạng.
+- Việc được công nhận danh tính không miễn trừ thủ tục admission/đồng thuận Ring. Agent vẫn phải tuân thủ quy tắc Ring hiện hành.
+- Đã ghi quyết định nghiệp vụ tại #080 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`.
+- Chưa thay đổi mã nguồn; chưa triển khai/kiểm thử giao thức cho Agent chưa có Service Certificate.
