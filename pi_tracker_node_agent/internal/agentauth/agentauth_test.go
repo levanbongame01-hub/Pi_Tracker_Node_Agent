@@ -312,3 +312,32 @@ func TestRespondRejectsWrongPostQuantumKeyID(t *testing.T) {
 		t.Fatal("responder signed a challenge naming a different ML-DSA-65 key ID")
 	}
 }
+
+
+func TestRespondRejectsTamperedChallengerPostQuantumKeyID(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	challenge.ChallengerPQKeyID = bob.PQSignatureKeyID()
+	if _, err := Respond(challenge, bob, authorizerFor(alice)); err == nil {
+		t.Fatal("responder accepted a challenge with a substituted challenger ML-DSA-65 key ID")
+	}
+}
+
+func TestRespondRejectsLegacyProtocolVersion(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	challenge.ProtocolVersion = 1
+	if _, err := Respond(challenge, bob, authorizerFor(alice)); err == nil {
+		t.Fatal("legacy classical-only authentication protocol version was accepted")
+	}
+}
