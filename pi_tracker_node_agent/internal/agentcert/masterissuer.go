@@ -123,7 +123,9 @@ func IssueIssuerDelegation(claims IssuerDelegationClaims, masterEdPrivate ed2551
 		len(claims.IssuerMLDSA65PublicKey) != pqsignature.PublicKeySize {
 		return IssuerDelegation{}, errors.New("Issuer ID or public keys are invalid")
 	}
-	if claims.NotBefore.IsZero() || !claims.NotAfter.After(claims.NotBefore) {
+	notBefore := claims.NotBefore.UTC().Unix()
+	notAfter := claims.NotAfter.UTC().Unix()
+	if notBefore <= 0 || notAfter <= notBefore {
 		return IssuerDelegation{}, errors.New("Issuer delegation validity interval is invalid")
 	}
 	scopes := append([]string(nil), claims.Scopes...)
@@ -143,8 +145,8 @@ func IssueIssuerDelegation(claims IssuerDelegationClaims, masterEdPrivate ed2551
 		Version: issuerDelegationVersion, IssuerID: claims.IssuerID,
 		IssuerEd25519PublicKey: append([]byte(nil), claims.IssuerEd25519PublicKey...),
 		IssuerMLDSA65PublicKey: append([]byte(nil), claims.IssuerMLDSA65PublicKey...),
-		Scopes:                 scopes, NotBefore: claims.NotBefore.UTC().Unix(),
-		NotAfter: claims.NotAfter.UTC().Unix(), Serial: fmt.Sprintf("%x", serialBytes),
+		Scopes:                 scopes, NotBefore: notBefore,
+		NotAfter: notAfter, Serial: fmt.Sprintf("%x", serialBytes),
 		MasterEd25519KeyID: KeyID(masterEdPrivate.Public().(ed25519.PublicKey)),
 		MasterMLDSA65KeyID: masterPQID,
 	}
@@ -198,7 +200,7 @@ func (r *MasterIssuerResolver) ResolveIssuer(issuerID, ed25519KeyID, pqKeyID str
 			!validID(payload.MasterMLDSA65KeyID) || !validSerial(payload.Serial) ||
 			payload.NotBefore <= 0 || payload.NotAfter <= payload.NotBefore ||
 			at.Unix() < payload.NotBefore || at.Unix() >= payload.NotAfter ||
-			!containsScope(payload.Scopes, ScopeIdentityCertificate) ||
+			(len(payload.Scopes) != 1 || payload.Scopes[0] != ScopeIdentityCertificate) ||
 			len(payload.IssuerEd25519PublicKey) != ed25519.PublicKeySize ||
 			len(payload.IssuerMLDSA65PublicKey) != pqsignature.PublicKeySize ||
 			KeyID(payload.IssuerEd25519PublicKey) != ed25519KeyID {
@@ -229,14 +231,6 @@ func (r *MasterIssuerResolver) ResolveIssuer(issuerID, ed25519KeyID, pqKeyID str
 	return IssuerPublicKeys{}, errors.New("no valid, Master-authorized post-quantum Issuer delegation found")
 }
 
-func containsScope(scopes []string, required string) bool {
-	for _, scope := range scopes {
-		if scope == required {
-			return true
-		}
-	}
-	return false
-}
 
 type issuerDelegationEnvelope struct {
 	Ed25519Signature []byte `cbor:"1,keyasint"`
