@@ -1,0 +1,285 @@
+// Package agentauth implements application-level Agent proof-of-possession.
+// It does not validate certificates, grant Ring membership, or open network
+// connections. Callers must authenticate the peer's public key separately.
+package agentauth
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"crypto/sha256"
+	"sync"
+	"time"
+)
+
+const (
+	ProtocolVersion uint16 = 1
+	nonceSize              = 32
+	sessionIDSize          = 32
+	maxPurposeLength       = 64
+	maxRingIDLength        = 128
+	maxPendingLimit        = 65536
+	transcriptDomain       = "pi-node-agent:agent-auth:challenge-response:v1\x00"
+)
+
+// Signer is implemented by the local Agent identity.
+type Signer interface {
+	AgentID() string
+	PublicKeyFingerprint() string
+	Sign(message []byte) []byte
+}
+
+// Challenge binds proof of possession to both Agent identities, both key IDs,
+// protocol purpose/version, optional Ring context, and one unique session.
+type Challenge struct {
+	ProtocolVersion    uint16
+	Purpose            string
+	ChallengerAgentID  string
+	ResponderAgentID   string
+	ChallengerKeyID    string
+	ResponderKeyID     string
+	RingID             string
+	RingEpoch          uint64
+	Nonce              [nonceSize]byte
+	SessionID          [sessionIDSize]byte
+}
+
+// Response carries the responder's Ed25519 signature over the challenge.
+type Response struct {
+	Signature []byte
+}
+
+type pendingChallenge struct {
+	challenge Challenge
+	expiresAt time.Time
+}
+
+// Manager issues challenges and verifies each response at most once.
+type Manager struct {
+	localAgentID string
+	localKeyID   string
+	ttl          time.Duration
+	maxPending   int
+
+	mu      sync.Mutex
+	pending map[[nonceSize]byte]pendingChallenge
+}
+
+// NewManager creates a bounded replay-protection manager. TTL and capacity are
+// explicit policy inputs; callers must not rely on an implicit network policy.
+func NewManager(localAgentID, localKeyID string, ttl time.Duration, maxPending int) (*Manager, error) {
+	if !validHexID(localAgentID) {
+		return nil, errors.New("local Agent ID must be 32-byte lowercase hexadecimal")
+	}
+	if !validHexID(localKeyID) {
+		return nil, errors.New("local key ID must be a SHA-256 lowercase hexadecimal fingerprint")
+	}
+	if ttl <= 0 {
+		return nil, errors.New("challenge TTL must be positive")
+	}
+	if maxPending < 1 || maxPending > maxPendingLimit {
+		return nil, fmt.Errorf("maximum pending challenges must be between 1 and %d", maxPendingLimit)
+	}
+	return &Manager{
+		localAgentID: localAgentID,
+		localKeyID:   localKeyID,
+		ttl:          ttl,
+		maxPending:   maxPending,
+		pending:      make(map[[nonceSize]byte]pendingChallenge),
+	}, nil
+}
+
+// Issue creates a challenge for peerAgentID. A new challenge must be issued in
+// the opposite direction as well to complete mutual authentication.
+func (m *Manager) Issue(peerAgentID, peerKeyID, purpose, ringID string, ringEpoch uint64) (Challenge, error) {
+	challenge := Challenge{
+		ProtocolVersion:   ProtocolVersion,
+		Purpose:           purpose,
+		ChallengerAgentID: m.localAgentID,
+		ResponderAgentID:  peerAgentID,
+		ChallengerKeyID:   m.localKeyID,
+		ResponderKeyID:    peerKeyID,
+		RingID:            ringID,
+		RingEpoch:         ringEpoch,
+	}
+	if err := validateContext(challenge); err != nil {
+		return Challenge{}, err
+	}
+	if challenge.ChallengerAgentID == challenge.ResponderAgentID {
+		return Challenge{}, errors.New("an Agent cannot issue a peer-authentication challenge to itself")
+	}
+	if _, err := rand.Read(challenge.Nonce[:]); err != nil {
+		return Challenge{}, fmt.Errorf("generate challenge nonce: %w", err)
+	}
+	if _, err := rand.Read(challenge.SessionID[:]); err != nil {
+		return Challenge{}, fmt.Errorf("generate challenge session ID: %w", err)
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.removeExpiredLocked(time.Now())
+	if len(m.pending) >= m.maxPending {
+		return Challenge{}, errors.New("maximum number of pending challenges reached")
+	}
+	if _, exists := m.pending[challenge.Nonce]; exists {
+		return Challenge{}, errors.New("random challenge nonce collision")
+	}
+	m.pending[challenge.Nonce] = pendingChallenge{
+		challenge: challenge,
+		expiresAt: time.Now().Add(m.ttl),
+	}
+	return challenge, nil
+}
+
+// Respond signs a challenge only when the supplied local identity matches the
+// responder Agent ID and public-key fingerprint named by that challenge.
+func Respond(challenge Challenge, signer Signer) (Response, error) {
+	if signer == nil {
+		return Response{}, errors.New("Agent signer is required")
+	}
+	if err := validateChallenge(challenge); err != nil {
+		return Response{}, err
+	}
+	if signer.AgentID() != challenge.ResponderAgentID {
+		return Response{}, errors.New("challenge names a different responder Agent ID")
+	}
+	if signer.PublicKeyFingerprint() != challenge.ResponderKeyID {
+		return Response{}, errors.New("challenge names a different responder key ID")
+	}
+	signature := signer.Sign(transcript(challenge))
+	if len(signature) != ed25519.SignatureSize {
+		return Response{}, errors.New("Agent signer returned an invalid Ed25519 signature length")
+	}
+	return Response{Signature: append([]byte(nil), signature...)}, nil
+}
+
+// VerifyResponse checks the peer's key fingerprint and signature, then
+// atomically consumes the pending nonce. Invalid signatures do not consume it.
+func (m *Manager) VerifyResponse(challenge Challenge, response Response, responderPublicKey ed25519.PublicKey) error {
+	if err := validateChallenge(challenge); err != nil {
+		return err
+	}
+	if challenge.ChallengerAgentID != m.localAgentID || challenge.ChallengerKeyID != m.localKeyID {
+		return errors.New("challenge was not issued by this local Agent identity")
+	}
+	if len(responderPublicKey) != ed25519.PublicKeySize {
+		return errors.New("responder public key has an invalid Ed25519 length")
+	}
+	if keyFingerprint(responderPublicKey) != challenge.ResponderKeyID {
+		return errors.New("responder public key fingerprint does not match the challenge")
+	}
+	if len(response.Signature) != ed25519.SignatureSize {
+		return errors.New("response has an invalid Ed25519 signature length")
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now()
+	m.removeExpiredLocked(now)
+	pending, exists := m.pending[challenge.Nonce]
+	if !exists {
+		return errors.New("challenge is unknown, expired, or already used")
+	}
+	if pending.challenge != challenge {
+		return errors.New("challenge context does not match the issued challenge")
+	}
+	if !ed25519.Verify(responderPublicKey, transcript(challenge), response.Signature) {
+		return errors.New("Agent proof-of-possession signature is invalid")
+	}
+	delete(m.pending, challenge.Nonce)
+	return nil
+}
+
+func (m *Manager) removeExpiredLocked(now time.Time) {
+	for nonce, pending := range m.pending {
+		if !now.Before(pending.expiresAt) {
+			delete(m.pending, nonce)
+		}
+	}
+}
+
+func validateChallenge(challenge Challenge) error {
+	if err := validateContext(challenge); err != nil {
+		return err
+	}
+	if challenge.Nonce == ([nonceSize]byte{}) || challenge.SessionID == ([sessionIDSize]byte{}) {
+		return errors.New("challenge nonce and session ID must be non-zero")
+	}
+	return nil
+}
+
+func validateContext(challenge Challenge) error {
+	if challenge.ProtocolVersion != ProtocolVersion {
+		return fmt.Errorf("unsupported Agent authentication protocol version %d", challenge.ProtocolVersion)
+	}
+	if !validText(challenge.Purpose, maxPurposeLength) {
+		return errors.New("challenge purpose is missing or invalid")
+	}
+	if !validHexID(challenge.ChallengerAgentID) || !validHexID(challenge.ResponderAgentID) {
+		return errors.New("challenge Agent IDs must be 32-byte lowercase hexadecimal")
+	}
+	if !validHexID(challenge.ChallengerKeyID) || !validHexID(challenge.ResponderKeyID) {
+		return errors.New("challenge key IDs must be SHA-256 lowercase hexadecimal fingerprints")
+	}
+	if challenge.RingID == "" {
+		if challenge.RingEpoch != 0 {
+			return errors.New("Ring epoch cannot be set without a Ring ID")
+		}
+	} else if !validText(challenge.RingID, maxRingIDLength) || challenge.RingEpoch == 0 {
+		return errors.New("Ring context requires a valid Ring ID and non-zero Ring epoch")
+	}
+	return nil
+}
+
+func validHexID(value string) bool {
+	if len(value) != 64 || strings.ToLower(value) != value {
+		return false
+	}
+	decoded, err := hex.DecodeString(value)
+	return err == nil && len(decoded) == 32
+}
+
+func validText(value string, max int) bool {
+	if len(value) == 0 || len(value) > max || strings.TrimSpace(value) != value {
+		return false
+	}
+	for _, r := range value {
+		if r < 0x21 || r > 0x7e {
+			return false
+		}
+	}
+	return true
+}
+
+// transcript is a deterministic, domain-separated signature preimage. It is
+// not a network wire format; message serialization is a separate future task.
+func transcript(challenge Challenge) []byte {
+	var buffer bytes.Buffer
+	buffer.WriteString(transcriptDomain)
+	_ = binary.Write(&buffer, binary.BigEndian, challenge.ProtocolVersion)
+	writeString(&buffer, challenge.Purpose)
+	writeString(&buffer, challenge.ChallengerAgentID)
+	writeString(&buffer, challenge.ResponderAgentID)
+	writeString(&buffer, challenge.ChallengerKeyID)
+	writeString(&buffer, challenge.ResponderKeyID)
+	writeString(&buffer, challenge.RingID)
+	_ = binary.Write(&buffer, binary.BigEndian, challenge.RingEpoch)
+	buffer.Write(challenge.SessionID[:])
+	buffer.Write(challenge.Nonce[:])
+	return buffer.Bytes()
+}
+
+func writeString(buffer *bytes.Buffer, value string) {
+	_ = binary.Write(buffer, binary.BigEndian, uint32(len(value)))
+	buffer.WriteString(value)
+}
+
+func keyFingerprint(publicKey ed25519.PublicKey) string {
+	sum := sha256.Sum256(publicKey)
+	return hex.EncodeToString(sum[:])
+}
