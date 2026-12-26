@@ -24,7 +24,7 @@ Workspace duy nhất dùng để phát triển mới Pi Node Agent.
 - App mở SecureStore từ hai đường dẫn Docker volume riêng: dữ liệu tại `/var/lib/pi-node-agent/data`, khóa wrapping tại `/var/lib/pi-node-agent/keys`.
 - Lần chạy đầu, Agent tự tạo Agent ID bằng 32 byte ngẫu nhiên từ CSPRNG (hiển thị dạng hex 64 ký tự). Agent ID là định danh logic công khai, được lưu trong tệp metadata riêng.
 - Agent tự tạo cặp khóa định danh Ed25519 độc lập với Agent ID. Private Key được mã hóa bằng AES-256-GCM và lưu trong SecureStore; public key được suy ra từ private key khi mở danh tính.
-- Khi restart, Agent đọc lại Agent ID và khóa đã lưu, không tự tạo danh tính mới.
+- Khi restart, Agent đọc lại Agent ID và khóa đã lưu, không tự tạo danh tính mới. Log khởi tạo chỉ công bố Agent ID và SHA-256 fingerprint của Public Key (đều là dữ liệu công khai), không ghi Private Key.
 - Nếu metadata Agent ID bị mất trong khi thư mục dữ liệu còn file khác, metadata sai định dạng, khóa định danh bị thiếu đối với Agent ID đã tồn tại, hoặc dữ liệu mã hóa bị lỗi xác thực, Agent dừng khởi tạo thay vì âm thầm tạo danh tính/khóa thay thế.
 - Cấu hình đường dẫn có thể đặt bằng `PI_AGENT_DATA_DIR` và `PI_AGENT_KEYS_DIR`; mặc định trỏ tới hai Docker volume đã khai báo.
 
