@@ -561,3 +561,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Các lần CI #104–#109 trước đó dừng ở formatter do căn chỉnh import/constant/struct chưa đúng gofmt; đã sửa theo kết quả formatter. CI #110 là lần đầu toàn bộ pipeline sau sửa đạt.
 - **Kết luận có giới hạn:** package proof-of-possession độc lập đã qua kiểm thử tự động hai nền tảng. Chưa có wire schema, CBOR/COSE profile, certificate validation, TLS exporter binding, libp2p transport, Ring membership verification hoặc test giữa các Agent chạy thật.
 - **Bước kế tiếp:** rà soát API và threat boundaries của package trước khi nối vào transport; đặc biệt xác nhận không biến proof-of-possession thành quyền membership, và bổ sung kiểm thử phản chiếu/cross-context trước khi tích hợp P2P.
+
+
+## 2026-12-26 — Rà soát ranh giới tin cậy của challenge-response
+- Review API sau CI #110 phát hiện cần bắt buộc xác thực Challenger trước khi Agent ký response; nếu không, hàm ký có thể trở thành signature oracle cho một challenge mang Agent ID tự khai.
+- Bổ sung interface `ChallengeAuthorizer` bắt buộc trong `Respond`. Caller phải xác thực Identity Certificate/key binding và policy của Purpose/Ring context trước khi ký. Caller phát challenge cũng phải xác thực peer profile; public key dùng verify phải đến từ profile đã xác thực.
+- Bổ sung test từ chối thiếu authorizer và challenger không được tin cậy. Membership/Consensus Proof vẫn độc lập, không tự cấp quyền.
+- Sửa domain separator để byte kết thúc là NUL thực sự trong chuỗi signature preimage.
+- Chờ CI mới xác nhận; không tích hợp transport/mạng trong thay đổi này.
