@@ -1545,3 +1545,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Ranh giới:** Package chưa xác minh Identity Certificate/issuer/revocation; chưa cấp Ring membership; không thay Consensus Proof; chưa tích hợp libp2p/QUIC/TLS; chưa mở kết nối mạng. Session ID là ràng buộc duy nhất ở lát này, chưa phải TLS exporter/transport transcript binding. Transcript hiện tại chỉ là signature preimage nội bộ, **không phải wire format**; deterministic CBOR/COSE profile và schema thông điệp vẫn phải được chốt riêng trước trao đổi liên Agent.
 - **Kiểm thử:** mutual authentication hai chiều, replay, chữ ký sai, public key sai, context bị sửa, TTL hết hạn, giới hạn hàng đợi, Ring ID/Epoch không nhất quán, nonce/session binding và SHA-256 Key ID.
 - **Trạng thái:** Package và unit tests đã tạo; chờ CI Linux/Windows. Chưa kết luận hoàn thành trước khi CI đạt.
+
+
+### Kiểm thử CI xác nhận #089
+- GitHub Actions run #110 (ID `51942853721`, commit `27df9dcf7792f444fd3b336e6d7c68425237de1c`) completed/success.
+- Linux: gofmt, `go test -race ./...`, vet, build, Docker build, multi-architecture OCI build, ARM64 QEMU runtime, lifecycle và volume/fail-closed test đều đạt.
+- Windows: unit tests, vet và executable build đều đạt.
+- Kết quả xác nhận package challenge-response và các unit tests biên dịch/chạy được trên Linux/Windows CI; chưa phải kiểm thử tương tác giữa các Agent thật hoặc kiểm thử mạng.
