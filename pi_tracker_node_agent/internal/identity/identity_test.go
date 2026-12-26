@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/securestore"
 )
 
@@ -139,7 +140,7 @@ func TestPostQuantumIdentityPersistsAcrossRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	message := []byte("pi-node-agent:identity-proof:v1\\x00post-quantum")
+	message := []byte("pi-node-agent:identity-proof:v1\x00post-quantum")
 	signature, err := first.SignPostQuantum(message)
 	if err != nil {
 		t.Fatal(err)
