@@ -236,3 +236,58 @@ func containsScope(scopes []string, required string) bool {
 	}
 	return false
 }
+
+type issuerDelegationEnvelope struct {
+	Ed25519Signature []byte `cbor:"1,keyasint"`
+	MLDSA65Signature []byte `cbor:"2,keyasint"`
+}
+
+// MarshalIssuerDelegation encodes a signed delegation as deterministic CBOR.
+func MarshalIssuerDelegation(delegation IssuerDelegation) ([]byte, error) {
+	if err := validateIssuerDelegationEnvelope(delegation); err != nil {
+		return nil, err
+	}
+	encoded, err := encoder.Marshal(issuerDelegationEnvelope{
+		Ed25519Signature: delegation.Ed25519Signature,
+		MLDSA65Signature: delegation.MLDSA65Signature,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("encode Issuer delegation envelope: %w", err)
+	}
+	if len(encoded) > maxIssuerDelegationBytes {
+		return nil, errors.New("Issuer delegation envelope exceeds size limit")
+	}
+	return encoded, nil
+}
+
+// UnmarshalIssuerDelegation rejects malformed, non-canonical and incomplete
+// envelopes. Cryptographic trust is established later by MasterIssuerResolver.
+func UnmarshalIssuerDelegation(encoded []byte) (IssuerDelegation, error) {
+	if len(encoded) == 0 || len(encoded) > maxIssuerDelegationBytes {
+		return IssuerDelegation{}, errors.New("Issuer delegation envelope size is invalid")
+	}
+	var envelope issuerDelegationEnvelope
+	if err := decoder.Unmarshal(encoded, &envelope); err != nil {
+		return IssuerDelegation{}, fmt.Errorf("decode Issuer delegation envelope: %w", err)
+	}
+	canonical, err := encoder.Marshal(envelope)
+	if err != nil || !bytes.Equal(canonical, encoded) {
+		return IssuerDelegation{}, errors.New("Issuer delegation envelope is not deterministic CBOR")
+	}
+	delegation := IssuerDelegation{
+		Ed25519Signature: append([]byte(nil), envelope.Ed25519Signature...),
+		MLDSA65Signature: append([]byte(nil), envelope.MLDSA65Signature...),
+	}
+	if err := validateIssuerDelegationEnvelope(delegation); err != nil {
+		return IssuerDelegation{}, err
+	}
+	return delegation, nil
+}
+
+func validateIssuerDelegationEnvelope(delegation IssuerDelegation) error {
+	if len(delegation.Ed25519Signature) == 0 || len(delegation.Ed25519Signature) > maxIssuerDelegationBytes ||
+		len(delegation.MLDSA65Signature) == 0 || len(delegation.MLDSA65Signature) > maxIssuerDelegationBytes {
+		return errors.New("Issuer delegation must contain both bounded Master signatures")
+	}
+	return nil
+}
