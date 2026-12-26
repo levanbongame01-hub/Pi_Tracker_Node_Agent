@@ -1337,3 +1337,19 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất chính sách nghiệp vụ; chưa triển khai hoặc kiểm thử.**
 - **Phạm vi cần tuân thủ khi thiết kế:** Không được diễn giải việc cài lại thành khôi phục danh tính cũ. Các quy tắc mạng hiện hành về membership, offline và tự rời Ring vẫn áp dụng; việc Agent mất kết nối đơn thuần không tự động chứng minh Agent đã rời Ring theo #047. Cơ chế phát tín hiệu rời mạng khi người dùng chủ động xóa Agent chỉ được đặc tả trong phạm vi hành vi đã thống nhất, không tự suy diễn thêm.
 - **Liên hệ:** #023, #047, #049–#050, #069–#072; phân biệt Identity Certificate, Agent Identity Key và Ring Membership Evidence.
+
+## #076 — 2026-12-26: Agent tự tạo Agent ID và Agent Key Pair ngay trên máy khi cài đặt lần đầu
+
+- **Hạng mục:** Chốt nơi tạo Agent ID và cặp khóa danh tính; quy trình đăng ký hồ sơ Agent với Cloud.
+- **Quyết định người dùng đã xác nhận (phương án A):**
+  - Khi cài đặt/khởi tạo lần đầu, chính Agent tự tạo Agent ID độc lập và Agent Key Pair ngay trên máy đang chạy Agent; không chờ Cloud cấp Agent ID.
+  - Agent ID là mã định danh logic độc lập, không được suy ra từ Agent Public Key hoặc Agent Private Key. Agent Key Pair là bằng chứng mật mã gắn với danh tính đó.
+  - Agent Private Key được tạo và bảo vệ cục bộ; không gửi lên Cloud, không gửi cho Agent khác và không ghi vào log/cấu hình/cơ sở dữ liệu dưới dạng rõ.
+  - Sau khi tạo danh tính, Agent đăng ký với Cloud bằng Agent ID, Agent Public Key và bằng chứng mật mã chứng minh đang nắm giữ Agent Private Key tương ứng (proof of possession/challenge-response). Cloud xác minh rồi tạo/lưu hồ sơ Agent chính thức và liên kết hồ sơ với danh tính đã đăng ký.
+  - Cloud là nơi quản lý hồ sơ và trạng thái đăng ký, không phải nơi tạo hoặc nắm giữ Agent Private Key. Token thông báo/định tuyến vẫn chỉ phục vụ liên lạc, không thay thế Agent ID hay bằng chứng sở hữu khóa.
+  - Cloud phải bảo đảm Agent ID duy nhất trong hồ sơ đăng ký. Nếu phát hiện va chạm ID khi đăng ký, Agent phải tạo Agent ID khác và thực hiện đăng ký lại; không tự ý đổi ID của một hồ sơ đã đăng ký hợp lệ.
+  - Tiếp tục giữ yêu cầu chống sao chép/nhân bản tại #062: việc một bản sao có cùng Agent ID xuất hiện không được mặc nhiên công nhận là một Agent độc lập hợp lệ. Proof of possession chứng minh quyền kiểm soát khóa, nhưng không tự phân biệt được hai bản sao cùng giữ một bộ dữ liệu/khóa. Cơ chế phát hiện xung đột đồng thời và xác định phiên bản hợp lệ cần được đặc tả riêng, không coi UNIQUE Agent ID hoặc fingerprint phần cứng đơn lẻ là giải pháp hoàn chỉnh.
+  - Theo #075, nếu mất toàn bộ dữ liệu cần thiết của Agent thì người dùng xóa Agent cũ và cài mới; Agent mới tự tạo Agent ID và Agent Key Pair mới. Không khôi phục danh tính cũ.
+- **Lý do:** Agent có thể hình thành danh tính ngay cả khi Cloud tạm thời không sẵn sàng; khóa riêng luôn nằm trong quyền kiểm soát cục bộ của Agent; Cloud vẫn duy trì hồ sơ chính thức để quản lý và cấp chứng chỉ.
+- **Trạng thái:** **Đã chốt phương án tạo danh tính tại Agent và đăng ký hồ sơ với Cloud; giao thức đăng ký, định dạng Agent ID, xử lý xung đột/nhân bản, lưu trữ khóa an toàn, chứng chỉ và kiểm thử vẫn cần được thiết kế. Chưa triển khai.**
+- **Liên hệ:** Cụ thể hóa phần còn mở tại #062; phối hợp #061, #069–#072 và #075. Không thay đổi chính sách membership, Service Certificate hoặc quy tắc Agent tự chịu trách nhiệm dữ liệu.
