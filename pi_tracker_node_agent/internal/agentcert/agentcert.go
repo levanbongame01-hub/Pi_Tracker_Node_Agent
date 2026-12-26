@@ -429,6 +429,27 @@ func (s localIdentitySigner) Sign(_ io.Reader, content []byte) ([]byte, error) {
 	return signature, nil
 }
 
+type localPQIdentitySigner struct{ id IdentitySigner }
+
+func (s localPQIdentitySigner) Algorithm() cose.Algorithm { return coseAlgorithmMLDSA65 }
+func (s localPQIdentitySigner) Sign(_ io.Reader, content []byte) ([]byte, error) {
+	return s.id.SignPostQuantum(content)
+}
+
+type issuerPQSigner struct{ key *pqsignature.PrivateKey }
+
+func (s issuerPQSigner) Algorithm() cose.Algorithm { return coseAlgorithmMLDSA65 }
+func (s issuerPQSigner) Sign(_ io.Reader, content []byte) ([]byte, error) {
+	return s.key.Sign(content)
+}
+
+type localMLDSA65Verifier struct{ publicKey []byte }
+
+func (v localMLDSA65Verifier) Algorithm() cose.Algorithm { return coseAlgorithmMLDSA65 }
+func (v localMLDSA65Verifier) Verify(content, signature []byte) error {
+	return pqsignature.Verify(v.publicKey, content, signature)
+}
+
 func signCOSE(payload []byte, signer cose.Signer, keyID string) ([]byte, error) {
 	return cose.Sign1(rand.Reader, signer, cose.Headers{
 		Protected: cose.ProtectedHeader{
@@ -438,13 +459,29 @@ func signCOSE(payload []byte, signer cose.Signer, keyID string) ([]byte, error) 
 	}, payload, nil)
 }
 
+func signMLDSACOSE(payload []byte, signer cose.Signer, keyID string) ([]byte, error) {
+	return cose.Sign1(rand.Reader, signer, cose.Headers{
+		Protected: cose.ProtectedHeader{
+			cose.HeaderLabelAlgorithm: coseAlgorithmMLDSA65,
+			cose.HeaderLabelKeyID:     []byte(keyID),
+		},
+	}, payload, nil)
+}
+
 func verifySubkeyBinding(profile Profile) error {
 	if err := verifyCOSE(profile.SubkeyBinding, ed25519.PublicKey(profile.IdentityPublicKey), profile.IdentityKeyID); err != nil {
+		return err
+	}
+	if err := verifyMLDSACOSE(profile.PQSubkeyBinding, profile.PQSignaturePublicKey, profile.PQSignatureKeyID); err != nil {
 		return err
 	}
 	payloadBytes, err := decodeCanonical(profile.SubkeyBinding, maxCertificateBytes)
 	if err != nil {
 		return err
+	}
+	pqPayloadBytes, err := decodeCanonical(profile.PQSubkeyBinding, maxCertificateBytes)
+	if err != nil || !bytes.Equal(payloadBytes, pqPayloadBytes) {
+		return errors.New("classical and post-quantum subkey bindings do not sign the same payload")
 	}
 	var binding subkeyBindingPayload
 	if err := decoder.Unmarshal(payloadBytes, &binding); err != nil {
@@ -459,6 +496,7 @@ func verifySubkeyBinding(profile Profile) error {
 		IdentityKeyID:       profile.IdentityKeyID,
 		EncryptionPublicKey: profile.EncryptionPublicKey,
 		EncryptionKeyID:     profile.EncryptionKeyID, ProfileRevision: profile.Revision,
+		PQSignatureKeyID: profile.PQSignatureKeyID,
 	}
 	if !equalPayload(binding, expected) {
 		return errors.New("subkey binding claims do not match the Agent profile")
@@ -466,37 +504,59 @@ func verifySubkeyBinding(profile Profile) error {
 	return nil
 }
 
-func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID string) error {
+func decodeCOSE(encoded []byte, expectedAlgorithm cose.Algorithm, expectedKeyID string) (*cose.Sign1Message, error) {
 	if len(encoded) == 0 || len(encoded) > maxCertificateBytes {
-		return errors.New("COSE object size is invalid")
+		return nil, errors.New("COSE object size is invalid")
 	}
 	var message cose.Sign1Message
 	if err := message.UnmarshalCBOR(encoded); err != nil {
-		return fmt.Errorf("decode COSE_Sign1: %w", err)
+		return nil, fmt.Errorf("decode COSE_Sign1: %w", err)
 	}
 	canonical, err := message.MarshalCBOR()
 	if err != nil || !bytes.Equal(canonical, encoded) {
-		return errors.New("COSE_Sign1 object is not in deterministic CBOR form")
+		return nil, errors.New("COSE_Sign1 object is not in deterministic CBOR form")
 	}
 	algorithm, err := message.Headers.Protected.Algorithm()
-	if err != nil || algorithm != cose.AlgorithmEdDSA {
-		return errors.New("COSE protected algorithm must be EdDSA")
+	if err != nil || algorithm != expectedAlgorithm {
+		return nil, errors.New("COSE protected algorithm does not match the required signature algorithm")
 	}
 	keyID, ok := message.Headers.Protected[cose.HeaderLabelKeyID].([]byte)
 	if !ok || !bytes.Equal(keyID, []byte(expectedKeyID)) {
-		return errors.New("COSE protected key ID does not match the expected signer")
+		return nil, errors.New("COSE protected key ID does not match the expected signer")
 	}
 	if len(message.Headers.Protected) != 2 {
-		return errors.New("unexpected COSE protected header parameter")
+		return nil, errors.New("unexpected COSE protected header parameter")
 	}
 	if len(message.Headers.Unprotected) != 0 {
-		return errors.New("COSE unprotected headers are not allowed in identity objects")
+		return nil, errors.New("COSE unprotected headers are not allowed in identity objects")
+	}
+	if len(message.Payload) == 0 || len(message.Payload) > maxCertificateBytes {
+		return nil, errors.New("COSE payload size is invalid")
+	}
+	return &message, nil
+}
+
+func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID string) error {
+	message, err := decodeCOSE(encoded, cose.AlgorithmEdDSA, expectedKeyID)
+	if err != nil {
+		return err
 	}
 	verifier, err := cose.NewVerifier(cose.AlgorithmEdDSA, publicKey)
 	if err != nil {
 		return err
 	}
 	return message.Verify(nil, verifier)
+}
+
+func verifyMLDSACOSE(encoded, publicKey []byte, expectedKeyID string) error {
+	if _, err := pqsignature.KeyID(publicKey); err != nil {
+		return err
+	}
+	message, err := decodeCOSE(encoded, coseAlgorithmMLDSA65, expectedKeyID)
+	if err != nil {
+		return err
+	}
+	return message.Verify(nil, localMLDSA65Verifier{publicKey: append([]byte(nil), publicKey...)})
 }
 
 func decodeCanonical(encoded []byte, limit int) ([]byte, error) {
