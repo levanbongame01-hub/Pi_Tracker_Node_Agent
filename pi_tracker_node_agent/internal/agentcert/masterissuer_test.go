@@ -5,8 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"testing"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
@@ -14,7 +14,7 @@ import (
 
 type delegationSourceFixture struct {
 	items []IssuerDelegation
-	err error
+	err   error
 }
 
 func (s delegationSourceFixture) FindIssuerDelegations(string) ([]IssuerDelegation, error) {
@@ -28,18 +28,20 @@ func (r delegationRevocationFixture) CheckIssuerDelegation(string, time.Time) er
 }
 
 type masterIssuerFixture struct {
-	anchor MasterTrustAnchor
+	anchor     MasterTrustAnchor
 	delegation IssuerDelegation
-	issuerID string
-	issuerEd ed25519.PublicKey
-	issuerPQ []byte
-	now time.Time
+	issuerID   string
+	issuerEd   ed25519.PublicKey
+	issuerPQ   []byte
+	now        time.Time
 }
 
 func newMasterIssuerFixture(t *testing.T) masterIssuerFixture {
 	t.Helper()
 	masterEdPublic, masterEdPrivate, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	masterPQ, err := pqsignature.Generate()
 	if err != nil { t.Fatal(err) }
 	issuerEdPublic, issuerEdPrivate, err := ed25519.GenerateKey(rand.Reader)
@@ -47,21 +49,23 @@ func newMasterIssuerFixture(t *testing.T) masterIssuerFixture {
 	issuerPQ, err := pqsignature.Generate()
 	if err != nil { t.Fatal(err) }
 	issuerIDBytes := make([]byte, 32)
-	if _, err := rand.Read(issuerIDBytes); err != nil { t.Fatal(err) }
+	if _, err := rand.Read(issuerIDBytes); err != nil {
+		t.Fatal(err)
+	}
 	issuerID := hex.EncodeToString(issuerIDBytes)
 	now := time.Now().UTC().Truncate(time.Second)
 	delegation, err := IssueIssuerDelegation(IssuerDelegationClaims{
-		IssuerID: issuerID,
+		IssuerID:               issuerID,
 		IssuerEd25519PublicKey: issuerEdPublic,
 		IssuerMLDSA65PublicKey: issuerPQ.PublicKey(),
-		Scopes: []string{ScopeIdentityCertificate},
-		NotBefore: now.Add(-time.Minute),
+		Scopes:                 []string{ScopeIdentityCertificate},
+		NotBefore:              now.Add(-time.Minute),
 		NotAfter: now.Add(time.Hour),
 	}, masterEdPrivate, masterPQ)
 	if err != nil { t.Fatal(err) }
 	_ = issuerEdPrivate
 	return masterIssuerFixture{
-		anchor: MasterTrustAnchor{Ed25519: masterEdPublic, MLDSA65: masterPQ.PublicKey()},
+		anchor:     MasterTrustAnchor{Ed25519: masterEdPublic, MLDSA65: masterPQ.PublicKey()},
 		delegation: delegation, issuerID: issuerID,
 		issuerEd: issuerEdPublic, issuerPQ: issuerPQ.PublicKey(), now: now,
 	}
@@ -156,14 +160,18 @@ func TestIssueIssuerDelegationRejectsUnsupportedScope(t *testing.T) {
 	issuerPQ, err := pqsignature.Generate()
 	if err != nil { t.Fatal(err) }
 	idBytes := make([]byte, 32)
-	if _, err := rand.Read(idBytes); err != nil { t.Fatal(err) }
+	if _, err := rand.Read(idBytes); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC()
 	_, err = IssueIssuerDelegation(IssuerDelegationClaims{
 		IssuerID: hex.EncodeToString(idBytes), IssuerEd25519PublicKey: issuerEd,
 		IssuerMLDSA65PublicKey: issuerPQ.PublicKey(), Scopes: []string{"all"},
 		NotBefore: now, NotAfter: now.Add(time.Hour),
 	}, masterEdPrivate, masterPQ)
-	if err == nil { t.Fatal("unsupported broad Issuer scope was accepted") }
+	if err == nil {
+		t.Fatal("unsupported broad Issuer scope was accepted")
+	}
 }
 
 func TestNewMasterIssuerResolverRequiresEveryTrustDependency(t *testing.T) {
@@ -188,18 +196,20 @@ func TestIssuerDelegationDeterministicCBORRoundTrip(t *testing.T) {
 func TestValidateFollowsMasterAuthorizationChain(t *testing.T) {
 	profile, issuer, resolverKey := testProfile(t)
 	parts := strings.Split(resolverKey, ":")
-	if len(parts) != 3 { t.Fatal("test issuer key reference is malformed") }
+	if len(parts) != 3 {
+		t.Fatal("test issuer key reference is malformed")
+	}
 	masterEdPublic, masterEdPrivate, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil { t.Fatal(err) }
 	masterPQ, err := pqsignature.Generate()
 	if err != nil { t.Fatal(err) }
 	now := time.Now().UTC().Truncate(time.Second)
 	delegation, err := IssueIssuerDelegation(IssuerDelegationClaims{
-		IssuerID: parts[0],
+		IssuerID:               parts[0],
 		IssuerEd25519PublicKey: issuer.edPrivate.Public().(ed25519.PublicKey),
 		IssuerMLDSA65PublicKey: issuer.pqPrivate.PublicKey(),
 		Scopes: []string{ScopeIdentityCertificate},
-		NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour),
+		NotBefore:              now.Add(-time.Minute), NotAfter: now.Add(time.Hour),
 	}, masterEdPrivate, masterPQ)
 	if err != nil { t.Fatal(err) }
 	resolver, err := NewMasterIssuerResolver(
@@ -211,7 +221,9 @@ func TestValidateFollowsMasterAuthorizationChain(t *testing.T) {
 	_, err = Validate(profile, ValidationPolicy{
 		Issuers: resolver,
 		Revocations: StaticRevocationChecker{Revoked: map[string]bool{}},
-		Now: func() time.Time { return now },
+		Now:         func() time.Time { return now },
 	})
-	if err != nil { t.Fatalf("identity certificate did not validate through Master authorization chain: %v", err) }
+	if err != nil {
+		t.Fatalf("identity certificate did not validate through Master authorization chain: %v", err)
+	}
 }
