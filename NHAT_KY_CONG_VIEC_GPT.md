@@ -596,3 +596,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI run #144 (ID 51948288182, commit e6068d09b3065720a98e3df28f3b8a58f239bb0e) completed/success: Linux race tests, vet, build, Docker, multiarch OCI, ARM64 QEMU runtime, lifecycle và volume fail-closed đều đạt; Windows unit tests, vet và build đều đạt.
 - **Giới hạn:** X25519 public key hiện do caller cung cấp; chưa tạo/lưu Encryption Private Key trong SecureStore. Chưa có concrete Master-signed Authorized Issuer delegation resolver, signed revocation checkpoint/delta, certificate lifecycle hoặc tích hợp với agentauth/libp2p. Chưa phải P2P production-ready.
 - **Bước tiếp theo:** tích hợp Agent tự sinh và lưu X25519 subkey trong SecureStore theo fail-closed, sau đó xây xác minh Master-signed Issuer Delegation và signed revocation state trước khi kết nối certificate validator với challenge-response.
+
+
+## 2026-12-26 — Tích hợp X25519 subkey vào Agent Identity và SecureStore
+- Mở rộng Identity để tự sinh Ed25519 Identity Key và X25519 Encryption Subkey độc lập trong lần khởi tạo đầu tiên.
+- X25519 private key được ghi vào encrypted record riêng identity-x25519 trong SecureStore; public key chỉ được trả qua accessor bản sao, không có accessor private key.
+- Restart tải và xác thực cả hai private key. Thiếu/mất/hỏng X25519 record của Agent ID hiện hữu làm startup fail-closed, không tự sinh key mới.
+- Chuyển agentcert.NewProfile sang lấy X25519 public key trực tiếp từ Identity; caller không thể truyền một encryption public key thay thế vào API tạo profile.
+- Bổ sung tests xác nhận X25519 public key ổn định sau restart, accessor trả bản sao, và mất record không được tái tạo. Agentcert tests tiếp tục kiểm tra binding và low-order point.
+- CI run #152 (ID 51948787333, commit 7aa35822eb46dc343e46acc925fe4a0183490b6e) completed/success: Linux race tests, vet, build, Docker, multiarch OCI, ARM64 QEMU runtime, lifecycle và volume fail-closed; Windows tests, vet, build đều đạt.
+- **Giới hạn:** chưa có thao tác ECDH dùng subkey để mã hóa payload, chưa có HPKE/envelope encryption. Không tuyên bố data encryption protocol đã hoàn thành.
