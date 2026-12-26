@@ -251,11 +251,11 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 	}
 	payload := certificatePayload{
 		Version: CertificateVersion, AgentID: profile.AgentID,
-		IdentityPublicKey:    append([]byte(nil), profile.IdentityPublicKey...),
-		IdentityKeyID:        profile.IdentityKeyID,
-		EncryptionPublicKey:  append([]byte(nil), profile.EncryptionPublicKey...),
-		EncryptionKeyID:      profile.EncryptionKeyID,
-		ProfileRevision:      profile.Revision,
+		IdentityPublicKey:   append([]byte(nil), profile.IdentityPublicKey...),
+		IdentityKeyID:       profile.IdentityKeyID,
+		EncryptionPublicKey: append([]byte(nil), profile.EncryptionPublicKey...),
+		EncryptionKeyID:     profile.EncryptionKeyID,
+		ProfileRevision:     profile.Revision,
 		Serial:               hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
 		NotBefore:            notBeforeUnix, NotAfter: notAfterUnix,
 		PQSignaturePublicKey: append([]byte(nil), profile.PQSignaturePublicKey...),
@@ -366,9 +366,9 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		return VerifiedIdentity{}, fmt.Errorf("identity certificate revocation status is not acceptable: %w", err)
 	}
 	return VerifiedIdentity{
-		AgentID:             cert.AgentID,
-		IdentityPublicKey:   append(ed25519.PublicKey(nil), cert.IdentityPublicKey...),
-		EncryptionPublicKey: append([]byte(nil), cert.EncryptionPublicKey...),
+		AgentID:              cert.AgentID,
+		IdentityPublicKey:    append(ed25519.PublicKey(nil), cert.IdentityPublicKey...),
+		EncryptionPublicKey:  append([]byte(nil), cert.EncryptionPublicKey...),
 		PQSignaturePublicKey: append([]byte(nil), cert.PQSignaturePublicKey...),
 		IdentityKeyID: cert.IdentityKeyID, EncryptionKeyID: cert.EncryptionKeyID,
 		PQSignatureKeyID: cert.PQSignatureKeyID,
