@@ -1697,3 +1697,16 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - `ValidateMessageProfile` hiện chỉ kiểm tra profile truyền tải hợp lệ, không thay thế xác minh chữ ký đối tượng. Caller vẫn phải xác minh chữ ký/ủy quyền trước khi sử dụng chứng chỉ, quyền hạn hoặc bằng chứng.
 - Bổ sung tests cho default classical transport trên mọi message class, kể cả service certificate; profile hybrid vẫn có thể được chọn tường minh.
 - **Trạng thái:** Đã cập nhật code và tests. Chờ CI xác nhận; chưa tích hợp P2P/QUIC/libp2p thực tế và chưa có production Master trust resolver.
+
+
+## 2026-12-26 — Master-rooted Issuer delegation resolver (#099)
+- Bổ sung internal/agentcert/masterissuer.go:
+  - Master trust anchor bắt buộc có cả Ed25519 và ML-DSA-65 public key; không chấp nhận root chỉ có chữ ký cổ điển.
+  - IssueIssuerDelegation tạo văn bản ủy quyền có cùng payload deterministic CBOR, được Master ký kép Ed25519 + ML-DSA-65.
+  - Delegation ràng buộc Issuer ID, cặp public key của Issuer, phạm vi, thời hạn, serial và Key ID của cả hai khóa Master.
+  - MasterIssuerResolver chỉ trả Issuer keys sau khi xác minh cả hai chữ ký Master, đúng Master trust anchor, đúng Issuer ID/Key IDs, đúng scope identity-certificate, thời hạn và trạng thái thu hồi. Không có fallback nếu thiếu/sai chữ ký PQ.
+  - Có interface nguồn cung cấp delegation và bộ kiểm tra thu hồi; trạng thái không rõ/lỗi kiểm tra thu hồi bị từ chối.
+  - Bổ sung deterministic CBOR marshal/unmarshal cho delegation để có thể lưu/truyền dưới dạng dữ liệu công khai có chữ ký.
+- Bổ sung tests cho xác minh kép thành công, chữ ký PQ bị sửa/thiếu, Master không tin cậy, delegation hết hạn, lỗi trạng thái thu hồi, scope không hỗ trợ, CBOR round-trip và tích hợp Validate chứng chỉ Agent qua chuỗi Master → Issuer → Agent.
+- Phạm vi hiện tại: resolver đã hỗ trợ xác minh delegation trực tiếp từ Master cho Issuer phát hành Agent Identity Certificate. Chưa triển khai nguồn delegation production từ Cloud/cache, cơ chế phân phối/luân chuyển Master trust anchor, cũng chưa mở rộng scope sang chứng chỉ gói dịch vụ, cập nhật hoặc các loại chứng chỉ khác.
+- Trạng thái: Code và tests đã được đưa lên GitHub; đang chờ CI xác nhận. Chưa tuyên bố production-ready.
