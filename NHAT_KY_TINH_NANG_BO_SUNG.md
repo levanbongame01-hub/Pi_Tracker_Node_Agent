@@ -1298,3 +1298,22 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Phân tán tải tiếp nhận Agent mới, giảm điểm nghẽn và phụ thuộc vào Ring đầu tiên, tăng khả năng tìm được Ring phù hợp, đồng thời giữ nguyên cơ chế xác thực, đồng thuận và an toàn cấu trúc đã thống nhất.
 - **Trạng thái:** **Nguyên tắc kiến trúc và phạm vi áp dụng đã được người dùng đồng ý; chưa triển khai hoặc kiểm thử.** Cần đặc tả tiếp cơ chế quảng bá/kiểm chứng trạng thái Ring và capacity, truy vấn DHT, rate limit, admission request, xử lý Ring đầy và kiểm thử tải khi mạng mở rộng.
 - **Liên hệ:** Cập nhật phạm vi #019–#020, #047 và #049; phối hợp #015–#018 về lịch sử Ring khởi sinh, #070–#072 về xác thực danh tính/membership và kiến trúc P2P/libp2p/Kademlia DHT.
+
+## #074 — 2026-12-26: Giới hạn kết nối P2P Incoming/Outgoing cho mỗi Agent
+
+- **Hạng mục:** Thiết lập giới hạn số kết nối P2P chủ động và tiếp nhận trên từng Agent để cân bằng tốc độ lan truyền, khả năng liên lạc và mức tiêu thụ tài nguyên khi mạng mở rộng đến hàng triệu Agent.
+- **Quyết định đã được người dùng xác nhận:**
+  - Mỗi Agent có giới hạn mặc định tối đa **8 Outgoing connections** và **8 Incoming connections**.
+  - Tổng số kết nối P2P đã thiết lập tối đa theo cấu hình mặc định là **16 kết nối trên mỗi Agent**.
+  - Outgoing được tính theo phía Agent chủ động khởi tạo phiên kết nối; Incoming được tính theo phía Agent tiếp nhận phiên kết nối. Sau khi thiết lập, một phiên kết nối P2P có thể truyền dữ liệu hai chiều; hai thuật ngữ này không giới hạn hướng gửi/nhận dữ liệu.
+  - Kết nối qua Relay vẫn phải được tính vào hạn mức kết nối tương ứng, không được dùng Relay để né giới hạn số kết nối.
+  - Agent không bắt buộc phải lấp đầy cả 8+8 kết nối mới được hoạt động. Bộ quản lý kết nối có thể duy trì ít hơn khi thiếu Peer phù hợp hoặc khi tài nguyên/chất lượng mạng không đáp ứng.
+  - Cơ chế tự điều chỉnh theo CPU, RAM, băng thông và chất lượng mạng chỉ được giảm số kết nối dưới mức trần cấu hình; không được tự ý vượt quá 8 Outgoing hoặc 8 Incoming.
+- **Nguyên tắc vận hành và an toàn:**
+  - Chống kết nối trùng giữa cùng hai Agent; xử lý trường hợp hai bên đồng thời khởi tạo kết nối để chỉ giữ một phiên hợp lệ theo quy tắc định danh/định hướng kết nối.
+  - Kiểm tra danh tính và bằng chứng mật mã của Agent trước khi cấp quyền trao đổi dữ liệu được bảo vệ; áp dụng rate limit và giới hạn tài nguyên cho yêu cầu kết nối đang chờ để chống flood.
+  - Theo dõi chất lượng Peer, phát hiện kết nối lỗi và tìm Peer thay thế trong hạn mức; phân tán Peer theo nhiều nguồn/đường mạng để giảm nguy cơ phụ thuộc một nhóm hoặc bị Eclipse.
+  - Ưu tiên kết nối trực tiếp; dùng NAT traversal và Circuit Relay khi cần. Việc chọn Peer, duy trì kết nối và chuyển tiếp thông tin phải phối hợp với Kademlia DHT, GossipSub và Request–Response; tăng số kết nối không thay thế việc tối ưu thuật toán lan truyền.
+  - Không yêu cầu mọi Agent trong cùng Ring kết nối trực tiếp với nhau; không thiết lập full mesh toàn Ring hoặc toàn mạng.
+- **Phạm vi và trạng thái:** **Giới hạn mặc định 8 Incoming + 8 Outgoing đã được người dùng chốt về mặt thiết kế.** Đây là cấu hình khởi đầu cần benchmark và mô phỏng tải ở nhiều quy mô, loại phần cứng, băng thông và điều kiện NAT; chưa phải kết quả tối ưu đã được chứng minh, chưa triển khai hoặc kiểm thử. Việc thay đổi hạn mức trong tương lai phải dựa trên số liệu đo và không được làm mất nguyên tắc giới hạn tài nguyên.
+- **Liên hệ:** Kiến trúc P2P/libp2p, Kademlia DHT, GossipSub, Request–Response, QUIC/TLS 1.3, AutoNAT, Hole Punching và Circuit Relay; phối hợp #070–#073 về xác thực Agent, membership và mở rộng Ring.
