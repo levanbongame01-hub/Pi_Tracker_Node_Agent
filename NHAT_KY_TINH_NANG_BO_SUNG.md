@@ -1629,11 +1629,11 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - API không cung cấp accessor private key dạng đầy đủ; chỉ có seed copy để lớp Identity/SecureStore tích hợp ở bước tiếp theo. Seed phải được lưu trong SecureStore, không được đưa vào profile/log/network.
 - Transcript phải được caller domain-separate; primitive hiện dùng context rỗng nhất quán ở sign/verify. Không tự định nghĩa COSE algorithm identifier; bước COSE sẽ tuân RFC 9964.
 - Unit tests: round-trip sign/verify, khôi phục cùng public key từ seed, chữ ký sai nội dung/bị sửa, key ID ổn định, từ chối độ dài/encoding sai.
-- Hai commit tạo source và tests: `77487d2bd706ae72f82374a234a30f0c3e893daf`, `3c2e5add18057b0418db36edc2184209b019b971`. CI #156 và #157 đã được kích hoạt, **đang chạy; chưa kết luận đạt**.
-- Đây mới là primitive độc lập; chưa tích hợp khóa ML-DSA vào Identity, certificate, issuer, agentauth hoặc wire protocol; không thay đổi khóa/định danh hiện hữu.
+- Hai commit tạo source và tests: `77487d2bd706ae72f82374a234a30f0c3e893daf`, `3c2e5add18057b0418db36edc2184209b019b971`. CI #156/#157 ban đầu dừng ở kiểm tra gofmt; sau khi sửa, CI #159 completed/success xác nhận primitive ML-DSA-65.
+- Khóa ML-DSA sau đó được tích hợp vào Identity/SecureStore ở #092; chữ ký kép Ed25519 + ML-DSA-65 được tích hợp vào Profile/Certificate ở #093. Agentauth và ML-KEM/TLS vẫn là các bước sau.
 
 
-### Bổ sung quản lý khóa ký hậu lượng tử trong Agent Identity (#092) — CI đang xác nhận
+### Bổ sung quản lý khóa ký hậu lượng tử trong Agent Identity (#092) — CI đã đạt
 - Mở rộng `internal/identity` để mỗi Agent có thêm cặp khóa ML-DSA-65; giữ nguyên Agent ID, Ed25519 identity key và X25519 encryption subkey.
 - Seed ML-DSA-65 32 byte được lưu trong encrypted SecureStore record riêng `identity-pq-mldsa65`; không có accessor private key. API chỉ cung cấp public key bản sao, Key ID và hàm ký ML-DSA-65.
 - Thêm migration có kiểm soát cho Agent đã tồn tại: nếu chưa có PQ key và chưa có migration marker, Agent tạo khóa PQ mới mà không đổi Agent ID/Ed25519 key. Sau khi marker đã tồn tại, nếu PQ key mất/hỏng thì startup fail-closed, không tự sinh khóa thay thế.
@@ -1641,3 +1641,15 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success, xác nhận primitive ML-DSA-65.
 - CI #160–#163 có lỗi ở các bước định dạng hoặc import test; đã sửa theo log CI. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) completed/success. Linux và Windows đều đạt; Linux bao gồm race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed checks. Windows unit tests, vet và executable build đều đạt.
 - **Giới hạn:** chưa dùng chữ ký kép Ed25519 + ML-DSA trong certificate/agentauth; chưa đổi COSE profile hoặc wire format; chưa triển khai ML-KEM/TLS. Không có thay đổi P2P/Ring.
+
+
+### Profile/Identity Certificate chữ ký kép Ed25519 + ML-DSA-65 (#093) — CI đã đạt
+- Nâng Profile, Identity Certificate và Subkey Binding lên version 2; validator chỉ chấp nhận version 2 và bắt buộc cả hai chữ ký, không có đường fallback classical-only.
+- Agent tự ký Subkey Binding bằng Ed25519 và ML-DSA-65 trên cùng payload deterministic CBOR; cả hai COSE_Sign1 được kiểm tra riêng, protected headers yêu cầu đúng algorithm và Key ID, unprotected headers bị từ chối.
+- Issuer phải ký cùng certificate payload bằng Ed25519 và ML-DSA-65. IssuerResolver được thay đổi để chỉ trả về cặp public key tin cậy; thiếu/không khớp PQ key hoặc chữ ký đều fail-closed.
+- Dùng COSE algorithm identifier ML-DSA-65 `-49` theo RFC 9964 qua custom go-cose Signer/Verifier interface; không tự định nghĩa algorithm identifier. ML-DSA context rỗng nhất quán ở sign/verify.
+- Certificate payload gắn Agent ML-DSA public key và Key ID; hai certificate COSE phải mang cùng payload byte-for-byte. Tăng giới hạn kích thước có kiểm soát để chứa public key/chữ ký hậu lượng tử.
+- Tests: xác minh profile/cert hợp lệ; sửa Ed hoặc PQ signature; thiếu PQ subkey binding/cert; issuer trust thiếu PQ key; thay đổi profile về version 1; hai chữ ký certificate ký payload khác nhau; deterministic CBOR round trip.
+- Source cuối: `b184d43d028c74ed49facf83865a4a901c9ec92c`; test updates: `8b232fe51da55123c7f7fcc1832b10e9e52b1baf`, `aa850505a9267fadce7efd9186bc570cdf5c2c3e`, `329f7912435907483401ef1a2104a79cac5fc63d`, `de0111c11f172d594c21f998a6db813ec9a724cb`, `da7900196f47dbe5b36556f61da6686ed8c9225a`.
+- CI #178 (ID `51951438324`, commit `b184d43d028c74ed49facf83865a4a901c9ec92c`) completed/success: Linux race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU, lifecycle và named-volume/key-loss fail-closed đều đạt; Windows unit tests, vet và executable build đều đạt.
+- **Chưa làm:** chưa nâng agentauth challenge-response sang dual signature; chưa có production Master-signed Issuer trust/delegation resolver; chưa triển khai ML-KEM-768/X25519 hybrid key establishment/TLS. Không thay đổi P2P/Ring hoặc Pi Node.
