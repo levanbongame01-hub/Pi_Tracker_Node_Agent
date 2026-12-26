@@ -438,3 +438,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - **Trạng thái:** Chưa biết port mapping trên máy người dùng; chưa kiểm thử host.docker.internal → Pi Node thực tế. Horizon endpoint vẫn mặc định rỗng và monitoring tắt. Không được bật endpoint chỉ dựa trên ví dụ 31401.
 - README commit: `88f75dabcf3ad79a2b59952b21d8033b017eafc7`.
 - **Bước kế tiếp:** nhờ người dùng chạy đúng một lệnh đọc metadata trong README và gửi riêng dòng Pi Node; sau đó đánh giá port mapping hiện hữu. Nếu không có mapping an toàn/phù hợp, giữ monitoring disabled, không sửa Pi Node.
+
+
+## 2026-12-26 — Windows native CI: phân tích lỗi permission sau directory sync
+- Run #89: Linux job hoàn tất thành công (gofmt, tests, vet, build, Docker build, lifecycle và volume/fail-closed tests). Windows job đã vượt qua lỗi `dir.Sync()` sau khi có build-tag implementation riêng, nhưng lộ ra khác biệt Unix mode bits/Windows ACL: `Mode().Perm()&0077` không phải phép kiểm tra ACL Windows; các test identity/securestore bị từ chối.
+- Đã tách permission helpers theo nền tảng: Unix vẫn đặt và kiểm tra mode riêng tư; Windows native build dùng ACL kế thừa, không kiểm tra Unix mode bits và không tuyên bố tự harden ACL. Phạm vi triển khai vẫn là Linux Docker volumes theo #081; CI Windows chỉ kiểm tra tính tương thích native, không thay thế kiểm thử Docker Desktop của người dùng.
+- Đã ghi nhận #087 trong feature log. Các thay đổi không chạm thuật toán AES-GCM, định dạng ciphertext, khóa Agent hay fail-closed.
+- **Trạng thái:** Các commit sửa permission vừa được đẩy; cần chờ CI mới. Chưa xác nhận Windows tests/vet/exe build đạt. Run #89 Linux job xanh, Windows job thất bại trước thay đổi permission helpers.
+- **Tiếp theo:** theo dõi CI mới; nếu Windows test vẫn fail, đọc log cụ thể và sửa đúng nguyên nhân. Sau khi CI hai nền tảng xanh, mới cân nhắc bước Docker Desktop; không bật Horizon endpoint khi chưa biết port mapping host hiện hữu.
