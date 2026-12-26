@@ -23,16 +23,16 @@ type UnavailableReason string
 const (
 	ReasonSourceNotConfigured UnavailableReason = "source_not_configured"
 	ReasonMetricNotSupported  UnavailableReason = "metric_not_supported"
-	ReasonPermissionDenied   UnavailableReason = "permission_denied"
-	ReasonSourceUnreachable  UnavailableReason = "source_unreachable"
-	ReasonNotReported        UnavailableReason = "not_reported"
+	ReasonPermissionDenied    UnavailableReason = "permission_denied"
+	ReasonSourceUnreachable   UnavailableReason = "source_unreachable"
+	ReasonNotReported         UnavailableReason = "not_reported"
 )
 
 type SourceKind string
 
 const (
 	SourceNone             SourceKind = "none"
-	SourceVerifiedReadOnly  SourceKind = "verified_read_only_api"
+	SourceVerifiedReadOnly SourceKind = "verified_read_only_api"
 )
 
 type Metric[T any] struct {
@@ -64,7 +64,7 @@ type Snapshot struct {
 	SyncLag      Metric[time.Duration]     `json:"sync_lag"`
 	MemoryBytes  Metric[uint64]            `json:"memory_bytes"`
 	Uptime       Metric[time.Duration]     `json:"uptime"`
-	ServicePorts Metric[[]PortObservation]`json:"service_ports"`
+	ServicePorts Metric[[]PortObservation] `json:"service_ports"`
 }
 
 // Adapter retrieves a point-in-time snapshot from an explicitly approved source.
