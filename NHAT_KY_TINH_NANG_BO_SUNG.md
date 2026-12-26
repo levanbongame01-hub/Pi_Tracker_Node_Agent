@@ -1451,3 +1451,17 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã chốt hướng kiến trúc; chưa xác minh endpoint/route cụ thể, chưa triển khai kết nối hoặc Pi Node Adapter, chưa kiểm thử trên Docker Desktop/Windows hay Pi Node thực tế.**
 - **Liên hệ:** Cụ thể hóa #082; bắt buộc tuân thủ cách ly tài nguyên tại #011, phạm vi Dashboard/metrics tại #012, Docker-only và trách nhiệm host tại #081, cùng nguyên tắc Local-first/P2P-first/Cloud-minimal tại #077.
 
+## #084 — 2026-12-26: Tạo bộ khung nội bộ Pi Node Adapter và hợp đồng metric
+
+- **Hạng mục:** Pi Node Adapter, mô hình dữ liệu trạng thái và kiểm tra tính hợp lệ.
+- **Nội dung triển khai:**
+  - Tạo package Go `internal/pinodeadapter` với interface `Adapter` và cấu trúc `Snapshot` có kiểu dữ liệu rõ ràng cho Block local, Block mạng, Sync Lag, RAM, Uptime và trạng thái các cổng dịch vụ.
+  - Mỗi metric phân biệt rõ `available` và `unavailable`; dữ liệu khả dụng phải gắn thời điểm quan sát và nguồn đã xác minh. Dữ liệu không khả dụng không được chứa giá trị, phải có mã lý do rõ ràng.
+  - Thêm bộ xác thực snapshot: kiểm tra nguồn, trạng thái metric, thời điểm, giá trị, thời lượng âm, giao thức/cổng không hợp lệ và cổng trùng lặp.
+  - Tạo `UnavailableAdapter` làm mặc định an toàn trong giai đoạn chưa có nguồn: không thực hiện I/O, không kết nối mạng, không dò host/Pi Node; tất cả metric trả về trạng thái `source_not_configured`.
+  - Cập nhật README mô tả hợp đồng và lệnh kiểm thử.
+- **Giới hạn cố ý:** Chưa có HTTP client, endpoint/route, cấu hình địa chỉ, port mapping, Docker network bổ sung hoặc tích hợp lấy metric thực tế. Không thay đổi cấu hình Pi Node hay tài nguyên Pi Core Team.
+- **Kiểm thử:** Đã bổ sung unit tests cho adapter mặc định, context cancellation, snapshot hợp lệ từ nguồn đã xác minh, metric giả mạo/không nhất quán, thời lượng âm và port trùng. **Đang chờ GitHub Actions chạy xác nhận; chưa tuyên bố test/build/CI thành công.**
+- **Trạng thái:** **Đã tạo bộ khung mã nguồn và unit tests; xác minh CI đang chờ. Chưa có kết nối Pi Node thực tế.**
+- **Liên hệ:** Triển khai bước đầu theo kiến trúc #083; tuân thủ quyền chỉ đọc #082, cách ly Docker #011 và #081.
+
