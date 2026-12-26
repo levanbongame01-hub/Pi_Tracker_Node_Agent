@@ -256,8 +256,8 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		EncryptionPublicKey: append([]byte(nil), profile.EncryptionPublicKey...),
 		EncryptionKeyID:     profile.EncryptionKeyID,
 		ProfileRevision:     profile.Revision,
-		Serial:               hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
-		NotBefore:            notBeforeUnix, NotAfter: notAfterUnix,
+		Serial:              hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
+		NotBefore: notBeforeUnix, NotAfter: notAfterUnix,
 		PQSignaturePublicKey: append([]byte(nil), profile.PQSignaturePublicKey...),
 		PQSignatureKeyID:     profile.PQSignatureKeyID, IssuerPQKeyID: issuerPQKeyID,
 	}
@@ -370,9 +370,9 @@ func Validate(profile Profile, policy ValidationPolicy) (VerifiedIdentity, error
 		IdentityPublicKey:    append(ed25519.PublicKey(nil), cert.IdentityPublicKey...),
 		EncryptionPublicKey:  append([]byte(nil), cert.EncryptionPublicKey...),
 		PQSignaturePublicKey: append([]byte(nil), cert.PQSignaturePublicKey...),
-		IdentityKeyID: cert.IdentityKeyID, EncryptionKeyID: cert.EncryptionKeyID,
+		IdentityKeyID:        cert.IdentityKeyID, EncryptionKeyID: cert.EncryptionKeyID,
 		PQSignatureKeyID: cert.PQSignatureKeyID,
-		ProfileRevision: cert.ProfileRevision, CertificateSerial: cert.Serial,
+		ProfileRevision:  cert.ProfileRevision, CertificateSerial: cert.Serial,
 		IssuerID: cert.IssuerID, NotAfter: time.Unix(cert.NotAfter, 0).UTC(),
 	}, nil
 }
