@@ -46,8 +46,8 @@ type ChallengeAuthorizer interface {
 	AuthorizeChallenge(challenge Challenge) error
 }
 
-// Challenge binds proof of possession to both Agent identities, both key IDs,
-// protocol purpose/version, optional Ring context, and one unique session.
+// Challenge binds proof of possession to both Agent identities, both classical
+// and post-quantum key pairs, protocol purpose/version, Ring context, and session.
 type Challenge struct {
 	ProtocolVersion   uint16
 	Purpose           string
