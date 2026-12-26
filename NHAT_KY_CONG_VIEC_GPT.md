@@ -261,3 +261,23 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI cho ba commit này đã được tạo và lúc ghi nhận còn queued; chưa có kết quả xác nhận cho Compose/Dockerfile mới.
 - Giới hạn: Compose chỉ khai báo volumes; App hiện vẫn là process nền chờ dừng, chưa gọi SecureStore và chưa sinh Agent identity. Chưa có installer/uninstaller chính thức. Uninstall phải được thiết kế riêng để xóa đúng volumes Agent, không xóa tài nguyên Pi Core Team. Không có backup/restore theo #079.
 - Bước tiếp theo sau khi CI xanh: tích hợp SecureStore vào App với cấu hình đường dẫn cố định trong Docker; sau đó tạo Agent ID và Ed25519 identity key pair lần đầu khởi tạo, lưu private key trong SecureStore. Trước khi triển khai phần Identity cần thiết kế schema/version và kiểm thử tạo mới/restart, bảo đảm không tự tạo lại danh tính khi dữ liệu đã tồn tại.
+
+### Cập nhật ngày 2026-12-26 – Tích hợp SecureStore và khởi tạo Agent Identity cục bộ
+
+- Trước khi thay đổi đã đọc lại feature log #076–#081 và work log mới nhất; kiểm tra Git tree và các file App/Config/SecureStore/Docker hiện hành. Không truy cập, khôi phục hoặc kế thừa mã nguồn cũ.
+- Đã xác nhận cả ba CI run của Dockerfile, Compose và README đều completed/success:
+  - [Dockerfile CI](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51927488261)
+  - [Compose CI](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51927491505)
+  - [README CI](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51927495442)
+- Đã bổ sung module `internal/identity`:
+  - Agent tự sinh Agent ID gồm 32 byte ngẫu nhiên CSPRNG, mã hóa hiển thị hex; ID được tạo độc lập với cặp khóa.
+  - Agent tự tạo cặp khóa định danh Ed25519; private key được lưu trong SecureStore dưới dạng mã hóa AES-256-GCM. Public key được suy ra từ private key đã giải mã.
+  - Agent ID là metadata công khai trong Docker data volume; không phải bí mật và không chứa private key.
+  - Khi restart, Agent nạp lại đúng Agent ID/key pair. Nếu metadata bị thiếu trong khi thư mục dữ liệu còn nội dung, metadata sai định dạng, hoặc bản ghi khóa không xác thực được, quá trình khởi tạo dừng fail-closed, không âm thầm tạo danh tính thay thế.
+- Đã nối App vào SecureStore/Identity; cấu hình đường dẫn qua `PI_AGENT_DATA_DIR` và `PI_AGENT_KEYS_DIR`, mặc định khớp hai mount point trong Compose. App giữ handle danh tính trong vòng đời tiến trình.
+- Đã thêm unit tests cho tạo danh tính, chữ ký Ed25519, giữ nguyên Agent ID/public key sau lần mở lại, từ chối thay thế danh tính khi metadata bị mất và lỗi metadata không hợp lệ; cập nhật kiểm thử App/Config.
+- Đã cập nhật README và trạng thái triển khai mục #076 trong feature log. Không phát sinh quyết định nghiệp vụ mới.
+- Các commit chính của phần triển khai: `e5242a8e7d1da0b072534941acdea623cef2b911` (identity module), `8b40b07873f8d2a245e407ea694c96a1d624c25e` (identity tests), `db7a5d9325a6b58e075fd48202e359c850e05678` / `e5adc7af11e59351aa5f60703f98f32b6811d65b` (config), `aa3a27ab23d9f82df97f874898ad20cf8cca37ab` (App lifecycle), `5858ec9c57c31fc9f1cc7ca761411d30a7e90da6` (README), `fa7f24291f68c992934e8f7d642d85e4cdc8a94` (feature log).
+- **Trạng thái kiểm thử phần Identity:** các commit mã đã kích hoạt CI nhưng chưa có kết quả cuối cùng tại thời điểm ghi nhật ký. Không tuyên bố test/build thành công cho đến khi Actions hoàn tất.
+- Giới hạn/phạm vi chưa làm: chưa có Cloud registration, Identity Certificate, peer challenge-response/proof-of-possession, chống clone ở cấp mạng, Ring membership, P2P transport hoặc X25519/envelope encryption. Chưa kiểm thử Docker named-volume persistence qua restart/update thực tế; CI mới kiểm tra compile/unit tests và Docker smoke lifecycle.
+- Bước kế tiếp: kiểm tra CI của các commit mới; sửa lỗi nếu có. Khi CI xanh, rà soát kỹ luồng khởi tạo và kiểm thử thực tế với hai Docker volume, đặc biệt trường hợp mất một volume/khóa, trước khi chuyển sang giao thức đăng ký và xác thực danh tính với Cloud.
