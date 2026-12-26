@@ -77,6 +77,7 @@ type masterAnchorKeys struct {
 
 // MasterIssuerResolver verifies both Master signatures, key IDs, scope,
 // validity and revocation before returning Issuer keys to certificate validation.
+// It is deliberately an application-level trust check, independent of TLS.
 type MasterIssuerResolver struct {
 	anchors     map[string]masterAnchorKeys
 	source      IssuerDelegationSource
