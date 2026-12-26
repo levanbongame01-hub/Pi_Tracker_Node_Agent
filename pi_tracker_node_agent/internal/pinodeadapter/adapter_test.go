@@ -84,15 +84,15 @@ func TestValidateSnapshotRejectsUnavailableMetricWithValue(t *testing.T) {
 	}
 }
 
-func TestValidateSnapshotRejectsNegativeDurations(t *testing.T) {
+func TestValidateSnapshotAcceptsZeroLedgerLag(t *testing.T) {
 	lag := uint64(0)
 	snapshot := emptyUnavailableSnapshot()
 	snapshot.Source = SourceVerifiedReadOnly
 	snapshot.SyncLag = Metric[uint64]{
 		Status: MetricAvailable, Value: &lag, ObservedAt: time.Now().UTC(),
 	}
-	if err := ValidateSnapshot(snapshot); err == nil {
-		t.Fatal("ValidateSnapshot() accepted negative sync lag")
+	if err := ValidateSnapshot(snapshot); err != nil {
+		t.Fatalf("ValidateSnapshot() rejected zero ledger lag: %v", err)
 	}
 }
 
