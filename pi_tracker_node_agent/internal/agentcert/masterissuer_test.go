@@ -43,11 +43,17 @@ func newMasterIssuerFixture(t *testing.T) masterIssuerFixture {
 		t.Fatal(err)
 	}
 	masterPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerEdPublic, issuerEdPrivate, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerIDBytes := make([]byte, 32)
 	if _, err := rand.Read(issuerIDBytes); err != nil {
 		t.Fatal(err)
@@ -62,7 +68,9 @@ func newMasterIssuerFixture(t *testing.T) masterIssuerFixture {
 		NotBefore:              now.Add(-time.Minute),
 		NotAfter: now.Add(time.Hour),
 	}, masterEdPrivate, masterPQ)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_ = issuerEdPrivate
 	return masterIssuerFixture{
 		anchor:     MasterTrustAnchor{Ed25519: masterEdPublic, MLDSA65: masterPQ.PublicKey()},
@@ -78,7 +86,9 @@ func newFixtureResolver(t *testing.T, fixture masterIssuerFixture, delegation Is
 		delegationSourceFixture{items: []IssuerDelegation{delegation}},
 		delegationRevocationFixture{err: revoke},
 	)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	return resolver
 }
 
@@ -87,9 +97,13 @@ func TestMasterIssuerResolverVerifiesDualSignedDelegation(t *testing.T) {
 	resolver := newFixtureResolver(t, fixture, fixture.delegation, fixture.anchor, nil)
 	edID := KeyID(fixture.issuerEd)
 	pqID, err := pqsignature.KeyID(fixture.issuerPQ)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	keys, err := resolver.ResolveIssuer(fixture.issuerID, edID, pqID, fixture.now)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if string(keys.Ed25519) != string(fixture.issuerEd) || string(keys.MLDSA65) != string(fixture.issuerPQ) {
 		t.Fatal("resolver returned keys different from the Master-authorized Issuer keys")
 	}
@@ -110,9 +124,13 @@ func TestMasterIssuerResolverRejectsTamperedPostQuantumSignature(t *testing.T) {
 func TestMasterIssuerResolverRejectsUnknownMasterRoot(t *testing.T) {
 	fixture := newMasterIssuerFixture(t)
 	otherEd, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	otherPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	anchor := MasterTrustAnchor{Ed25519: otherEd, MLDSA65: otherPQ.PublicKey()}
 	resolver := newFixtureResolver(t, fixture, fixture.delegation, anchor, nil)
 	pqID, _ := pqsignature.KeyID(fixture.issuerPQ)
@@ -152,13 +170,21 @@ func TestMasterIssuerResolverRejectsMissingPQSignature(t *testing.T) {
 
 func TestIssueIssuerDelegationRejectsUnsupportedScope(t *testing.T) {
 	_, masterEdPrivate, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	masterPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerEd, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	idBytes := make([]byte, 32)
 	if _, err := rand.Read(idBytes); err != nil {
 		t.Fatal(err)
@@ -183,11 +209,17 @@ func TestNewMasterIssuerResolverRequiresEveryTrustDependency(t *testing.T) {
 func TestIssuerDelegationDeterministicCBORRoundTrip(t *testing.T) {
 	fixture := newMasterIssuerFixture(t)
 	encoded, err := MarshalIssuerDelegation(fixture.delegation)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	decoded, err := UnmarshalIssuerDelegation(encoded)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	again, err := MarshalIssuerDelegation(decoded)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if string(encoded) != string(again) {
 		t.Fatal("Issuer delegation CBOR round trip is not deterministic")
 	}
@@ -200,26 +232,34 @@ func TestValidateFollowsMasterAuthorizationChain(t *testing.T) {
 		t.Fatal("test issuer key reference is malformed")
 	}
 	masterEdPublic, masterEdPrivate, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	masterPQ, err := pqsignature.Generate()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC().Truncate(time.Second)
 	delegation, err := IssueIssuerDelegation(IssuerDelegationClaims{
 		IssuerID:               parts[0],
 		IssuerEd25519PublicKey: issuer.edPrivate.Public().(ed25519.PublicKey),
 		IssuerMLDSA65PublicKey: issuer.pqPrivate.PublicKey(),
-		Scopes: []string{ScopeIdentityCertificate},
+		Scopes:                 []string{ScopeIdentityCertificate},
 		NotBefore:              now.Add(-time.Minute), NotAfter: now.Add(time.Hour),
 	}, masterEdPrivate, masterPQ)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	resolver, err := NewMasterIssuerResolver(
 		[]MasterTrustAnchor{{Ed25519: masterEdPublic, MLDSA65: masterPQ.PublicKey()}},
 		delegationSourceFixture{items: []IssuerDelegation{delegation}},
 		delegationRevocationFixture{},
 	)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, err = Validate(profile, ValidationPolicy{
-		Issuers: resolver,
+		Issuers:     resolver,
 		Revocations: StaticRevocationChecker{Revoked: map[string]bool{}},
 		Now:         func() time.Time { return now },
 	})
