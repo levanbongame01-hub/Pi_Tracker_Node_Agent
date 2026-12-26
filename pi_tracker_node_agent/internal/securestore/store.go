@@ -72,7 +72,7 @@ func (s *Store) Write(name string, plaintext []byte) error {
 	tmpName := tmp.Name()
 	defer os.Remove(tmpName)
 
-	if err := tmp.Chmod(0600); err != nil {
+	if err := setPrivateFileMode(tmp, 0600); err != nil {
 		tmp.Close()
 		return fmt.Errorf("restrict temporary record permissions: %w", err)
 	}
@@ -106,7 +106,7 @@ func (s *Store) Read(name string) ([]byte, error) {
 	if !info.Mode().IsRegular() {
 		return nil, errors.New("encrypted record is not a regular file")
 	}
-	if info.Mode().Perm()&0077 != 0 {
+	if !hasPrivateFilePermissions(info) {
 		return nil, errors.New("encrypted record permissions are too broad")
 	}
 	sealed, err := os.ReadFile(path)
@@ -197,7 +197,7 @@ func prepareDirectory(path string) (string, error) {
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", errors.New("storage path must be a real directory, not a symlink")
 	}
-	if err := os.Chmod(abs, 0700); err != nil {
+	if err := setPrivateDirectoryMode(abs, 0700); err != nil {
 		return "", err
 	}
 	return filepath.Clean(abs), nil
@@ -251,7 +251,7 @@ func readKey(path string) ([]byte, error) {
 	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return nil, errors.New("wrapping key must be a regular file")
 	}
-	if info.Mode().Perm()&0077 != 0 {
+	if !hasPrivateFilePermissions(info) {
 		return nil, errors.New("wrapping key permissions are too broad")
 	}
 	key, err := os.ReadFile(path)
