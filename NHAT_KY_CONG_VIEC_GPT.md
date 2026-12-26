@@ -155,3 +155,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Nếu phát hiện va chạm Agent ID lúc đăng ký, tạo ID mới để đăng ký lại. Cơ chế xử lý bản sao cùng danh tính chạy đồng thời vẫn phải được đặc tả; không coi UNIQUE ID hoặc fingerprint phần cứng đơn lẻ là đủ chống nhân bản.
 - Quyết định đã được ghi vào `NHAT_KY_TINH_NANG_BO_SUNG.md` tại #076 (commit `a9a29a71b686203258aa78991825688840d4b5cc`).
 - Chưa triển khai mã Identity; bước tiếp theo là đặc tả quy trình sinh ID/khóa, bảo vệ khóa cục bộ, đăng ký/proof-of-possession và giao thức xác minh, sau đó mới triển khai module nhỏ kèm kiểm thử.
+
+
+### Làm rõ ngày 2026-12-26 – Private Key không rời khỏi Agent
+
+- Người dùng nhấn mạnh mục tiêu hệ thống phân tán và bảo mật thực sự: Agent không gửi Agent Private Key lên Cloud hoặc cho bất kỳ Agent/máy chủ nào.
+- Đã làm rõ tại #076: Agent chỉ công bố Agent ID và Agent Public Key; khi cần chứng minh quyền sở hữu khóa, Agent ký challenge ngẫu nhiên và gửi chữ ký. Chữ ký là bằng chứng kiểm tra được bằng Public Key, không phải Private Key.
+- Cloud chỉ lưu hồ sơ và xác minh chữ ký; không tạo, nhận, lưu hoặc có khả năng ký thay bằng Agent Private Key.
+- Mọi payload, log, telemetry và kênh truyền phải tuyệt đối loại trừ Agent Private Key.
+- Cập nhật nhật ký tính năng đã được ghi trên GitHub; chưa triển khai mã Identity.
+- Bước tiếp theo: đặc tả cơ chế sinh Agent ID/Key Pair, lưu khóa cục bộ, giao thức challenge-response chống replay và đăng ký hồ sơ; sau đó triển khai từng module nhỏ và kiểm thử.
