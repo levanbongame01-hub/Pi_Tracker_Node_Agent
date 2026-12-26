@@ -1266,3 +1266,34 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Trạng thái:** **Đã thống nhất mô hình hai loại chứng nhận và quy tắc tách biệt membership với thời hạn gói dịch vụ; schema cuối cùng, wire format, bộ thuật toán/thư viện cụ thể, checkpoint/revocation protocol, triển khai và kiểm thử chưa hoàn tất.**
 - **Liên hệ:** Cụ thể hóa #070–#071; phối hợp #061–#069, quy tắc gia hạn/entitlement, Agent P2P, Ring ID/Ring Epoch, đồng thuận membership và cơ chế offline notifications.
 
+
+
+## #073 — 2026-12-26: Phổ cập chức năng tiếp nhận, chuyển tiếp và vòng đời Ring cho toàn mạng
+
+- **Hạng mục:** Loại bỏ sự phụ thuộc vào một Ring chuyển tiếp độc quyền; thống nhất khả năng tiếp nhận Agent mới, cơ chế tách Ring và cơ chế Agent tự rời đi trên toàn bộ mạng.
+- **Quyết định đã được người dùng xác nhận:**
+  - **Mọi Ring đều có chức năng tiếp nhận và chuyển tiếp:** Ring đang hoạt động có thể hỗ trợ Agent mới khám phá mạng, cung cấp các đầu mối peer/Ring đã xác minh và tiếp nhận yêu cầu gia nhập khi đáp ứng điều kiện. Không còn yêu cầu Agent mới phải tìm duy nhất Ring chuyển tiếp đầu tiên làm cửa vào.
+  - **Ring khởi sinh (Origin/Genesis Ring):** Ring đầu tiên vẫn giữ ý nghĩa lịch sử và nguồn gốc của mạng, nhưng không có độc quyền tiếp nhận Agent, không phải điểm nghẽn bắt buộc và không phải Ring duy nhất có vai trò chuyển tiếp.
+  - **Khám phá không đồng nghĩa gia nhập:** Agent mới có thể tìm kiếm nhiều Ring phù hợp thông qua lớp khám phá P2P/DHT và liên hệ các thành viên của Ring. Thông tin Ring/capacity phải có nguồn gốc và bằng chứng xác minh được, gắn với Ring ID, Ring Epoch và phiên bản trạng thái; không tin một peer đơn lẻ tự khai rằng Ring còn chỗ. DHT chỉ hỗ trợ tra cứu/định tuyến, không cấp membership.
+  - **Admission áp dụng thống nhất:** Agent mới phải xác minh Identity Certificate, chứng minh quyền kiểm soát khóa và thực hiện quy trình xác thực/đồng thuận của chính Ring muốn gia nhập. Lời mời hoặc giới thiệu từ Agent khác chỉ giúp tìm thấy mạng, không phải bảo chứng tư cách thành viên và không cấp quyền biểu quyết.
+- **Cơ chế tách Ring áp dụng cho mọi Ring:**
+  - Mọi Ring đều tuân thủ cùng cơ chế tách vòng đã thống nhất; không giới hạn cơ chế này ở Ring khởi sinh hoặc một loại Ring chuyển tiếp riêng.
+  - Áp dụng bộ thông số hiện hành tại #049: giới hạn tối đa 32 Agent/Ring; ngưỡng kích hoạt tách ở 22 Agent; khi tách, 16 Agent hình thành Ring mới và 6 Agent tiếp tục duy trì Ring hiện tại để tiếp tục chu kỳ mở rộng. Đây là chu kỳ chung cho mọi Ring, không còn ý nghĩa rằng nhóm 6 là một loại Ring chuyển tiếp độc quyền.
+  - Giữ nguyên cơ chế đồng thuận đã chốt: khóa danh sách biểu quyết; thời hạn 5 phút; ngưỡng đồng ý 1/3 làm tròn lên; với tập biểu quyết 22 Agent cần ít nhất 8 phiếu đồng ý hợp lệ; chọn 6 Agent có phiếu đồng ý hợp lệ sớm nhất theo quy tắc tại #019–#020 và #049.
+  - Mỗi Ring mới có Ring ID/Ring Epoch và Ring Ledger độc lập. Việc tách chỉ có hiệu lực sau khi điều kiện đồng thuận và xác minh cấu trúc mới được đáp ứng; không Agent đơn lẻ nào tự quyết định tách.
+- **Cơ chế Agent tự rời Ring áp dụng cho mọi Ring:**
+  - Quy trình tự rời khi Ring thiếu thành viên tại #047 áp dụng thống nhất cho mọi Ring, không phụ thuộc Ring khởi sinh hay Ring được tạo ra sau một lần tách.
+  - Giữ nguyên các điều kiện đã thống nhất tại #047: cần tối thiểu 3 Agent hoạt động để vận hành bình thường; khi số Agent hoạt động hợp lệ có thể xác minh thấp hơn 3 thì bắt đầu giai đoạn xác minh 10 phút; nếu còn 2 Agent áp dụng quy tắc đồng ý/ký của cả hai và xử lý trường hợp một Agent mất kết nối; nếu chỉ còn 1 Agent thì Agent đó tự quyết định rời Ring.
+  - Offline, mất heartbeat hoặc mất kết nối đơn thuần không được xem là bằng chứng Agent đã tự rời Ring. Mỗi Agent chỉ tự quyết định việc rời membership của chính mình; không máy chủ hoặc Agent khác được đơn phương buộc toàn Ring rời đi.
+  - Khi tách, rời hoặc gia nhập Ring, tiếp tục tuân thủ #047: Agent chỉ lưu Global Ledger, không lưu Ring Ledger cũ hoặc mới.
+- **Hệ quả đối với Agent mới và khả năng mở rộng:**
+  - Agent mới không cần chờ một Ring chuyển tiếp độc quyền hoặc chỉ tìm một điểm tiếp nhận duy nhất; có thể khám phá nhiều Ring và chọn Ring có trạng thái tiếp nhận phù hợp.
+  - Không Ring nào được xem là trung tâm điều khiển mạng. Chức năng tiếp nhận, định tuyến và mở rộng được phân tán; giới hạn kết nối, rate limit, xác minh danh tính, chống replay và kiểm soát tải phải được áp dụng để tránh một Ring bị dồn toàn bộ yêu cầu.
+  - Việc một Ring quảng bá khả năng tiếp nhận không bảo đảm Agent sẽ được chấp nhận; admission vẫn do Ring đó quyết định theo quy trình xác thực và đồng thuận.
+- **Phạm vi thay đổi và tương thích nhật ký:**
+  - Mục này mở rộng phạm vi áp dụng của cơ chế tách Ring tại #019–#020 và #049 từ Ring chuyển tiếp sang toàn bộ Ring; đồng thời xác nhận rõ cơ chế tự rời tại #047 áp dụng phổ quát.
+  - Các mục #015–#020 được giữ làm lịch sử hình thành cơ chế cũ. Khi có khác biệt về phạm vi áp dụng, áp dụng quyết định mới tại #073 cùng bộ thông số hiện hành tại #049; các thông số cũ 100/50/56 không được khôi phục.
+  - Ring đầu tiên vẫn là Origin/Genesis Ring theo nguồn gốc, nhưng thuật ngữ “Ring chuyển tiếp” không còn chỉ một Ring độc quyền có quyền tiếp nhận Agent mới. Mọi Ring đều có chức năng tiếp nhận/chuyển tiếp và cùng tuân thủ chu kỳ tách.
+- **Lý do:** Phân tán tải tiếp nhận Agent mới, giảm điểm nghẽn và phụ thuộc vào Ring đầu tiên, tăng khả năng tìm được Ring phù hợp, đồng thời giữ nguyên cơ chế xác thực, đồng thuận và an toàn cấu trúc đã thống nhất.
+- **Trạng thái:** **Nguyên tắc kiến trúc và phạm vi áp dụng đã được người dùng đồng ý; chưa triển khai hoặc kiểm thử.** Cần đặc tả tiếp cơ chế quảng bá/kiểm chứng trạng thái Ring và capacity, truy vấn DHT, rate limit, admission request, xử lý Ring đầy và kiểm thử tải khi mạng mở rộng.
+- **Liên hệ:** Cập nhật phạm vi #019–#020, #047 và #049; phối hợp #015–#018 về lịch sử Ring khởi sinh, #070–#072 về xác thực danh tính/membership và kiến trúc P2P/libp2p/Kademlia DHT.
