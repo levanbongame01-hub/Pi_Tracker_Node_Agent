@@ -708,3 +708,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Quy tắc xác minh ML-DSA của chứng chỉ/bằng chứng Master là độc lập với TLS và vẫn bắt buộc ở tầng đối tượng. Production Master-signed Issuer resolver và tích hợp xác minh trước khi sử dụng chứng chỉ vẫn chưa được triển khai.
 - **Trạng thái:** Code/tests đã cập nhật trên GitHub; CI chưa chạy/xác minh tại thời điểm ghi log.
 - Không yêu cầu user chạy kiểm thử máy cá nhân; không tác động Pi Node.
+
+
+## 2026-12-26 — Xây dựng Master-rooted Issuer resolver (#099)
+- Đã xác nhận CI #201 (run 51962362492) hoàn tất thành công ở cả Linux và Windows: formatting, unit tests, vet, build, Docker, multi-architecture OCI, ARM64 QEMU emulation/runtime, container lifecycle, named-volume/key-loss checks và Windows build.
+- Đã đọc lại agentcert.go, agentcert_test.go, hai nhật ký và các API PQ signature hiện có trước khi triển khai.
+- Đã tạo internal/agentcert/masterissuer.go và masterissuer_test.go: Master trust anchor kép, Master ký kép Issuer delegation, resolver xác minh chuỗi Master → Issuer, scope, thời hạn, Key IDs và revocation fail-closed; thêm CBOR envelope và kiểm thử tích hợp qua ValidationPolicy.Issuers.
+- Resolver hiện là thành phần thư viện có interface IssuerDelegationSource/IssuerDelegationRevocationChecker; chưa có adapter production đọc delegation/revocation từ Cloud hoặc cache, chưa tích hợp vào luồng mạng vì wire protocol/transport chưa có.
+- Trạng thái: Code và tests đã được commit; CI cho các commit mới chưa được xác nhận tại thời điểm ghi. Nếu CI báo lỗi formatting/compile/test sẽ sửa trước khi coi hạng mục hoàn tất.
+- Không yêu cầu user chạy kiểm thử máy cá nhân; không tác động Pi Node.
