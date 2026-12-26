@@ -165,3 +165,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Mọi payload, log, telemetry và kênh truyền phải tuyệt đối loại trừ Agent Private Key.
 - Cập nhật nhật ký tính năng đã được ghi trên GitHub; chưa triển khai mã Identity.
 - Bước tiếp theo: đặc tả cơ chế sinh Agent ID/Key Pair, lưu khóa cục bộ, giao thức challenge-response chống replay và đăng ký hồ sơ; sau đó triển khai từng module nhỏ và kiểm thử.
+
+### Cập nhật ngày 2026-12-26 – Thống nhất nguyên tắc giảm request Cloud
+
+- Người dùng đồng ý định hướng **Local-first, P2P-first, Cloud-minimal**: Agent tự xác minh dữ liệu có đủ bằng chứng; lưu cache cục bộ; trao đổi P2P; Cloud không tham gia mọi thao tác thông thường.
+- Đã ghi quyết định vào nhật ký tính năng #077. Cache phải có phiên bản, nguồn và bằng chứng xác minh; đồng bộ ưu tiên delta/batch.
+- Chưa chốt chu kỳ polling, thời hạn cache hoặc độ trễ chấp nhận được khi có thu hồi chứng chỉ; không tự đặt các con số này vì ảnh hưởng đến chính sách an toàn và nghiệp vụ.
+- Workspace hiện vẫn chỉ có Project Foundation; **chưa viết mã Identity/P2P**. Các file Foundation đã được rà soát ở phiên này; không thay đổi mã nguồn.
+- Bước tiếp theo: đặc tả kỹ thuật Identity theo nguyên tắc #077, bao gồm mô hình dữ liệu công khai/cache, kiểm tra chữ ký tại chỗ, proof-of-possession chống replay, và thiết kế cập nhật trạng thái chứng chỉ/thu hồi có phiên bản; sau đó mới tạo module nhỏ và kiểm thử.
