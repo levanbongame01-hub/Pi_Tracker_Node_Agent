@@ -38,3 +38,5 @@ jobs:
         run: go vet ./...
       - name: Build
         run: go build ./cmd/agent
+      - name: Build Docker image
+        run: docker build -t pi-node-agent:ci .
