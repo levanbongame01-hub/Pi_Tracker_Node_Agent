@@ -146,7 +146,7 @@ func NewProfile(id IdentitySigner, encryptionPublicKey []byte, revision uint64) 
 	if !validID(id.AgentID()) {
 		return Profile{}, errors.New("Agent ID has invalid format")
 	}
-	if len(encryptionPublicKey) != 32 || allZero(encryptionPublicKey) {
+	if !validX25519PublicKey(encryptionPublicKey) {
 		return Profile{}, errors.New("X25519 encryption public key must be 32 non-zero bytes")
 	}
 	profile := Profile{
