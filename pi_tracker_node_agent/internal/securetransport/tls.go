@@ -10,8 +10,7 @@ var (
 	ErrPostQuantumKeyExchangeRequired = errors.New("TLS connection did not negotiate X25519MLKEM768")
 	ErrClassicalKeyExchangeRequired   = errors.New("TLS connection did not negotiate classical X25519")
 	ErrDynamicTLSConfigUnsupported    = errors.New("dynamic GetConfigForClient must be wrapped with the selected transport policy")
-	ErrMessageRequiresHybrid          = errors.New("message class requires post-quantum hybrid transport")
-)
+	)
 
 type Profile uint8
 
@@ -32,26 +31,24 @@ const (
 	MessageTelemetry
 )
 
-// RequiredProfile returns the minimum transport profile for a message class.
-// Unknown and future classes default to hybrid protection.
-func RequiredProfile(class MessageClass) Profile {
-	switch class {
-	case MessageHeartbeat, MessageStatusSignal, MessageTelemetry:
-		return ProfileClassical
-	default:
-		return ProfileHybrid
-	}
+// RequiredProfile returns the default transport profile. The trust level of a
+// signed object is independent of the channel carrying it: Master-rooted
+// evidence must be verified with ML-DSA even when transported over classical
+// TLS. Ordinary Agent-to-Agent and Agent-to-user communication uses TLS 1.3
+// with classical X25519. Hybrid TLS remains available as an explicit option
+// for a separately approved confidentiality requirement.
+func RequiredProfile(_ MessageClass) Profile {
+	return ProfileClassical
 }
 
-// ValidateMessageProfile prevents low-assurance connections from carrying
-// security-critical or unknown message classes. MessageClass must be derived
-// from the decoded protocol message type, never from a sender-selected label.
-func ValidateMessageProfile(class MessageClass, profile Profile) error {
+// ValidateMessageProfile validates only the selected transport profile.
+// It deliberately does not decide whether a signed object is trustworthy.
+// Callers must independently verify every Master-rooted certificate/evidence
+// with the required post-quantum signature chain before using it. The message
+// class must come from the decoded protocol type, not a peer-selected label.
+func ValidateMessageProfile(_ MessageClass, profile Profile) error {
 	if profile != ProfileHybrid && profile != ProfileClassical {
 		return errors.New("unknown transport security profile")
-	}
-	if RequiredProfile(class) == ProfileHybrid && profile != ProfileHybrid {
-		return ErrMessageRequiresHybrid
 	}
 	return nil
 }
@@ -77,10 +74,11 @@ func NewTLS13Config(base *tls.Config, profile Profile) (*tls.Config, error) {
 	}
 }
 
-// NewClassicalTLS13Config is only for low-impact signals and telemetry.
-// It still requires TLS 1.3, authenticated peers and X25519; it does not
-// provide post-quantum confidentiality. Never use it for certificates,
-// authorization, Ring consensus or other security-critical messages.
+// NewClassicalTLS13Config is the normal transport profile for Agent-to-Agent
+// and Agent-to-user communication. It requires TLS 1.3, authenticated peers
+// and X25519, but does not provide post-quantum confidentiality. The contents
+// of Master-rooted certificates/evidence still require independent PQ signature
+// verification; transport choice never weakens that object-level requirement.
 func NewClassicalTLS13Config(base *tls.Config) (*tls.Config, error) {
 	if base == nil {
 		base = &tls.Config{}
