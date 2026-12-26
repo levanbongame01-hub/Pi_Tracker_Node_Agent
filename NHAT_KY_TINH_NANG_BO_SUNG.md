@@ -1619,7 +1619,7 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
   - Đã nâng baseline toolchain dự án lên Go 1.27.5 trong go.mod, Dockerfile và GitHub Actions để chuẩn bị dùng crypto/mldsa, crypto/mlkem và TLS hybrid. Đây mới là nâng cấp toolchain, chưa phải triển khai chữ ký/KEM hậu lượng tử.
   - Định dạng COSE cho ML-DSA đã được chuẩn hóa trong RFC 9964; cần đánh giá tương thích thư viện COSE hiện tại và cách triển khai RFC 9964 đúng chuẩn trước khi thay đổi profile chứng chỉ.
 - **Lý do:** Bảo vệ danh tính, chữ ký và tính bí mật của dữ liệu trước rủi ro máy tính lượng tử, đồng thời duy trì khả năng chuyển tiếp, kiểm chứng liên Agent và tương thích có kiểm soát.
-- **Trạng thái:** **Đã thống nhất lộ trình; nâng cấp Go 1.27.5 đã commit, CI #155 đang chạy. Chưa triển khai ML-DSA, ML-KEM, hybrid certificates hoặc thay đổi wire protocol.**
+- **Trạng thái:** **Đã thống nhất lộ trình; Go 1.27.5 đã được CI #154/#155 xác nhận thành công. ML-DSA-65 primitive đã được tạo và CI #159 xác nhận thành công; bước tích hợp khóa ML-DSA vào Identity/SecureStore đang được CI #164 kiểm tra. Chưa triển khai hybrid certificate, ML-KEM hoặc thay đổi wire protocol.**
 - **Nguồn tiêu chuẩn cần theo dõi:** NIST FIPS 203/204/205; RFC 9964 (ML-DSA cho COSE/JOSE); tài liệu Go 1.27 và release/security updates.
 
 
@@ -1631,3 +1631,13 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Unit tests: round-trip sign/verify, khôi phục cùng public key từ seed, chữ ký sai nội dung/bị sửa, key ID ổn định, từ chối độ dài/encoding sai.
 - Hai commit tạo source và tests: `77487d2bd706ae72f82374a234a30f0c3e893daf`, `3c2e5add18057b0418db36edc2184209b019b971`. CI #156 và #157 đã được kích hoạt, **đang chạy; chưa kết luận đạt**.
 - Đây mới là primitive độc lập; chưa tích hợp khóa ML-DSA vào Identity, certificate, issuer, agentauth hoặc wire protocol; không thay đổi khóa/định danh hiện hữu.
+
+
+### Bổ sung quản lý khóa ký hậu lượng tử trong Agent Identity (#092) — CI đang xác nhận
+- Mở rộng `internal/identity` để mỗi Agent có thêm cặp khóa ML-DSA-65; giữ nguyên Agent ID, Ed25519 identity key và X25519 encryption subkey.
+- Seed ML-DSA-65 32 byte được lưu trong encrypted SecureStore record riêng `identity-pq-mldsa65`; không có accessor private key. API chỉ cung cấp public key bản sao, Key ID và hàm ký ML-DSA-65.
+- Thêm migration có kiểm soát cho Agent đã tồn tại: nếu chưa có PQ key và chưa có migration marker, Agent tạo khóa PQ mới mà không đổi Agent ID/Ed25519 key. Sau khi marker đã tồn tại, nếu PQ key mất/hỏng thì startup fail-closed, không tự sinh khóa thay thế.
+- Bổ sung tests: ký/xác minh ML-DSA-65 qua restart, public key/Key ID ổn định, accessor trả bản sao, migration giữ nguyên danh tính cũ, thiếu khóa sau migration và seed hỏng đều bị từ chối.
+- CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success, xác nhận primitive ML-DSA-65.
+- CI #160–#163 có lỗi ở các bước định dạng hoặc import test; đã sửa theo log CI. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) đang chạy tại thời điểm ghi nhận; Windows unit tests đã thành công, Linux đang tiếp tục Docker/multi-architecture checks. Chưa tuyên bố toàn pipeline đạt.
+- **Giới hạn:** chưa dùng chữ ký kép Ed25519 + ML-DSA trong certificate/agentauth; chưa đổi COSE profile hoặc wire format; chưa triển khai ML-KEM/TLS. Không có thay đổi P2P/Ring.
