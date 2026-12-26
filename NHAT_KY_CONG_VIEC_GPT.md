@@ -21,12 +21,13 @@
 - Workspace phát triển mới: `pi_tracker_node_agent/`
 - Nhật ký quyết định/tính năng chính: [NHAT_KY_TINH_NANG_BO_SUNG.md](./NHAT_KY_TINH_NANG_BO_SUNG.md)
 - README workspace: [pi_tracker_node_agent/README.md](./pi_tracker_node_agent/README.md)
+- Phạm vi mã nguồn: chỉ workspace mới; mã nguồn cũ đã bị xóa theo xác nhận của người dùng và tuyệt đối không được tìm lại/kế thừa.
 
 ### Phân biệt hai khu vực mã nguồn
 
 - `pi_tracker_node_agent/`: workspace mới để xây dựng lại Pi Node Agent theo kiến trúc đã thống nhất.
-- `pi-node-p2p-network/`: mã nguồn cũ (Agent/Worker/Frontend), chỉ dùng tham khảo khi cần.
-- Không vá kiến trúc cũ để biến thành kiến trúc mới; không sửa/xóa mã nguồn cũ trong quá trình khởi tạo workspace mới nếu chưa được người dùng duyệt.
+- Mã nguồn cũ đã được người dùng xóa khỏi repository theo xác nhận ngày 2026-12-26.
+- Không tìm kiếm, khôi phục, tham chiếu hoặc kế thừa mã nguồn cũ. Chỉ phát triển mới trong `pi_tracker_node_agent/`.
 
 ## 3. Kết quả rà soát trước khi bắt đầu Project Foundation
 
@@ -41,7 +42,7 @@ Ngày ghi nhận: 2026-12-26.
   - Mục tiêu ban đầu: người dùng phổ thông chạy Pi Node trên Windows 10/11 64-bit; định hướng cài đặt bằng một lệnh PowerShell.
   - Không có tính năng Remote Desktop; tuân thủ chính sách Pi Network và không truy cập trái phép.
 - Đã rà cây thư mục workspace mới: hiện chỉ có `README.md`.
-- Cây mã nguồn cũ có `agent/`, `worker/`, `frontend/`; giữ nguyên, không lấy làm nền tảng để vá lại.
+- Người dùng xác nhận đã xóa mã nguồn cũ khỏi repository; cây Git hiện tại không còn thư mục mã nguồn cũ. Không sử dụng lại.
 - Tệp đặc tả lớn ở repository có nội dung lịch sử/đề xuất cũ. Khi sử dụng phải đối chiếu nhật ký tính năng mới nhất, không mặc nhiên coi mọi nội dung trong tài liệu cũ là quyết định hiện hành.
 
 ## 4. Hạng mục đang thực hiện
@@ -124,4 +125,4 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại (2026-12-26):** Đã đọc lại nhật ký tính năng mới nhất trước khi triển khai; đã tạo bộ khung Go Foundation, Dockerfile, README và CI workflow. Chưa xác minh CI, chưa chạy test/build local hoặc Docker. Việc tiếp theo là kiểm tra GitHub Actions run; nếu không có kết quả CI, cần thực hiện build/test trong môi trường có Go/Docker. Foundation chưa được xác nhận hoàn thành bởi người dùng.
+**Trạng thái bàn giao hiện tại (2026-12-26):** Đã đọc lại nhật ký tính năng mới nhất; đã tạo bộ khung Go Foundation, Dockerfile, README và CI workflow. GitHub Actions run `51908337683` xác nhận format check, `go test -race ./...`, `go vet ./...` và `go build ./cmd/agent` thành công. Tuy nhiên, run này không có bước `Build Docker image` trong danh sách step, dù workflow hiện tại đã khai báo bước đó; vì vậy Docker image build vẫn chưa được xác minh. Chưa chạy container thực tế. Người dùng xác nhận đã xóa mã nguồn cũ; tuyệt đối không tham chiếu lại. Foundation chưa được người dùng xác nhận hoàn thành.
