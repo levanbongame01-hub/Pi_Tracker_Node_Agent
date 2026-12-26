@@ -409,6 +409,9 @@ func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID strin
 	if !ok || !bytes.Equal(keyID, []byte(expectedKeyID)) {
 		return errors.New("COSE protected key ID does not match the expected signer")
 	}
+	if len(message.Headers.Protected) != 2 {
+		return errors.New("unexpected COSE protected header parameter")
+	}
 	if len(message.Headers.Unprotected) != 0 {
 		return errors.New("COSE unprotected headers are not allowed in identity objects")
 	}
