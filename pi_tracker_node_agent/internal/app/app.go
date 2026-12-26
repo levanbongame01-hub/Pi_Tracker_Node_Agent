@@ -30,7 +30,10 @@ func (a *App) Run(ctx context.Context) error {
 		return fmt.Errorf("initialize Agent identity: %w", err)
 	}
 	a.identity = agentIdentity
-	a.logger.Info("agent_identity_ready")
+	a.logger.Info("agent_identity_ready",
+		"agent_id", agentIdentity.AgentID(),
+		"public_key_sha256", agentIdentity.PublicKeyFingerprint(),
+	)
 
 	a.logger.Info("agent_started")
 	<-ctx.Done()
