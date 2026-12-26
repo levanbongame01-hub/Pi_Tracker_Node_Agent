@@ -344,3 +344,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Script PowerShell `scripts/test-docker-volumes.ps1` đã được chuẩn bị để kiểm tra trên Windows/Docker Desktop, nhưng **chưa được chạy trên máy Windows của người dùng**. Không coi đây là kiểm thử Windows đã đạt.
 - Bước đang chờ: người dùng chạy script PowerShell từ thư mục `pi_tracker_node_agent` khi Docker Desktop đang hoạt động và gửi lại toàn bộ kết quả. Chưa chuyển sang triển khai Cloud registration/Identity Certificate trước khi nhận phản hồi hoặc thống nhất hướng tiếp theo.
 - Không có thay đổi mã nguồn trong lần cập nhật nhật ký này; không phát sinh quyết định kiến trúc/tính năng mới, vì vậy không cần thêm mục mới vào nhật ký tính năng.
+
+### Cập nhật ngày 2026-12-26 – Chốt phạm vi Pi Node Adapter chỉ đọc
+
+- Người dùng xác nhận Pi Node Agent **chỉ đọc thông số và trạng thái Pi Node**, không điều khiển hoặc can thiệp vào Pi Node.
+- Đã ghi quyết định này thành mục #082 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`, làm rõ rằng Agent chỉ lấy metric qua phương thức quan sát bên ngoài đã được xác minh và được người dùng cho phép.
+- Phạm vi cấm gồm: gửi lệnh thay đổi trạng thái; start/stop/restart/update Pi Node; sửa cấu hình, dữ liệu, port, firewall; truy cập hoặc mount volume/database/tệp cấu hình nội bộ/secret; đọc Node Seed/private key; dùng `docker exec` hoặc Docker API để truy cập/quản trị container Pi Core Team.
+- Metric không có nguồn đọc hợp lệ hoặc không thể lấy an toàn theo hướng chỉ đọc phải hiển thị không khả dụng/chưa có dữ liệu; không được lách quyền hoặc tạo số liệu giả.
+- Quyết định #082 cụ thể hóa và giới hạn #002/#012, đồng thời phải tuân thủ #011 và #081. Không thay đổi mã nguồn trong lần này; Pi Node Adapter, endpoint cụ thể và kiểm thử thực tế vẫn chưa được triển khai.
+- Feature log sau cập nhật có content SHA: `f4427346c21fceba1eb670d6c26b3751d53ee1c0`; commit: `553190d8bf5ebcbef15dbfc9f12bd11b7ca8fb56`.
+
