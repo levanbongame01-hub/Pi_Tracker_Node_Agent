@@ -1564,3 +1564,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 ### Kiểm thử ranh giới tin cậy và domain separation (#089)
 - `Respond` bắt buộc có authorizer để kiểm tra danh tính Challenger đã được xác thực và policy ngữ cảnh trước khi ký; thiếu authorizer hoặc Challenger không khớp đều bị từ chối.
 - Thêm test kiểm tra signature preimage bắt đầu bằng domain separator kết thúc bằng byte NUL thực, tránh nhầm chuỗi literal `\\x00` với byte phân cách.
+
+
+### CI sau rà soát trust boundary — #089
+- GitHub Actions run #115 (ID `51943201496`, commit `59a6f42ccb078aa245f454667d463853311161b7`) completed/success.
+- Linux: gofmt, race tests, vet, build, Docker build, multi-architecture build, ARM64 QEMU runtime, lifecycle và volume/fail-closed tests đều đạt.
+- Windows: unit tests, vet và executable build đều đạt.
+- Tests mới xác nhận responder bắt buộc có Challenger authorizer, từ chối Challenger không được tin cậy và signature transcript có domain separator kết thúc bằng byte NUL.
