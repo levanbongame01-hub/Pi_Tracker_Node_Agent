@@ -1688,3 +1688,12 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Điều chỉnh cách hiểu #096:** Không phân loại toàn bộ RingConsensus hoặc Authorization là hậu lượng tử chỉ dựa vào tên loại thông điệp. Phải xác định nguồn thẩm quyền/chữ ký. Quyết định Ring thông thường do các Agent đồng thuận không tự động trở thành bằng chứng Master. Phân biệt rõ PQ signature verification ở tầng đối tượng được ký với TLS key exchange ở tầng truyền tải.
 - **Tác động cần rà soát khi triển khai:** Chính sách TLS profile/message class tại #096 và Agent Authentication chữ ký kép tại #094 phải được đối chiếu với nguyên tắc giao tiếp cổ điển này; không tuyên bố đã tích hợp cho tới khi code, tests và CI xác nhận.
 - **Trạng thái:** **Đã thống nhất nguyên tắc bảo mật; ghi nhật ký. Chưa hoàn tất rà soát/điều chỉnh mã nguồn và chưa kiểm thử cho quyết định này.**
+
+
+## 2026-12-26 — Tách xác minh chữ ký Master khỏi bảo vệ kênh truyền (#098)
+- Điều chỉnh `internal/securetransport`: loại bỏ quy tắc bắt buộc TLS hybrid chỉ vì message class là Identity/Service Certificate, Authorization hoặc Ring Consensus.
+- TLS 1.3/X25519 là profile truyền tải mặc định cho giao tiếp Agent–Agent và Agent–người dùng, kể cả khi gói tin mang chứng chỉ/bằng chứng Master. TLS hybrid X25519MLKEM768 vẫn tồn tại như lựa chọn tường minh nếu sau này có yêu cầu bảo mật bí mật dài hạn riêng được thống nhất.
+- Chữ ký của đối tượng không phụ thuộc profile truyền tải: mọi chứng chỉ/bằng chứng bắt nguồn từ Master vẫn phải được xác minh bằng ML-DSA-65 và toàn bộ chuỗi ủy quyền về Master; TLS cổ điển không phải lý do để bỏ qua hoặc hạ cấp bước xác minh này.
+- `ValidateMessageProfile` hiện chỉ kiểm tra profile truyền tải hợp lệ, không thay thế xác minh chữ ký đối tượng. Caller vẫn phải xác minh chữ ký/ủy quyền trước khi sử dụng chứng chỉ, quyền hạn hoặc bằng chứng.
+- Bổ sung tests cho default classical transport trên mọi message class, kể cả service certificate; profile hybrid vẫn có thể được chọn tường minh.
+- **Trạng thái:** Đã cập nhật code và tests. Chờ CI xác nhận; chưa tích hợp P2P/QUIC/libp2p thực tế và chưa có production Master trust resolver.
