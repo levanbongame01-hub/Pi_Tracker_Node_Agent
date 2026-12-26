@@ -19,11 +19,16 @@ Workspace duy nhất dùng để phát triển mới Pi Node Agent.
 
 Đã tạo bộ khung Go gồm entry point, cấu hình log level, JSON logger, vòng đời tiến trình, unit tests, Dockerfile multi-stage và CI.
 
-### Secure Storage – bước đầu
+### Secure Storage và Agent Identity – đã tích hợp bước khởi tạo ban đầu
 
-Đã thêm `internal/securestore` với AES-256-GCM, nonce ngẫu nhiên cho mỗi bản ghi, xác thực toàn vẹn và ràng buộc dữ liệu theo Agent ID/tên bản ghi.
+- App mở SecureStore từ hai đường dẫn Docker volume riêng: dữ liệu tại `/var/lib/pi-node-agent/data`, khóa wrapping tại `/var/lib/pi-node-agent/keys`.
+- Lần chạy đầu, Agent tự tạo Agent ID bằng 32 byte ngẫu nhiên từ CSPRNG (hiển thị dạng hex 64 ký tự). Agent ID là định danh logic công khai, được lưu trong tệp metadata riêng.
+- Agent tự tạo cặp khóa định danh Ed25519 độc lập với Agent ID. Private Key được mã hóa bằng AES-256-GCM và lưu trong SecureStore; public key được suy ra từ private key khi mở danh tính.
+- Khi restart, Agent đọc lại Agent ID và khóa đã lưu, không tự tạo danh tính mới.
+- Nếu metadata Agent ID bị mất trong khi thư mục dữ liệu còn file khác, hoặc khóa/dữ liệu mã hóa bị lỗi xác thực, Agent dừng khởi tạo thay vì âm thầm tạo danh tính thay thế.
+- Cấu hình đường dẫn có thể đặt bằng `PI_AGENT_DATA_DIR` và `PI_AGENT_KEYS_DIR`; mặc định trỏ tới hai Docker volume đã khai báo.
 
-Khóa wrapping và dữ liệu mã hóa được thiết kế để nằm ở hai Docker volume riêng. Đây là mã hóa dữ liệu khi lưu, không phải cơ chế chống lại người có quyền quản trị Docker/host: người có thể đọc cả hai volume có thể lấy khóa và giải mã dữ liệu. Agent không cam kết bảo vệ máy host khỏi quản trị viên hoặc mã độc đã chiếm quyền.
+Đây là bước khởi tạo và lưu trữ danh tính cục bộ; **chưa có đăng ký hồ sơ với Cloud, cấp Identity Certificate, xác minh peer hoặc tham gia Ring/P2P**. Khóa wrapping và dữ liệu mã hóa nằm ở hai volume riêng nhưng người có quyền quản trị Docker/host có thể đọc cả hai; Agent không cam kết chống lại môi trường host đã bị chiếm quyền.
 
 ### Docker volumes
 
