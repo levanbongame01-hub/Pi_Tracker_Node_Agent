@@ -247,7 +247,7 @@ func TestTranscriptUsesNULTerminatedDomainSeparator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefix := []byte("pi-node-agent:agent-auth:challenge-response:v1\\x00")
+	prefix := []byte("pi-node-agent:agent-auth:challenge-response:v1\x00")
 	if !bytes.HasPrefix(transcript(challenge), prefix) {
 		t.Fatal("signature transcript is missing the NUL-terminated domain separator")
 	}
