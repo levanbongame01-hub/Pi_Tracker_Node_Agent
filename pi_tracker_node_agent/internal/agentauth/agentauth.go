@@ -196,7 +196,7 @@ func Respond(challenge Challenge, signer Signer, authorizer ChallengeAuthorizer)
 		return Response{}, errors.New("Agent signer returned an invalid ML-DSA-65 signature length")
 	}
 	return Response{
-		Signature: append([]byte(nil), signature...),
+		Signature:   append([]byte(nil), signature...),
 		PQSignature: append([]byte(nil), pqSignature...),
 	}, nil
 }
