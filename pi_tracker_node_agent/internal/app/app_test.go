@@ -10,6 +10,42 @@ import (
 	"time"
 )
 
+func TestNewWithPiNodeMonitoringIsDisabledWithoutEndpoint(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	instance, err := NewWithPiNodeMonitoring(logger, "/tmp/data", "/tmp/keys", "", time.Minute)
+	if err != nil {
+		t.Fatalf("NewWithPiNodeMonitoring() error = %v", err)
+	}
+	if instance.piNodeAdapter != nil {
+		t.Fatal("Pi Node monitoring must remain disabled without an explicit endpoint")
+	}
+}
+
+func TestNewWithPiNodeMonitoringAcceptsExplicitHostGateway(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	instance, err := NewWithPiNodeMonitoring(logger, "/tmp/data", "/tmp/keys", "http://host.docker.internal:31401/", time.Minute)
+	if err != nil {
+		t.Fatalf("NewWithPiNodeMonitoring() error = %v", err)
+	}
+	if instance.piNodeAdapter == nil {
+		t.Fatal("Pi Node adapter was not configured")
+	}
+}
+
+func TestNewWithPiNodeMonitoringRejectsUnapprovedEndpoint(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if _, err := NewWithPiNodeMonitoring(logger, "/tmp/data", "/tmp/keys", "http://127.0.0.1:31401/", time.Minute); err == nil {
+		t.Fatal("NewWithPiNodeMonitoring() accepted an unapproved endpoint")
+	}
+}
+
+func TestNewWithPiNodeMonitoringRejectsFrequentPolling(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if _, err := NewWithPiNodeMonitoring(logger, "/tmp/data", "/tmp/keys", "http://host.docker.internal:31401/", 5*time.Second); err == nil {
+		t.Fatal("NewWithPiNodeMonitoring() accepted a poll interval below the minimum")
+	}
+}
+
 func TestRunStopsWhenContextIsCancelled(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	root := t.TempDir()
