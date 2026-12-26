@@ -1,0 +1,189 @@
+// Package identity creates and persists the local cryptographic identity of an Agent.
+package identity
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/securestore"
+)
+
+const (
+	agentIDFile   = "agent-id"
+	identityRecord = "identity-ed25519"
+	agentIDBytes  = 32
+)
+
+// Identity is the local Agent identity. The private key is never exposed by an accessor.
+type Identity struct {
+	agentID    string
+	publicKey  ed25519.PublicKey
+	privateKey ed25519.PrivateKey
+}
+
+// Initialize loads the existing identity or creates it on first run.
+// The public Agent ID is stored as local metadata; the private key is encrypted
+// by SecureStore and remains inside the Agent container.
+func Initialize(dataDir, keyDir string) (*Identity, error) {
+	agentID, err := loadOrCreateAgentID(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("load Agent ID: %w", err)
+	}
+
+	store, err := securestore.Open(dataDir, keyDir, agentID)
+	if err != nil {
+		return nil, fmt.Errorf("open secure storage: %w", err)
+	}
+
+	privateBytes, err := store.Read(identityRecord)
+	if err == nil {
+		if len(privateBytes) != ed25519.PrivateKeySize {
+			return nil, errors.New("stored Agent identity key has an invalid length")
+		}
+		privateKey := append(ed25519.PrivateKey(nil), privateBytes...)
+		derived := ed25519.NewKeyFromSeed(privateKey[:ed25519.SeedSize])
+		if !equalBytes(derived, privateKey) {
+			return nil, errors.New("stored Agent identity key is inconsistent")
+		}
+		return newIdentity(agentID, privateKey), nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read stored Agent identity: %w", err)
+	}
+
+	privateKey := make(ed25519.PrivateKey, ed25519.PrivateKeySize)
+	if _, err := io.ReadFull(rand.Reader, privateKey[:ed25519.SeedSize]); err != nil {
+		return nil, fmt.Errorf("generate Agent identity key: %w", err)
+	}
+	copy(privateKey, ed25519.NewKeyFromSeed(privateKey[:ed25519.SeedSize]))
+	if err := store.Write(identityRecord, privateKey); err != nil {
+		return nil, fmt.Errorf("persist Agent identity key: %w", err)
+	}
+	return newIdentity(agentID, privateKey), nil
+}
+
+// AgentID returns the public logical identifier assigned to this Agent.
+func (i *Identity) AgentID() string {
+	return i.agentID
+}
+
+// PublicKey returns a copy of the Ed25519 identity public key.
+func (i *Identity) PublicKey() ed25519.PublicKey {
+	return append(ed25519.PublicKey(nil), i.publicKey...)
+}
+
+// Sign signs protocol data using this Agent's private identity key.
+func (i *Identity) Sign(message []byte) []byte {
+	return ed25519.Sign(i.privateKey, message)
+}
+
+func newIdentity(agentID string, privateKey ed25519.PrivateKey) *Identity {
+	publicKey := append(ed25519.PublicKey(nil), privateKey[ed25519.SeedSize:]...)
+	return &Identity{
+		agentID:    agentID,
+		publicKey:  publicKey,
+		privateKey: append(ed25519.PrivateKey(nil), privateKey...),
+	}
+}
+
+func loadOrCreateAgentID(dataDir string) (string, error) {
+	if strings.TrimSpace(dataDir) == "" {
+		return "", errors.New("data directory is required")
+	}
+	abs, err := filepath.Abs(dataDir)
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(abs, 0700); err != nil {
+		return "", err
+	}
+	info, err := os.Lstat(abs)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return "", errors.New("Agent data path must be a real directory")
+	}
+	if err := os.Chmod(abs, 0700); err != nil {
+		return "", err
+	}
+
+	idPath := filepath.Join(abs, agentIDFile)
+	info, err = os.Lstat(idPath)
+	if err == nil {
+		if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {
+			return "", errors.New("Agent ID metadata must be a private regular file")
+		}
+		raw, readErr := os.ReadFile(idPath)
+		if readErr != nil {
+			return "", readErr
+		}
+		id := strings.TrimSpace(string(raw))
+		if err := validateAgentID(id); err != nil {
+			return "", err
+		}
+		return id, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+
+	entries, err := os.ReadDir(abs)
+	if err != nil {
+		return "", err
+	}
+	if len(entries) != 0 {
+		return "", errors.New("Agent data exists but Agent ID metadata is missing; refusing to create a replacement identity")
+	}
+
+	randomID := make([]byte, agentIDBytes)
+	if _, err := io.ReadFull(rand.Reader, randomID); err != nil {
+		return "", fmt.Errorf("generate Agent ID: %w", err)
+	}
+	id := hex.EncodeToString(randomID)
+	file, err := os.OpenFile(idPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return "", err
+	}
+	if _, err := file.WriteString(id + "\n"); err != nil {
+		file.Close()
+		return "", err
+	}
+	if err := file.Sync(); err != nil {
+		file.Close()
+		return "", err
+	}
+	if err := file.Close(); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func validateAgentID(id string) error {
+	if len(id) != agentIDBytes*2 {
+		return errors.New("Agent ID metadata has an invalid format")
+	}
+	decoded, err := hex.DecodeString(id)
+	if err != nil || len(decoded) != agentIDBytes || strings.ToLower(id) != id {
+		return errors.New("Agent ID metadata has an invalid format")
+	}
+	return nil
+}
+
+func equalBytes(a, b []byte) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	var diff byte
+	for index := range a {
+		diff |= a[index] ^ b[index]
+	}
+	return diff == 0
+}
