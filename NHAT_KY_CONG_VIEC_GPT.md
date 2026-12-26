@@ -95,9 +95,9 @@ Lưu ý: đây là đề xuất cấu trúc ban đầu, không phải cấu trú
 - [x] Đã thêm context cancellation và xử lý SIGINT/SIGTERM; cần kiểm thử runtime thực tế.
 - [x] Unit tests cho cấu hình và lifecycle đã chạy thành công với `go test -race ./...` trong CI run `51908883054`.
 - [x] Docker image build thành công trong CI run `51908883054`.
-- [ ] Smoke test container khởi động/dừng đang được bổ sung vào CI; run mới `51909305498` đang chờ chạy. Chưa có kết quả xác nhận.
+- [x] Smoke test container trong CI run `51909305498`: container khởi động và ở trạng thái running; nhận SIGTERM qua `docker stop`; thoát với exit code 0; log có `agent_started` và `agent_stopped`.
 - [x] README đã cập nhật hướng dẫn build/test/run local và Docker.
-- [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2.
+- [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2. Kiểm thử Windows thực tế sẽ thực hiện ở giai đoạn triển khai/installer.
 
 Chỉ đánh dấu hoàn thành khi có kết quả thực tế; không đánh dấu chỉ vì đã viết mã.
 
@@ -125,4 +125,4 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại (2026-12-26):** GitHub Actions run `51908883054` hoàn thành thành công tất cả bước format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và `docker build -t pi-node-agent:ci .`. Đã bổ sung CI smoke test Docker container: khởi động container, xác nhận trạng thái running, gửi SIGTERM qua `docker stop`, xác nhận exit code 0 và log `agent_started`/`agent_stopped`. Run `51909305498` cho workflow mới đang ở trạng thái queued tại lần kiểm tra gần nhất; chưa được tính là đã kiểm thử. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation chưa được người dùng xác nhận hoàn thành.
+**Trạng thái bàn giao hiện tại (2026-12-26):** GitHub Actions run `51908883054` đã xác nhận thành công format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và Docker image build. Workflow mới run `51909305498` cũng hoàn thành thành công; bước `Smoke test Docker container lifecycle` xác nhận container khởi động và running, nhận SIGTERM qua `docker stop`, thoát exit code 0, đồng thời log có `agent_started` và `agent_stopped`. Như vậy, kiểm thử tự động trên GitHub đã xác nhận toàn bộ Foundation cơ bản và vòng đời container. Chưa kiểm thử trên máy Windows thực tế; đây là bước cần thực hiện trước phát hành/installer. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation đang chờ người dùng xem xét và xác nhận hoàn thành.
