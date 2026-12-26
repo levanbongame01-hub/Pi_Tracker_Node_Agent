@@ -1,5 +1,5 @@
-# Build the Agent as a static Linux binary.
-FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS build
+# Build the Agent as a static Linux binary with the pinned PQC-capable Go toolchain.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod ./
 COPY . .
