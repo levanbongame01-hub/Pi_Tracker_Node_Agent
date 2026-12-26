@@ -1602,3 +1602,22 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Linux: gofmt, go test -race, vet, build, Docker build, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt.
 - Windows: unit tests, vet và executable build đều đạt.
 - Xác nhận bằng CI rằng Identity tạo/lưu hai cặp khóa đúng cách; restart giữ nguyên X25519 public key; mất X25519 record không được tự tạo lại; Agent Profile lấy public key từ Identity thay vì caller truyền vào.
+
+
+
+## 2026-12-26 — Bản ghi #091: Thống nhất lộ trình nâng cấp mật mã hậu lượng tử
+
+- **Hạng mục:** Mật mã nền tảng, danh tính Agent, chứng chỉ, xác thực Agent-to-Agent và bảo mật truyền thông P2P.
+- **Nội dung / quyết định đã thống nhất:**
+  - Người dùng chấp thuận triển khai lộ trình nâng cấp hậu lượng tử theo phương án hybrid, thực hiện từng giai đoạn và kiểm thử CI trước khi tích hợp sâu.
+  - Chữ ký danh tính/chứng chỉ chuyển tiếp theo hướng yêu cầu đồng thời Ed25519 hiện có và ML-DSA-65 (NIST FIPS 204); không xóa hoặc thay Agent ID hiện tại chỉ vì nâng cấp thuật toán. Quy tắc chấp nhận chữ ký cổ điển độc lập phải được quản trị theo phiên bản/chính sách rõ ràng, không tự động fallback.
+  - Trao đổi khóa phải sử dụng ML-KEM-768 (NIST FIPS 203) kết hợp X25519 thông qua giao thức hybrid/combiner đã được chuẩn hóa và kiểm duyệt; không tự xây combiner. Ưu tiên TLS hybrid X25519MLKEM768 ở lớp truyền tải khi phù hợp; giao thức mã hóa payload ứng dụng sẽ được thiết kế riêng trước khi triển khai.
+  - AES-256-GCM hiện có tiếp tục được dùng cho mã hóa dữ liệu đối xứng/lưu trữ; không thay đổi chỉ để mang nhãn hậu lượng tử. SHA-384/SHA-512 được đánh giá theo từng ngữ cảnh.
+  - SLH-DSA (NIST FIPS 205) là phương án chữ ký hash-based độc lập cần đánh giá, chưa mặc định triển khai đồng thời.
+  - Khóa riêng vẫn do từng Agent tự sinh và giữ cục bộ trong SecureStore; tuyệt đối không gửi khóa riêng lên Cloud, máy chủ hoặc Agent khác.
+  - Giữ nguyên ranh giới Identity Certificate, Ring Membership Evidence và quyền dịch vụ; thay đổi thuật toán không tự cấp membership hoặc quyền.
+  - Đã nâng baseline toolchain dự án lên Go 1.27.5 trong go.mod, Dockerfile và GitHub Actions để chuẩn bị dùng crypto/mldsa, crypto/mlkem và TLS hybrid. Đây mới là nâng cấp toolchain, chưa phải triển khai chữ ký/KEM hậu lượng tử.
+  - Định dạng COSE cho ML-DSA đã được chuẩn hóa trong RFC 9964; cần đánh giá tương thích thư viện COSE hiện tại và cách triển khai RFC 9964 đúng chuẩn trước khi thay đổi profile chứng chỉ.
+- **Lý do:** Bảo vệ danh tính, chữ ký và tính bí mật của dữ liệu trước rủi ro máy tính lượng tử, đồng thời duy trì khả năng chuyển tiếp, kiểm chứng liên Agent và tương thích có kiểm soát.
+- **Trạng thái:** **Đã thống nhất lộ trình; nâng cấp Go 1.27.5 đã commit, CI #155 đang chạy. Chưa triển khai ML-DSA, ML-KEM, hybrid certificates hoặc thay đổi wire protocol.**
+- **Nguồn tiêu chuẩn cần theo dõi:** NIST FIPS 203/204/205; RFC 9964 (ML-DSA cho COSE/JOSE); tài liệu Go 1.27 và release/security updates.
