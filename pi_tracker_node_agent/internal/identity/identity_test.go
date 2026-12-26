@@ -132,7 +132,6 @@ func TestEncryptionPublicKeyReturnsACopy(t *testing.T) {
 	}
 }
 
-
 func TestPostQuantumIdentityPersistsAcrossRestart(t *testing.T) {
 	dataDir := filepath.Join(t.TempDir(), "data")
 	keyDir := filepath.Join(t.TempDir(), "keys")
