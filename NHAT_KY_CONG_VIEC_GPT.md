@@ -215,14 +215,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Chưa thay đổi mã nguồn; chưa triển khai/kiểm thử giao thức cho Agent chưa có Service Certificate.
 
 
-### Đề xuất thiết kế ngày 2026-12-26 – Ranh giới lưu trữ và bảo vệ khóa trên Windows/Docker
+### Cập nhật ngày 2026-12-26 – Chốt ranh giới Docker-only và trách nhiệm bảo vệ máy người dùng
 
-- Đã đọc lại nhật ký tính năng và nhật ký công việc mới nhất trước khi tiếp tục. Đã kiểm tra các file Foundation trong workspace mới; hiện vẫn chưa có module Identity/Storage và chưa thay đổi mã nguồn.
-- Đề xuất kỹ thuật đang chờ người dùng xem xét trước khi triển khai:
-  - Tách dữ liệu Agent thành một vùng lưu trữ bền vững riêng, có định danh/nhãn tài nguyên riêng của Pi Node Agent; restart/update giữ nguyên vùng này.
-  - Không để Identity Private Key trong container hoặc file dữ liệu thông thường. Trên Windows, dùng một tiến trình bảo vệ khóa chạy native trên host (Security Broker), lưu khóa đã bảo vệ bằng cơ chế bảo vệ khóa của Windows; broker chỉ cung cấp các thao tác mật mã giới hạn như ký proof-of-possession/giải mã được ủy quyền, không xuất private key.
-  - Container Agent giao tiếp với broker qua kênh cục bộ được xác thực, giới hạn firewall/network và API; không mở broker ra Internet/LAN. Cần kiểm chứng kỹ khả năng kết nối Docker Desktop Linux container → Windows host trước khi chốt triển khai.
-  - Dữ liệu nhạy cảm của Agent được mã hóa khi lưu; khóa dữ liệu tách biệt với Identity Private Key. Public profile, certificates, Ring state và cache có thể lưu trong vùng dữ liệu Agent theo phân loại/kiểm tra toàn vẹn phù hợp.
-  - Uninstaller chỉ xóa container, volume, thư mục và khóa do Pi Node Agent sở hữu; không chạm tài nguyên Docker/Pi Core khác. Restart/update không kích hoạt xóa.
-  - Không có backup/restore theo #079. Xóa dữ liệu là xóa logic các tài nguyên Agent; không cam kết xóa vật lý tuyệt đối trên SSD/snapshot/backup do hệ điều hành hoặc người dùng quản lý.
-- Đây là đề xuất kỹ thuật, chưa ghi thành quyết định tính năng và chưa triển khai. Điểm cần kiểm chứng trước khi viết module: kênh IPC an toàn giữa Windows Security Broker và Linux container trên Docker Desktop, quyền truy cập/ACL và hành vi khi broker không chạy.
+- Người dùng xác nhận toàn bộ chương trình và dữ liệu thuộc Pi Node Agent phải nằm trong Docker; không chạy thêm bất kỳ chương trình, Windows Service, Security Broker hoặc tiến trình nền riêng nào bên ngoài Docker.
+- Người dùng xác nhận việc bảo vệ máy tính, hệ điều hành, tài khoản và Docker khỏi bị tấn công là trách nhiệm của chính người dùng. Pi Node Agent không phát triển phần mềm bảo vệ host và không cam kết chống lại kẻ tấn công đã chiếm quyền quản trị host/Docker.
+- Phân định trách nhiệm: Agent vẫn chịu trách nhiệm bảo mật ở cấp ứng dụng/giao thức (không làm lộ Agent Private Key, xác thực Agent/chữ ký, kiểm soát quyền và bảo vệ giao tiếp P2P); người dùng chịu trách nhiệm bảo vệ môi trường chạy.
+- Đề xuất Windows Security Broker trước đó đã bị người dùng từ chối; không triển khai Broker, Windows Service phụ hoặc IPC host-container.
+- Đã ghi quyết định thành mục #081 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`. Không thay đổi mã nguồn trong lần cập nhật này.
+- Đã làm mới kiểm tra các file Foundation trong `pi_tracker_node_agent/`; workspace vẫn chỉ có Project Foundation, chưa có module Identity/Storage. Các file hiện tại không bị chỉnh sửa.
+- Trạng thái: ranh giới kiến trúc/trách nhiệm đã thống nhất; chi tiết lưu trữ khóa và dữ liệu trong Docker vẫn cần được đặc tả theo các yêu cầu hiện hành, đặc biệt đối chiếu #069 (bảo vệ dữ liệu nhạy cảm khi lưu), #076 (private key không rời Agent), #079 (gỡ cài đặt xóa dữ liệu, không backup/restore) và #081 (không có tiến trình ngoài Docker).
+- Bước tiếp theo: thiết kế phương án lưu trữ Identity/Storage hoàn toàn trong Docker, không thêm thành phần host; trình bày ranh giới bảo vệ và giới hạn rõ ràng trước khi tạo module. Chưa có build/test mới vì chưa thay đổi mã nguồn.
