@@ -719,3 +719,6 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Không yêu cầu user chạy kiểm thử máy cá nhân; không tác động Pi Node.
 
 - CI #205 đã báo lỗi ở bước Verify formatting trước khi chạy tests; đã đọc log để xác định chính xác khác biệt gofmt và sửa cả hai file Go mới. CI #206 được khởi chạy sau thay đổi định dạng; chưa coi tests/build đã đạt cho #099 cho đến khi run hoàn tất.
+
+- Rà soát thêm và siết chặt resolver: delegation chỉ được cấp đúng một scope identity-certificate; kiểm tra thời hạn sau khi chuẩn hóa Unix seconds. Không cho phép scope bổ sung hoặc khoảng thời gian không hợp lệ.
+- CI #206 (run 51963188604) đã kết thúc: Windows tests/vet/build success; Linux formatting failed trên commit f2fa trước khi commit gofmt correction f597 và các cập nhật tiếp theo, nên unit tests/vet/build Linux bị skip. Chưa nhận được run CI mới cho commit sau sửa; không ghi nhận #099 là đã qua CI.
