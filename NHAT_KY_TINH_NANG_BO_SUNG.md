@@ -1372,19 +1372,21 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Liên hệ:** #061–#062, #067–#076; phối hợp kiến trúc P2P, Ring, chứng chỉ, revocation và đồng bộ dữ liệu.
 
 
-## #078 — 2026-12-26: Sao lưu mã hóa có thể phục hồi danh tính Agent trên bản cài đặt mới
+## #078 — 2026-12-26: Sao lưu mã hóa có thể phục hồi danh tính Agent (ĐÃ BỊ THAY THẾ)
 
-- **Hạng mục:** Identity & Security, lưu trữ cục bộ và vòng đời dữ liệu Agent.
+- **Lịch sử quyết định:** Người dùng từng chấp thuận cho phép tạo bản sao lưu mã hóa thủ công và phục hồi danh tính cũ trên bản cài đặt Agent mới.
+- **Trạng thái hiện hành:** **ĐÃ HẾT HIỆU LỰC theo #079.** Không triển khai chức năng sao lưu hoặc khôi phục danh tính Agent.
+- **Ghi chú:** Chỉ giữ bản ghi ngắn này để truy vết lịch sử. Không sử dụng các yêu cầu về mật khẩu backup, định dạng backup, phục hồi khóa/danh tính hoặc di trú backup làm yêu cầu hiện hành.
+
+## #079 — 2026-12-26: Gỡ cài đặt Agent phải xóa toàn bộ dữ liệu, không có sao lưu/khôi phục
+
+- **Hạng mục:** Vòng đời cài đặt, lưu trữ cục bộ và danh tính Agent.
 - **Quyết định người dùng đã xác nhận:**
-  - Dữ liệu quan trọng thuộc quyền sở hữu và quản lý của từng Agent; được lưu cục bộ trong vùng dữ liệu riêng của Agent, không phụ thuộc Cloud để giữ danh tính.
-  - Dữ liệu nhạy cảm như Agent ID, Agent Private Key, chứng chỉ và thông tin bảo mật phải được mã hóa khi lưu; người dùng không thể đọc nội dung rõ bằng cách mở trực tiếp các tệp dữ liệu.
-  - Agent khởi động lại bình thường phải tiếp tục sử dụng danh tính hiện tại. Nếu gỡ/cài đặt lại và vùng dữ liệu cũ bị xóa mà không có bản sao lưu, Agent mới tạo danh tính mới theo #075–#076.
-  - Người dùng có thể chủ động tạo bản sao lưu thủ công. Bản sao lưu phải được mã hóa và không để lộ dữ liệu nhạy cảm ở dạng rõ.
-  - **Bản sao lưu phải có tính di động:** một Agent mới được cài đặt có thể đọc, xác minh và phục hồi bản sao lưu do Agent cũ tạo ra. Khi phục hồi thành công, Agent mới tiếp tục sử dụng danh tính cũ (Agent ID, khóa và chứng chỉ cần thiết), không thay thế bằng danh tính mới.
-  - Việc giải mã/phục hồi phải được bảo vệ bằng bí mật sao lưu do người dùng nắm giữ; không phụ thuộc duy nhất vào khóa bảo vệ gắn với hệ điều hành hoặc máy cũ, vì các khóa đó có thể không tồn tại trên máy cài đặt mới.
-  - Khóa riêng sau phục hồi chỉ được Agent sử dụng trong vùng bảo vệ; không hiển thị cho người dùng, không ghi log và không gửi lên Cloud hoặc Agent khác.
-- **Định hướng kỹ thuật được giao GPT quyết định:** dùng định dạng backup có phiên bản, mã hóa xác thực (AEAD), cơ chế dẫn xuất khóa từ mật khẩu sao lưu đủ mạnh để chống dò ngoại tuyến, kiểm tra toàn vẹn và xác thực trước khi phục hồi. Bản sao lưu phải có khả năng tương thích/di trú định dạng có kiểm soát giữa các phiên bản Agent; không được bỏ qua kiểm tra chữ ký, cấu trúc hoặc phiên bản an toàn.
-- **Ranh giới cần đặc tả:** xử lý xung đột khi Agent cũ và bản phục hồi cùng hoạt động với một danh tính; quy trình xác nhận/nhập backup; định dạng và chính sách tương thích phiên bản; xử lý mật khẩu sai hoặc backup hỏng. Không được giả định rằng phục hồi backup tự động vô hiệu hóa mọi bản sao khác đã được tạo trước đó.
-- **Lý do:** người dùng giữ quyền quyết định sao lưu; không sao lưu thì dữ liệu/danh tính mất cùng vùng lưu trữ, còn bản sao lưu hợp lệ cho phép phục hồi danh tính cũ trên bản cài đặt mới mà không cần Cloud nắm giữ khóa riêng.
-- **Trạng thái:** **Đã thống nhất chính sách và yêu cầu nghiệp vụ; chưa đặc tả định dạng cuối cùng, chưa triển khai hoặc kiểm thử.**
-- **Liên hệ:** #069 về mã hóa dữ liệu cục bộ; #075 về mất dữ liệu và không recovery nếu không có backup; #076 về Agent tự tạo danh tính; #077 về Local-first/Cloud-minimal.
+  - Khi người dùng thực hiện **gỡ cài đặt Pi Node Agent**, quy trình gỡ cài đặt phải xóa toàn bộ dữ liệu thuộc Agent, bao gồm vùng lưu trữ bền vững, Agent ID, Agent Key Pair/khóa riêng, chứng chỉ, dữ liệu Ring/membership, cache, trạng thái đồng bộ và các dữ liệu riêng khác do Agent tạo.
+  - **Không cung cấp chức năng sao lưu hoặc khôi phục dữ liệu/danh tính Agent**, dù là thủ công, tự động hay qua Cloud. Không tạo tệp backup, không có mật khẩu backup và không có quy trình import/restore.
+  - Sau khi gỡ cài đặt và cài mới, Agent khởi tạo danh tính hoàn toàn mới bằng Agent ID và Agent Key Pair mới theo #075–#076. Không tự nhận lại danh tính cũ.
+  - Cần phân biệt rõ **gỡ cài đặt** với **khởi động lại, cập nhật hoặc nâng cấp**: các thao tác vận hành/cập nhật bình thường không được xóa dữ liệu hoặc làm thay đổi danh tính Agent. Chỉ quy trình gỡ cài đặt có chủ đích mới xóa vùng dữ liệu Agent.
+  - Quy trình gỡ cài đặt chỉ được xóa tài nguyên thuộc Pi Node Agent; tuyệt đối không tác động dữ liệu, container, volume hoặc cấu hình của Pi Core Team theo #011.
+- **Lý do:** Giữ vòng đời dữ liệu đơn giản, tránh người dùng lạm dụng hoặc phụ thuộc vào cơ chế sao lưu/khôi phục danh tính; khi gỡ bỏ thì xóa sạch dữ liệu Agent.
+- **Trạng thái:** **Đã thống nhất chính sách nghiệp vụ; chưa triển khai quy trình gỡ cài đặt, chưa kiểm thử xóa dữ liệu trên Windows/Docker.**
+- **Liên hệ:** #011 về cách ly dữ liệu Docker của Pi Core Team; #069 về bảo vệ dữ liệu nhạy cảm khi Agent còn được cài đặt; #075–#076 về mất dữ liệu và tạo danh tính mới. Mục này thay thế toàn bộ yêu cầu sao lưu/khôi phục tại #078.
