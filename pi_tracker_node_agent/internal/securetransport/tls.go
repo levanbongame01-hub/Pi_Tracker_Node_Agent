@@ -9,8 +9,8 @@ import (
 var (
 	ErrPostQuantumKeyExchangeRequired = errors.New("TLS connection did not negotiate X25519MLKEM768")
 	ErrClassicalKeyExchangeRequired   = errors.New("TLS connection did not negotiate classical X25519")
-	ErrDynamicTLSConfigUnsupported   = errors.New("dynamic GetConfigForClient must be wrapped with the selected transport policy")
-	ErrMessageRequiresHybrid         = errors.New("message class requires post-quantum hybrid transport")
+	ErrDynamicTLSConfigUnsupported    = errors.New("dynamic GetConfigForClient must be wrapped with the selected transport policy")
+	ErrMessageRequiresHybrid          = errors.New("message class requires post-quantum hybrid transport")
 )
 
 type Profile uint8
