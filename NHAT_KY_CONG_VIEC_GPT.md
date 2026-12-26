@@ -639,8 +639,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Dùng ML-DSA-65 theo FIPS 204; Key ID SHA-256 được domain-separate theo thuật toán. Sign/Verify dùng context rỗng đồng nhất; caller chịu trách nhiệm cung cấp transcript domain-separated.
 - Tests bao gồm khôi phục key từ seed, ký/xác minh, sửa message/chữ ký, key ID ổn định và dữ liệu đầu vào sai.
 - Commit source: `77487d2bd706ae72f82374a234a30f0c3e893daf`; commit tests: `3c2e5add18057b0418db36edc2184209b019b971`.
-- CI #156 (ID `51950078450`) và #157 (ID `51950082584`) đã được kích hoạt; trạng thái tại thời điểm ghi nhật ký: đang chạy. Chưa khẳng định test/build thành công.
-- **Chưa làm:** chưa tạo ML-DSA key trong Identity/SecureStore; chưa thay đổi Profile/Certificate COSE; chưa tích hợp hybrid Ed25519+ML-DSA vào agentauth; chưa thực hiện ML-KEM/TLS; chưa thay đổi P2P hoặc Ring.
+- CI #156/#157 ban đầu thất bại ở gofmt; sau khi sửa, CI #159 (ID `51950196682`) completed/success xác nhận primitive ML-DSA-65.
+- Các bước tích hợp Identity/SecureStore được hoàn tất ở #092; hybrid Profile/Identity Certificate hoàn tất ở #093. Agentauth và ML-KEM/TLS vẫn chưa triển khai.
 - Không chạy test trên máy người dùng; không yêu cầu người dùng chạy PowerShell; không tác động Pi Node.
 
 
@@ -652,5 +652,17 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Bổ sung kiểm thử: ký/xác minh qua restart, ổn định public key và Key ID, public key accessor copy, migration Agent cũ không đổi danh tính, thiếu PQ key sau migration và seed sai đều fail-closed.
 - CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success cho primitive độc lập.
 - CI #160–#163 thất bại do các lỗi được log xác định: thiếu import test, gofmt; đã sửa. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) completed/success. Linux race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt; Windows unit tests, vet và executable build đều đạt.
-- **Chưa làm:** hybrid Ed25519+ML-DSA signatures trong certificate/agentauth; RFC 9964 COSE profile; ML-KEM-768; TLS hybrid; P2P transport. Không đổi Agent ID, Ring, membership hoặc Pi Node.
+- **Chưa làm:** hybrid Ed25519+ML-DSA trong agentauth; production Master-signed Issuer delegation/resolver; ML-KEM-768; TLS hybrid; P2P transport. Không đổi Agent ID, Ring, membership hoặc Pi Node.
 - Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không truy cập hoặc thay đổi Pi Node.
+
+
+## 2026-12-26 — Profile/Identity Certificate bắt buộc chữ ký kép (#093)
+- Nâng `ProfileVersion`, `CertificateVersion`, `BindingVersion` lên 2. Validator strict chỉ chấp nhận version 2, bắt buộc Ed25519 và ML-DSA-65; profile v1/classical-only bị từ chối, không fallback.
+- Mỗi Agent ký cùng deterministic-CBOR subkey-binding payload bằng Ed25519 và ML-DSA-65; COSE_Sign1 dùng protected algorithm + Key ID, không chấp nhận unprotected headers.
+- Issuer phải có cặp khóa Ed25519 + ML-DSA-65 và ký cùng certificate payload bằng cả hai thuật toán. IssuerResolver giờ trả cặp public key; kiểm tra cả key IDs, chữ ký và equality của payload hai certificate.
+- COSE ML-DSA-65 sử dụng algorithm identifier `-49` theo RFC 9964 qua custom `cose.Signer`/`cose.Verifier` interface; không tự định nghĩa mã thuật toán.
+- Agent ML-DSA public key và Key ID được đưa vào profile/certificate payload; tăng giới hạn encoded size phù hợp. Version 1 không được validator mới chấp nhận.
+- Bổ sung tests chống tamper Ed/PQ, thiếu PQ signatures, thiếu trusted issuer PQ key, downgrade profile v1, certificate signatures ký payload khác nhau và deterministic CBOR round trip.
+- Source cuối: `b184d43d028c74ed49facf83865a4a901c9ec92c`. CI #178 (ID `51951438324`) completed/success: Linux race tests, vet, build, Docker, multi-arch OCI, ARM64 QEMU runtime, lifecycle, named-volume/key-loss fail-closed; Windows tests, vet, executable build.
+- **Chưa làm:** agentauth challenge-response dual signature; production Master-signed Issuer delegation/resolver; ML-KEM-768 + X25519 hybrid key establishment; TLS hybrid; P2P transport. Không thay đổi Ring/Pi Node.
+- Không yêu cầu user chạy local tests; không tác động Pi Node.
