@@ -1370,3 +1370,21 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Giảm tải máy chủ và chi phí vận hành, tăng khả năng mở rộng tới số lượng Agent rất lớn, đồng thời giữ mạng P2P có khả năng tiếp tục hoạt động khi Cloud tạm thời không sẵn sàng.
 - **Trạng thái:** **Đã thống nhất nguyên tắc kiến trúc; chưa hoàn tất giao thức cache/version/revocation, chưa triển khai và chưa kiểm thử.**
 - **Liên hệ:** #061–#062, #067–#076; phối hợp kiến trúc P2P, Ring, chứng chỉ, revocation và đồng bộ dữ liệu.
+
+
+## #078 — 2026-12-26: Sao lưu mã hóa có thể phục hồi danh tính Agent trên bản cài đặt mới
+
+- **Hạng mục:** Identity & Security, lưu trữ cục bộ và vòng đời dữ liệu Agent.
+- **Quyết định người dùng đã xác nhận:**
+  - Dữ liệu quan trọng thuộc quyền sở hữu và quản lý của từng Agent; được lưu cục bộ trong vùng dữ liệu riêng của Agent, không phụ thuộc Cloud để giữ danh tính.
+  - Dữ liệu nhạy cảm như Agent ID, Agent Private Key, chứng chỉ và thông tin bảo mật phải được mã hóa khi lưu; người dùng không thể đọc nội dung rõ bằng cách mở trực tiếp các tệp dữ liệu.
+  - Agent khởi động lại bình thường phải tiếp tục sử dụng danh tính hiện tại. Nếu gỡ/cài đặt lại và vùng dữ liệu cũ bị xóa mà không có bản sao lưu, Agent mới tạo danh tính mới theo #075–#076.
+  - Người dùng có thể chủ động tạo bản sao lưu thủ công. Bản sao lưu phải được mã hóa và không để lộ dữ liệu nhạy cảm ở dạng rõ.
+  - **Bản sao lưu phải có tính di động:** một Agent mới được cài đặt có thể đọc, xác minh và phục hồi bản sao lưu do Agent cũ tạo ra. Khi phục hồi thành công, Agent mới tiếp tục sử dụng danh tính cũ (Agent ID, khóa và chứng chỉ cần thiết), không thay thế bằng danh tính mới.
+  - Việc giải mã/phục hồi phải được bảo vệ bằng bí mật sao lưu do người dùng nắm giữ; không phụ thuộc duy nhất vào khóa bảo vệ gắn với hệ điều hành hoặc máy cũ, vì các khóa đó có thể không tồn tại trên máy cài đặt mới.
+  - Khóa riêng sau phục hồi chỉ được Agent sử dụng trong vùng bảo vệ; không hiển thị cho người dùng, không ghi log và không gửi lên Cloud hoặc Agent khác.
+- **Định hướng kỹ thuật được giao GPT quyết định:** dùng định dạng backup có phiên bản, mã hóa xác thực (AEAD), cơ chế dẫn xuất khóa từ mật khẩu sao lưu đủ mạnh để chống dò ngoại tuyến, kiểm tra toàn vẹn và xác thực trước khi phục hồi. Bản sao lưu phải có khả năng tương thích/di trú định dạng có kiểm soát giữa các phiên bản Agent; không được bỏ qua kiểm tra chữ ký, cấu trúc hoặc phiên bản an toàn.
+- **Ranh giới cần đặc tả:** xử lý xung đột khi Agent cũ và bản phục hồi cùng hoạt động với một danh tính; quy trình xác nhận/nhập backup; định dạng và chính sách tương thích phiên bản; xử lý mật khẩu sai hoặc backup hỏng. Không được giả định rằng phục hồi backup tự động vô hiệu hóa mọi bản sao khác đã được tạo trước đó.
+- **Lý do:** người dùng giữ quyền quyết định sao lưu; không sao lưu thì dữ liệu/danh tính mất cùng vùng lưu trữ, còn bản sao lưu hợp lệ cho phép phục hồi danh tính cũ trên bản cài đặt mới mà không cần Cloud nắm giữ khóa riêng.
+- **Trạng thái:** **Đã thống nhất chính sách và yêu cầu nghiệp vụ; chưa đặc tả định dạng cuối cùng, chưa triển khai hoặc kiểm thử.**
+- **Liên hệ:** #069 về mã hóa dữ liệu cục bộ; #075 về mất dữ liệu và không recovery nếu không có backup; #076 về Agent tự tạo danh tính; #077 về Local-first/Cloud-minimal.
