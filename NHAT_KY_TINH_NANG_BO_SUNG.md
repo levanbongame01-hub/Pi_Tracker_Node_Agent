@@ -1390,3 +1390,18 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Giữ vòng đời dữ liệu đơn giản, tránh người dùng lạm dụng hoặc phụ thuộc vào cơ chế sao lưu/khôi phục danh tính; khi gỡ bỏ thì xóa sạch dữ liệu Agent.
 - **Trạng thái:** **Đã thống nhất chính sách nghiệp vụ; chưa triển khai quy trình gỡ cài đặt, chưa kiểm thử xóa dữ liệu trên Windows/Docker.**
 - **Liên hệ:** #011 về cách ly dữ liệu Docker của Pi Core Team; #069 về bảo vệ dữ liệu nhạy cảm khi Agent còn được cài đặt; #075–#076 về mất dữ liệu và tạo danh tính mới. Mục này thay thế toàn bộ yêu cầu sao lưu/khôi phục tại #078.
+
+
+## #080 — 2026-12-26: Danh tính được công nhận đủ điều kiện tham gia P2P, không phụ thuộc chứng chỉ gói dịch vụ
+
+- **Hạng mục:** Identity & Security, P2P/Ring và phân quyền dịch vụ.
+- **Quyết định người dùng đã xác nhận:**
+  - Khi máy chủ đã xác minh và công nhận danh tính Agent hợp lệ, Agent có quyền tham gia mạng P2P và tự chọn Ring theo quy tắc gia nhập/đồng thuận chung của mạng.
+  - Quyền tham gia P2P/Ring **không phụ thuộc** việc người dùng đã đăng ký gói dịch vụ hay Agent đã được cấp Service Certificate.
+  - Agent chưa đăng ký gói, chưa được cấp chứng chỉ gói, hoặc chứng chỉ gói hết hạn vẫn được tham gia P2P, gia nhập/chọn Ring theo quy tắc chung, điểm danh, đồng bộ và hỗ trợ các Agent khác.
+  - Service Certificate chỉ kiểm soát quyền cung cấp dịch vụ dành cho người sở hữu gói, ví dụ giám sát và cung cấp trạng thái Pi Node cho người dùng cuối; không phải điều kiện để trở thành thành viên P2P.
+  - Khi người dùng đăng ký gói sau này, Agent được cấp chứng chỉ/quyền dịch vụ tương ứng trên danh tính hiện có; không phải tạo danh tính mới hoặc gia nhập lại mạng chỉ vì đăng ký gói.
+  - Việc được công nhận danh tính không tự động bỏ qua quy tắc admission, xác minh và đồng thuận Ring. Agent vẫn phải tuân thủ giới hạn và thủ tục gia nhập Ring như mọi Agent khác.
+- **Lý do:** Tách tư cách thành viên của mạng phân tán khỏi quyền thương mại/dịch vụ; cho phép Agent đóng góp và hỗ trợ mạng trước khi người dùng đăng ký gói, đồng thời người dùng có thể kích hoạt dịch vụ trả phí sau này.
+- **Trạng thái:** **Đã chốt yêu cầu nghiệp vụ; giao thức đăng ký P2P cho Agent chưa có Service Certificate và phân quyền dịch vụ vẫn cần thiết kế, chưa triển khai/kiểm thử.**
+- **Liên hệ:** #061–#062 về danh tính và chứng chỉ; #072 về tách Identity Certificate/Ring Membership Evidence/Service Certificate; #073 về admission và quy tắc Ring; #075–#077 về danh tính, quyền tham gia và kiến trúc Local-first/P2P-first.
