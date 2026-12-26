@@ -1518,3 +1518,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Mã thay đổi:** `securestore` và `identity` có helper permissions theo nền tảng; directory sync Unix/Windows tách riêng. AES-256-GCM, nonce ngẫu nhiên, AAD ràng buộc Agent ID/tên record, fail-closed khi mất khóa và quy tắc không tự tạo lại danh tính không đổi.
 - **Kiểm thử xác nhận:** GitHub Actions run #95 (commit `3e875933e7356f727ce759daf499aa6f780ef3a7`) completed/success. Linux: gofmt, `go test -race ./...`, vet, build, Docker image, lifecycle smoke test, named-volume persistence và key-loss fail-closed đều đạt. Windows: `go test ./...`, `go vet ./...` và build `pi-node-agent.exe` đều đạt.
 - **Liên hệ:** #069, #075, #078–#081; không thay đổi chính sách dữ liệu hay mô hình triển khai Docker.
+
+
+### Bổ sung bảo vệ fail-closed cho SecureStore (#069 / #075)
+- Khi wrapping key bị mất nhưng data volume vẫn còn encrypted record (`.enc`) hoặc tệp ghi mã hóa dở dang (`.record-*.tmp`), SecureStore từ chối mở và tuyệt đối không tạo wrapping key ngẫu nhiên thay thế.
+- Chỉ tạo wrapping key khi vùng dữ liệu chưa có dấu vết record mã hóa, phù hợp quy tắc không phục hồi/không tái tạo danh tính cũ khi mất khóa.
+- Đây là hardening của hành vi lưu trữ hiện có, không thêm backup/restore, không đổi định dạng mã hóa, không tác động tới dữ liệu hay volume Pi Node.
+- Kiểm thử mới xác nhận cả encrypted record hiện hữu và file ghi dở dang đều khiến thao tác mở thất bại, đồng thời wrapping key không bị tạo lại.
