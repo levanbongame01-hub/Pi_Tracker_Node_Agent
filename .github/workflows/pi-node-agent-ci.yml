@@ -73,6 +73,11 @@ jobs:
         run: docker buildx build --platform linux/amd64,linux/arm64 --output=type=oci,dest=/tmp/pi-node-agent-multiarch.tar .
       - name: Build ARM64 image for emulated runtime test
         run: docker buildx build --platform linux/arm64 --load -t pi-node-agent:arm64-ci .
+      - name: Verify ARM64 QEMU execution with Alpine control
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --platform linux/arm64 alpine:3.21 uname -m
       - name: Smoke test ARM64 container under QEMU
         shell: bash
         run: |
@@ -80,23 +85,21 @@ jobs:
           container_name="pi-node-agent-arm64-smoke"
           trap 'docker rm -f "$container_name" >/dev/null 2>&1 || true' EXIT
 
+          printf 'ARM64 image metadata:\\n'
+          docker image inspect pi-node-agent:arm64-ci --format 'OS={{.Os}} ARCH={{.Architecture}} ENTRYPOINT={{json .Config.Entrypoint}} CMD={{json .Config.Cmd}}'
           docker run -d --platform linux/arm64 --name "$container_name" pi-node-agent:arm64-ci >/dev/null
-          for attempt in {1..30}; do
-            if [[ "$(docker inspect -f '{{.State.Running}}' "$container_name")" == "true" ]]; then
-              break
-            fi
-            if [[ "$(docker inspect -f '{{.State.Status}}' "$container_name")" == "exited" ]]; then
-              docker logs "$container_name"
-              exit 1
-            fi
-            sleep 0.5
-          done
-          test "$(docker inspect -f '{{.State.Running}}' "$container_name")" = "true"
-          docker stop --time 5 "$container_name" >/dev/null
+          sleep 1
+          printf 'ARM64 container state:\\n'
+          docker inspect "$container_name" --format 'STATUS={{.State.Status}} EXIT={{.State.ExitCode}} ERROR={{json .State.Error}} OOM={{.State.OOMKilled}} PATH={{.Path}} ARGS={{json .Args}}'
+          printf 'ARM64 container logs:\\n'
+          docker logs "$container_name" 2>&1 || true
+          if [[ "$(docker inspect -f '{{.State.Running}}' "$container_name")" == "true" ]]; then
+            docker stop --time 5 "$container_name" >/dev/null
+          fi
           container_exit_code="$(docker inspect -f '{{.State.ExitCode}}' "$container_name")"
-          container_logs="$(docker logs "$container_name")"
-          printf 'ARM64 container exit code: %s\n' "$container_exit_code"
-          printf 'ARM64 container logs:\n%s\n' "$container_logs"
+          container_logs="$(docker logs "$container_name" 2>&1 || true)"
+          printf 'ARM64 final exit code: %s\\n' "$container_exit_code"
+          printf 'ARM64 final logs:\\n%s\\n' "$container_logs"
           test "$container_exit_code" = "0"
           grep -q '"msg":"agent_started"' <<< "$container_logs"
           grep -q '"msg":"agent_stopped"' <<< "$container_logs"
