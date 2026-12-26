@@ -53,7 +53,15 @@ docker compose down
 
 **Không dùng `docker compose down -v` nếu muốn giữ dữ liệu.** Lệnh đó xóa các named volumes do Compose quản lý. Quy trình uninstall chính thức sẽ được xây dựng riêng để chỉ xóa tài nguyên thuộc Pi Node Agent, không tác động Pi Core Team.
 
-Lưu ý: ở giai đoạn hiện tại, Compose đã khai báo vùng lưu trữ nhưng App chưa mở SecureStore hoặc ghi danh tính vào đó. Việc giữ dữ liệu qua restart/update sẽ chỉ được xác nhận sau khi tích hợp lifecycle và kiểm thử Docker thực tế.
+Kiểm thử named-volume persistence tự động trong CI được thực hiện bằng:
+
+```bash
+bash scripts/test-docker-volumes.sh
+```
+
+Bài kiểm thử dùng tên volume riêng biệt, không đụng tới volume triển khai thông thường; kiểm tra hai mount riêng, giữ nguyên Agent ID và Public Key fingerprint qua restart, tạo lại container, `docker compose down` rồi `up` không kèm `-v`. Bài kiểm thử còn xóa riêng volume khóa trong môi trường thử nghiệm để xác nhận Agent dừng do lỗi xác thực dữ liệu, không tự tạo khóa/danh tính thay thế. Script tự dọn các volume thử nghiệm của chính nó khi kết thúc.
+
+Kết quả CI tự động không thay thế việc kiểm thử Docker Desktop trên máy Windows thực tế.
 
 ## Yêu cầu môi trường
 
