@@ -505,29 +505,5 @@ func equalPayload(a, b subkeyBindingPayload) bool {
 	return errA == nil && errB == nil && bytes.Equal(aa, bb)
 }
 
-// StaticIssuerResolver is suitable only for explicitly provisioned trust roots.
-// Authorized Issuer keys must not be inserted until their Master-signed delegation
-// and scope have been validated by the provisioning layer.
-type StaticIssuerResolver map[string]ed25519.PublicKey
-
-func (r StaticIssuerResolver) ResolveIssuer(issuerID, keyID string, _ time.Time) (ed25519.PublicKey, error) {
-	key, ok := r[issuerID+":"+keyID]
-	if !ok {
-		return nil, errors.New("issuer key is not in the configured trust set")
-	}
-	return append(ed25519.PublicKey(nil), key...), nil
-}
-
-// StaticRevocationChecker is for deterministic tests and controlled bootstrap only.
-// Production must use a signed, freshness-checked checkpoint/delta implementation.
-type StaticRevocationChecker struct{ Revoked map[string]bool }
-
-func (r StaticRevocationChecker) CheckIdentityCertificate(serial string, _ time.Time) error {
-	if r.Revoked[serial] {
-		return errors.New("certificate is revoked")
-	}
-	return nil
-}
-
 // Compile-time assertion: Ed25519 private keys implement crypto.Signer for COSE.
 var _ crypto.Signer = ed25519.PrivateKey(nil)
