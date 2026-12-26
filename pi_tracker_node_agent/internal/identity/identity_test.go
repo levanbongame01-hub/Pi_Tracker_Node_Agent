@@ -3,6 +3,8 @@ package identity
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -78,5 +80,20 @@ func TestInitializeDoesNotRegenerateMissingIdentityKey(t *testing.T) {
 	}
 	if _, err := Initialize(dataDir, keyDir); err == nil {
 		t.Fatal("Initialize unexpectedly generated a replacement key for an existing Agent ID")
+	}
+}
+
+func TestPublicKeyFingerprintIsStableAndBoundToPublicKey(t *testing.T) {
+	identity, err := Initialize(filepath.Join(t.TempDir(), "data"), filepath.Join(t.TempDir(), "keys"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(identity.PublicKey())
+	expected := hex.EncodeToString(sum[:])
+	if identity.PublicKeyFingerprint() != expected {
+		t.Fatal("public-key fingerprint does not match the identity public key")
+	}
+	if len(identity.PublicKeyFingerprint()) != 64 {
+		t.Fatal("public-key fingerprint has an unexpected length")
 	}
 }
