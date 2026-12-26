@@ -32,9 +32,9 @@ func newManager(t *testing.T, id *identity.Identity, ttl time.Duration, max int)
 }
 
 type testAuthorizer struct {
-	agentID  string
-	keyID    string
-	pqKeyID  string
+	agentID string
+	keyID   string
+	pqKeyID string
 }
 
 func (a testAuthorizer) AuthorizeChallenge(challenge Challenge) error {
@@ -254,7 +254,6 @@ func TestTranscriptUsesNULTerminatedDomainSeparator(t *testing.T) {
 	}
 }
 
-
 func TestInvalidPostQuantumSignatureDoesNotConsumeChallenge(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
@@ -312,7 +311,6 @@ func TestRespondRejectsWrongPostQuantumKeyID(t *testing.T) {
 		t.Fatal("responder signed a challenge naming a different ML-DSA-65 key ID")
 	}
 }
-
 
 func TestRespondRejectsTamperedChallengerPostQuantumKeyID(t *testing.T) {
 	alice := newTestIdentity(t)
