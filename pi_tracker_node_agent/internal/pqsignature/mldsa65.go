@@ -10,10 +10,10 @@ import (
 )
 
 const (
-	Algorithm      = "ML-DSA-65"
-	SeedSize       = mldsa.PrivateKeySize
-	PublicKeySize  = mldsa.MLDSA65PublicKeySize
-	SignatureSize  = mldsa.MLDSA65SignatureSize
+	Algorithm     = "ML-DSA-65"
+	SeedSize      = mldsa.PrivateKeySize
+	PublicKeySize = mldsa.MLDSA65PublicKeySize
+	SignatureSize = mldsa.MLDSA65SignatureSize
 )
 
 var keyIDDomain = []byte("pi-node-agent:key-id:ml-dsa-65:v1\x00")
