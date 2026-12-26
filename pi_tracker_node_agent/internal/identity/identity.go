@@ -2,6 +2,7 @@
 package identity
 
 import (
+	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -19,6 +20,7 @@ import (
 const (
 	agentIDFile    = "agent-id"
 	identityRecord = "identity-ed25519"
+	encryptionRecord = "identity-x25519"
 	agentIDBytes   = 32
 )
 
@@ -27,6 +29,7 @@ type Identity struct {
 	agentID    string
 	publicKey  ed25519.PublicKey
 	privateKey ed25519.PrivateKey
+	encryptionPrivateKey *ecdh.PrivateKey
 }
 
 // Initialize loads the existing identity or creates it on first run.
@@ -53,7 +56,11 @@ func Initialize(dataDir, keyDir string) (*Identity, error) {
 		if !equalBytes(derived, privateKey) {
 			return nil, errors.New("stored Agent identity key is inconsistent")
 		}
-		return newIdentity(agentID, privateKey), nil
+		encryptionPrivateKey, err := loadEncryptionPrivateKey(store)
+		if err != nil {
+			return nil, fmt.Errorf("load stored Agent encryption subkey: %w", err)
+		}
+		return newIdentity(agentID, privateKey, encryptionPrivateKey), nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("read stored Agent identity: %w", err)
@@ -67,10 +74,17 @@ func Initialize(dataDir, keyDir string) (*Identity, error) {
 		return nil, fmt.Errorf("generate Agent identity key: %w", err)
 	}
 	copy(privateKey, ed25519.NewKeyFromSeed(privateKey[:ed25519.SeedSize]))
+	encryptionPrivateKey, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, fmt.Errorf("generate Agent encryption subkey: %w", err)
+	}
 	if err := store.Write(identityRecord, privateKey); err != nil {
 		return nil, fmt.Errorf("persist Agent identity key: %w", err)
 	}
-	return newIdentity(agentID, privateKey), nil
+	if err := store.Write(encryptionRecord, encryptionPrivateKey.Bytes()); err != nil {
+		return nil, fmt.Errorf("persist Agent encryption subkey: %w", err)
+	}
+	return newIdentity(agentID, privateKey, encryptionPrivateKey), nil
 }
 
 // AgentID returns the public logical identifier assigned to this Agent.
@@ -81,6 +95,11 @@ func (i *Identity) AgentID() string {
 // PublicKey returns a copy of the Ed25519 identity public key.
 func (i *Identity) PublicKey() ed25519.PublicKey {
 	return append(ed25519.PublicKey(nil), i.publicKey...)
+}
+
+// EncryptionPublicKey returns a copy of the separate X25519 encryption subkey.
+func (i *Identity) EncryptionPublicKey() []byte {
+	return append([]byte(nil), i.encryptionPrivateKey.PublicKey().Bytes()...)
 }
 
 // PublicKeyFingerprint returns the SHA-256 fingerprint of the public identity key.
@@ -94,13 +113,29 @@ func (i *Identity) Sign(message []byte) []byte {
 	return ed25519.Sign(i.privateKey, message)
 }
 
-func newIdentity(agentID string, privateKey ed25519.PrivateKey) *Identity {
+func newIdentity(agentID string, privateKey ed25519.PrivateKey, encryptionPrivateKey *ecdh.PrivateKey) *Identity {
 	publicKey := append(ed25519.PublicKey(nil), privateKey[ed25519.SeedSize:]...)
 	return &Identity{
-		agentID:    agentID,
-		publicKey:  publicKey,
-		privateKey: append(ed25519.PrivateKey(nil), privateKey...),
+		agentID:             agentID,
+		publicKey:           publicKey,
+		privateKey:          append(ed25519.PrivateKey(nil), privateKey...),
+		encryptionPrivateKey: encryptionPrivateKey,
 	}
+}
+
+func loadEncryptionPrivateKey(store *securestore.Store) (*ecdh.PrivateKey, error) {
+	privateBytes, err := store.Read(encryptionRecord)
+	if err != nil {
+		return nil, err
+	}
+	if len(privateBytes) != 32 {
+		return nil, errors.New("stored Agent encryption subkey has an invalid length")
+	}
+	privateKey, err := ecdh.X25519().NewPrivateKey(privateBytes)
+	if err != nil {
+		return nil, fmt.Errorf("stored Agent encryption subkey is invalid: %w", err)
+	}
+	return privateKey, nil
 }
 
 func loadOrCreateAgentID(dataDir string) (string, bool, error) {
