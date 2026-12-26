@@ -120,3 +120,23 @@ func TestKeyIDIsSHA256Fingerprint(t *testing.T) {
 	if _, err := rand.Read(key); err != nil { t.Fatal(err) }
 	if len(KeyID(key)) != 64 { t.Fatal("unexpected key ID length") }
 }
+
+func TestProfileUsesDeterministicCBORRoundTrip(t *testing.T) {
+	profile, _, _ := testProfile(t)
+	first, err := MarshalProfile(profile)
+	if err != nil { t.Fatal(err) }
+	second, err := MarshalProfile(profile)
+	if err != nil { t.Fatal(err) }
+	if string(first) != string(second) { t.Fatal("profile CBOR encoding is not deterministic") }
+	decoded, err := UnmarshalProfile(first)
+	if err != nil { t.Fatal(err) }
+	if decoded.AgentID != profile.AgentID || decoded.IdentityKeyID != profile.IdentityKeyID ||
+		string(decoded.IdentityCertificate) != string(profile.IdentityCertificate) {
+		t.Fatal("profile CBOR round trip changed identity fields")
+	}
+}
+
+func TestUnmarshalProfileRejectsMalformedAndOversizedData(t *testing.T) {
+	if _, err := UnmarshalProfile([]byte{0xff}); err == nil { t.Fatal("malformed CBOR was accepted") }
+	if _, err := UnmarshalProfile(make([]byte, maxProfileBytes+1)); err == nil { t.Fatal("oversized profile was accepted") }
+}
