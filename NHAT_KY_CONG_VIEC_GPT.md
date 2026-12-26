@@ -285,3 +285,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 
 - Cập nhật CI: bước kiểm tra định dạng hiện in rõ danh sách file chưa gofmt nếu có lỗi, giúp chẩn đoán nhanh hơn. Commit cấu hình CI: `e0eb6aaed0f78342e637b9d6edaaa6c4c3d345da`.
 - Commit sửa căn chỉnh gofmt: `02d3836a63dd4aaf17f03668189f6ed347a6d030`; commit sửa thứ tự cancel trong test lifecycle: `07bcd2a329ba11120193dff19582494aff7208cd`.
+
+### Bổ sung rà soát an toàn danh tính – không tự tạo lại khóa khi Agent ID đã tồn tại
+
+- Sau khi CI run `51928616647` xanh, rà soát logic mất dữ liệu phát hiện một trường hợp cần siết chặt: nếu Agent ID còn nhưng bản ghi private key bị mất, phiên bản trước có thể tự sinh key mới dưới cùng Agent ID. Điều này không phù hợp chính sách mất khóa/dữ liệu tại #075 và có thể làm thay đổi chủ thể mật mã của một Agent đã tồn tại.
+- Đã sửa `identity.Initialize`: chỉ được tạo cặp Ed25519 trong lần khởi tạo đầu tiên khi chính Agent ID vừa được tạo trong cùng lần chạy. Nếu Agent ID đã tồn tại mà bản ghi private key không còn, Agent dừng fail-closed và không tự thay khóa.
+- Đã thêm unit test cho trường hợp xóa bản ghi private key trong khi Agent ID còn; cập nhật README và feature log #076 để phản ánh chính sách này.
+- Các commit sửa: `9b4ae6a0243818bd17d76ad1807701b071f053b7` (logic), `8b619a0f9ea174adc279fd426093275331620d62` (test), `e454976f7227b265eb649452c34a4115ed3b06da` (README), `18b37496481db0d11ebfae665bf5aa2f89fea162` (feature log).
+- **Trạng thái CI của phần siết chặt này:** đang chờ GitHub Actions chạy trên commit mã mới; run xanh trước đó `51928616647` xác nhận phiên bản ngay trước lần sửa này, không được dùng thay cho kết quả CI mới.
