@@ -107,7 +107,10 @@ echo "5/5: Losing only the key volume must fail closed, not create a replacement
 "${compose[@]}" down
 docker volume rm "$PI_AGENT_KEYS_VOLUME" >/dev/null
 failure_log="$(mktemp)"
-if "${compose[@]}" run --no-deps --rm pi-node-agent >"$failure_log" 2>&1; then
+if docker run --rm --read-only --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
+  --volume "$PI_AGENT_DATA_VOLUME:/var/lib/pi-node-agent/data" \
+  --volume "$PI_AGENT_KEYS_VOLUME:/var/lib/pi-node-agent/keys" \
+  pi-node-agent:local >"$failure_log" 2>&1; then
   cat "$failure_log"
   rm -f "$failure_log"
   echo "Agent unexpectedly started after its wrapping-key volume was removed." >&2
