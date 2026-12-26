@@ -153,4 +153,3 @@ func absoluteDifference(left, right uint64) uint64 {
 	}
 	return right - left
 }
-
