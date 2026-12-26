@@ -1559,3 +1559,8 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Caller khi phát challenge cũng phải xác thực trước profile/chứng chỉ và key binding của peer; Public Key đưa vào `VerifyResponse` phải lấy từ profile đã xác thực.
 - Điều này tránh biến hàm ký thành signature oracle cho Agent ID tự khai. Việc kiểm tra membership/Consensus Proof vẫn là bước độc lập, không do proof-of-possession tự cấp.
 - Domain separation dùng byte NUL kết thúc chuỗi domain trong signature preimage.
+
+
+### Kiểm thử ranh giới tin cậy và domain separation (#089)
+- `Respond` bắt buộc có authorizer để kiểm tra danh tính Challenger đã được xác thực và policy ngữ cảnh trước khi ký; thiếu authorizer hoặc Challenger không khớp đều bị từ chối.
+- Thêm test kiểm tra signature preimage bắt đầu bằng domain separator kết thúc bằng byte NUL thực, tránh nhầm chuỗi literal `\\x00` với byte phân cách.
