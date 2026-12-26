@@ -66,3 +66,17 @@ func TestInitializeRejectsCorruptAgentID(t *testing.T) {
 		t.Fatal("Initialize unexpectedly accepted corrupt Agent ID metadata")
 	}
 }
+
+func TestInitializeDoesNotRegenerateMissingIdentityKey(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "data")
+	keyDir := filepath.Join(t.TempDir(), "keys")
+	if _, err := Initialize(dataDir, keyDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dataDir, identityRecord+".enc")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Initialize(dataDir, keyDir); err == nil {
+		t.Fatal("Initialize unexpectedly generated a replacement key for an existing Agent ID")
+	}
+}
