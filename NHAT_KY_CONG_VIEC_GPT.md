@@ -522,3 +522,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI #101/#102 có bước volume assertion dùng thông báo lỗi cũ nên thất bại ở assertion cuối; log chứng minh Agent đã fail-closed đúng. Script được cập nhật để kiểm tra thông báo mới. CI #103 chạy lại và tất cả bước đều xanh.
 - **Kết luận:** hardening đã được CI Linux/Windows xác nhận. Không có bài test nào chạy trên máy người dùng; không thay đổi Pi Node.
 - **Bước kế tiếp:** bắt đầu nền tảng xác thực Agent-to-Agent theo challenge-response đã được chốt trong #070–#072; trước hết rà soát lại đặc tả P2P và tạo package xác thực độc lập, chưa mở kết nối mạng hay tham gia Ring.
+
+
+## 2026-12-26 — Khởi tạo package Agent challenge-response
+- Đã đọc lại đặc tả #070–#072 và triển khai package độc lập `internal/agentauth`, dùng Ed25519 Identity hiện có.
+- Manager tạo challenge có nonce/session ID CSPRNG 32 byte, ràng buộc hai Agent ID, hai key fingerprint, protocol version, purpose và Ring ID/Epoch tùy ngữ cảnh.
+- Mỗi bên phát hành challenge riêng để đạt mutual authentication. Response được ký trên transcript domain-separated, encoding xác định; Manager kiểm tra public-key fingerprint/chữ ký, TTL, pending challenge và chỉ tiêu thụ nonce sau xác minh thành công.
+- Giới hạn số challenge pending và TTL được truyền vào constructor, không hardcode policy mạng khi chưa tích hợp.
+- Unit tests bao gồm mutual auth, replay, chữ ký sai, key sai, context tampering, expiry, capacity và Ring context.
+- **Giới hạn:** Không có network I/O, libp2p, TLS exporter, chứng chỉ, issuer/revocation, membership hoặc Ring admission. Chưa định nghĩa wire format. Không gửi private key; package chỉ gọi phương thức Sign của Identity.
+- Các file package đã được commit; đang cập nhật nhật ký và chờ CI.
