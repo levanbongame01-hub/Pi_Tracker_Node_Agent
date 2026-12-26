@@ -1,0 +1,204 @@
+package agentauth
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"testing"
+	"time"
+
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/identity"
+)
+
+func newTestIdentity(t *testing.T) *identity.Identity {
+	t.Helper()
+	id, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func newManager(t *testing.T, id *identity.Identity, ttl time.Duration, max int) *Manager {
+	t.Helper()
+	manager, err := NewManager(id.AgentID(), id.PublicKeyFingerprint(), ttl, max)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return manager
+}
+
+func TestChallengeResponseAndReplayProtection(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	aliceManager := newManager(t, alice, time.Minute, 8)
+
+	challenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := Respond(challenge, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+		t.Fatalf("valid proof was rejected: %v", err)
+	}
+	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey()); err == nil {
+		t.Fatal("replayed challenge response was accepted")
+	}
+}
+
+func TestMutualAuthenticationUsesIndependentChallenges(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	aliceManager := newManager(t, alice, time.Minute, 8)
+	bobManager := newManager(t, bob, time.Minute, 8)
+
+	aliceChallenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "ring-test", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobChallenge, err := bobManager.Issue(alice.AgentID(), alice.PublicKeyFingerprint(), "peer-authentication", "ring-test", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliceResponse, err := Respond(aliceChallenge, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobResponse, err := Respond(bobChallenge, alice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := aliceManager.VerifyResponse(aliceChallenge, aliceResponse, bob.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
+	if err := bobManager.VerifyResponse(bobChallenge, bobResponse, alice.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInvalidSignatureDoesNotConsumeChallenge(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	attacker := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badResponse, err := Respond(challenge, attacker)
+	if err == nil {
+		t.Fatal("attacker identity unexpectedly signed a challenge for another Agent")
+	}
+	_ = badResponse
+
+	response, err := Respond(challenge, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+		t.Fatalf("valid response after rejected signer was not accepted: %v", err)
+	}
+}
+
+func TestWrongPublicKeyAndTamperedContextAreRejected(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	attacker := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := Respond(challenge, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.VerifyResponse(challenge, response, attacker.PublicKey()); err == nil {
+		t.Fatal("wrong responder public key was accepted")
+	}
+	tampered := challenge
+	tampered.Purpose = "ring-admission"
+	if err := manager.VerifyResponse(tampered, response, bob.PublicKey()); err == nil {
+		t.Fatal("tampered challenge context was accepted")
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+		t.Fatalf("original challenge should remain usable: %v", err)
+	}
+}
+
+func TestExpiredChallengeIsRejected(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Millisecond, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * time.Millisecond)
+	response, err := Respond(challenge, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err == nil {
+		t.Fatal("expired challenge was accepted")
+	}
+}
+
+func TestRingContextMustBeComplete(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 1); err == nil {
+		t.Fatal("Ring epoch without Ring ID was accepted")
+	}
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "ring-test", 0); err == nil {
+		t.Fatal("Ring ID without Ring epoch was accepted")
+	}
+}
+
+func TestChallengeQueueIsBounded(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 1)
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0); err == nil {
+		t.Fatal("challenge queue exceeded configured capacity")
+	}
+}
+
+func TestTranscriptChangesWithNonceAndSession(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := challenge
+	changed.SessionID[0] ^= 1
+	if string(transcript(challenge)) == string(transcript(changed)) {
+		t.Fatal("session ID was not bound into the signature transcript")
+	}
+	changed = challenge
+	changed.Nonce[0] ^= 1
+	if string(transcript(challenge)) == string(transcript(changed)) {
+		t.Fatal("nonce was not bound into the signature transcript")
+	}
+}
+
+func TestKeyFingerprintMatchesSHA256(t *testing.T) {
+	publicKey := make(ed25519.PublicKey, ed25519.PublicKeySize)
+	if _, err := rand.Read(publicKey); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(publicKey)
+	if got, want := keyFingerprint(publicKey), hex.EncodeToString(sum[:]); got != want {
+		t.Fatalf("fingerprint mismatch: got %s want %s", got, want)
+	}
+}
