@@ -1,9 +1,10 @@
 # Build the Agent as a static Linux binary.
-FROM golang:1.23-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS build
 WORKDIR /src
 COPY go.mod ./
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/pi-node-agent ./cmd/agent
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/pi-node-agent ./cmd/agent
 RUN mkdir -p /runtime-data /runtime-keys \
     && chown 65532:65532 /runtime-data /runtime-keys
 
