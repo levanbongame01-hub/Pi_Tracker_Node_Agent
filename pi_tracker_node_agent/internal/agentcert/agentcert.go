@@ -383,9 +383,9 @@ func verifySubkeyBinding(profile Profile) error {
 	}
 	expected := subkeyBindingPayload{
 		Version: BindingVersion, Purpose: identityPurpose, AgentID: profile.AgentID,
-		IdentityKeyID: profile.IdentityKeyID,
+		IdentityKeyID:       profile.IdentityKeyID,
 		EncryptionPublicKey: profile.EncryptionPublicKey,
-		EncryptionKeyID: profile.EncryptionKeyID, ProfileRevision: profile.Revision,
+		EncryptionKeyID:     profile.EncryptionKeyID, ProfileRevision: profile.Revision,
 	}
 	if !equalPayload(binding, expected) {
 		return errors.New("subkey binding claims do not match the Agent profile")
