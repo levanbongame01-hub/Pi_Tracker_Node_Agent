@@ -631,3 +631,14 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Nghiên cứu tiêu chuẩn: Go 1.27 có `crypto/mldsa`, ML-DSA trong X.509/TLS; Go hỗ trợ TLS hybrid X25519MLKEM768 từ Go 1.24. RFC 9964 định nghĩa cách biểu diễn ML-DSA trong COSE/JOSE. NIST có planning note/errata cho FIPS 203 và FIPS 204 nên phải rà soát trước khi chốt profile.
 - **Giới hạn và bước tiếp theo:** chưa thêm thuật toán mới vào danh tính/chứng chỉ/xác thực; chưa sửa COSE profile hoặc SecureStore; cần xác nhận CI Go 1.27.5, kiểm tra tương thích COSE RFC 9964 và thiết kế migration/profile hybrid có versioning, downgrade resistance, key lifecycle và interoperability tests trước khi triển khai.
 - Không có kiểm thử nào chạy trên máy người dùng; không yêu cầu người dùng chạy PowerShell; không thay đổi hoặc truy cập Pi Node.
+
+
+## 2026-12-26 — Tạo primitive chữ ký hậu lượng tử ML-DSA-65
+- Tạo package độc lập `internal/pqsignature` dựa trên `crypto/mldsa` trong Go 1.27; không thêm dependency crypto bên ngoài.
+- API: Generate, FromSeed, Seed, PublicKey, KeyID, Sign, Verify. Seed 32 byte được xem là vật liệu bí mật để lớp tích hợp tiếp theo ghi vào encrypted SecureStore; tuyệt đối không đưa seed ra ngoài Agent.
+- Dùng ML-DSA-65 theo FIPS 204; Key ID SHA-256 được domain-separate theo thuật toán. Sign/Verify dùng context rỗng đồng nhất; caller chịu trách nhiệm cung cấp transcript domain-separated.
+- Tests bao gồm khôi phục key từ seed, ký/xác minh, sửa message/chữ ký, key ID ổn định và dữ liệu đầu vào sai.
+- Commit source: `77487d2bd706ae72f82374a234a30f0c3e893daf`; commit tests: `3c2e5add18057b0418db36edc2184209b019b971`.
+- CI #156 (ID `51950078450`) và #157 (ID `51950082584`) đã được kích hoạt; trạng thái tại thời điểm ghi nhật ký: đang chạy. Chưa khẳng định test/build thành công.
+- **Chưa làm:** chưa tạo ML-DSA key trong Identity/SecureStore; chưa thay đổi Profile/Certificate COSE; chưa tích hợp hybrid Ed25519+ML-DSA vào agentauth; chưa thực hiện ML-KEM/TLS; chưa thay đổi P2P hoặc Ring.
+- Không chạy test trên máy người dùng; không yêu cầu người dùng chạy PowerShell; không tác động Pi Node.
