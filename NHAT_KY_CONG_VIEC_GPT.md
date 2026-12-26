@@ -422,3 +422,19 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - **Giới hạn hiện tại:** Chưa có port host được xác nhận trên máy người dùng; endpoint mặc định vẫn tắt. Chưa gửi request tới Pi Node thật, chưa kiểm thử Windows/Docker Desktop hoặc Pi Node thực tế. Snapshot mới ghi structured log, chưa có Dashboard/API hoặc lịch sử lưu trữ.
 - Đã ghi mục #086 vào feature log; commit `2c5498a3a805009624a635f09e3a51517776cde5`.
 - **Bước kế tiếp:** xác minh trên tài liệu và môi trường Windows Docker Desktop cách endpoint Horizon host port hiện có được truy cập từ container Agent mà không thay đổi Pi Node. Sau đó mới yêu cầu người dùng cung cấp/kiểm tra port đã có; nếu không có, giữ monitoring disabled.
+
+
+### Cập nhật 2026-12-26 – Xác minh điều kiện kết nối host gateway trên Docker Desktop
+
+- Đọc lại feature log/work log mới nhất (#086), HorizonAdapter, tests, Compose và README trước khi tiếp tục.
+- Đối chiếu tài liệu Docker Desktop chính thức:
+  - `host.docker.internal` là DNS name dành cho container truy cập dịch vụ trên host; nó không tự tạo port mapping.
+  - Host chỉ có thể chuyển tiếp tới Horizon nếu Pi Node đã publish container port 8000 ra một host port.
+  - Port mapping mặc định không chỉ định host IP có thể bind trên mọi giao diện (`0.0.0.0`/IPv6), do đó không thể gọi nó là loopback-only. Docker hỗ trợ bind `127.0.0.1` để giới hạn truy cập host-local; khả năng container khác truy cập mapping loopback cần được kiểm thử riêng, không suy đoán.
+- Đối chiếu Pi Core Team repository hiện tại: Horizon HTTP ở container port 8000, ví dụ host mapping 31401:8000; Horizon Admin 6060, Stellar Core HTTP 11626 và PostgreSQL 5432 không thuộc phạm vi Agent. Pi Core Team mô tả Horizon HTTP là public-facing, nhưng Agent không thay đổi hay tạo thêm exposure.
+- Không dùng Docker API, docker exec, volume, DB, logs, filesystem, secrets hoặc sửa Pi Node. Agent vẫn không tự dò cổng và không tự mở port.
+- Cập nhật README với bước kiểm tra metadata port mapping bằng lệnh chỉ đọc `docker ps --format "table {{.Names}}\t{{.Ports}}"`; phân biệt bind all interfaces, loopback-only và không có mapping. Đây là lệnh người dùng tự chạy một lần trên host, không phải tiến trình/agent/helper được cài hoặc chạy nền.
+- Tài liệu tham khảo: Docker Desktop networking/how-tos, Docker Engine port publishing, PiCoreTeam/pi-node-docker README và node-status docs.
+- **Trạng thái:** Chưa biết port mapping trên máy người dùng; chưa kiểm thử host.docker.internal → Pi Node thực tế. Horizon endpoint vẫn mặc định rỗng và monitoring tắt. Không được bật endpoint chỉ dựa trên ví dụ 31401.
+- README commit: `88f75dabcf3ad79a2b59952b21d8033b017eafc7`.
+- **Bước kế tiếp:** nhờ người dùng chạy đúng một lệnh đọc metadata trong README và gửi riêng dòng Pi Node; sau đó đánh giá port mapping hiện hữu. Nếu không có mapping an toàn/phù hợp, giữ monitoring disabled, không sửa Pi Node.
