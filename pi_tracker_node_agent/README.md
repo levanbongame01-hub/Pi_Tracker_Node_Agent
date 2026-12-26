@@ -25,7 +25,7 @@ Workspace duy nhất dùng để phát triển mới Pi Node Agent.
 - Lần chạy đầu, Agent tự tạo Agent ID bằng 32 byte ngẫu nhiên từ CSPRNG (hiển thị dạng hex 64 ký tự). Agent ID là định danh logic công khai, được lưu trong tệp metadata riêng.
 - Agent tự tạo cặp khóa định danh Ed25519 độc lập với Agent ID. Private Key được mã hóa bằng AES-256-GCM và lưu trong SecureStore; public key được suy ra từ private key khi mở danh tính.
 - Khi restart, Agent đọc lại Agent ID và khóa đã lưu, không tự tạo danh tính mới.
-- Nếu metadata Agent ID bị mất trong khi thư mục dữ liệu còn file khác, hoặc khóa/dữ liệu mã hóa bị lỗi xác thực, Agent dừng khởi tạo thay vì âm thầm tạo danh tính thay thế.
+- Nếu metadata Agent ID bị mất trong khi thư mục dữ liệu còn file khác, metadata sai định dạng, khóa định danh bị thiếu đối với Agent ID đã tồn tại, hoặc dữ liệu mã hóa bị lỗi xác thực, Agent dừng khởi tạo thay vì âm thầm tạo danh tính/khóa thay thế.
 - Cấu hình đường dẫn có thể đặt bằng `PI_AGENT_DATA_DIR` và `PI_AGENT_KEYS_DIR`; mặc định trỏ tới hai Docker volume đã khai báo.
 
 Đây là bước khởi tạo và lưu trữ danh tính cục bộ; **chưa có đăng ký hồ sơ với Cloud, cấp Identity Certificate, xác minh peer hoặc tham gia Ring/P2P**. Khóa wrapping và dữ liệu mã hóa nằm ở hai volume riêng nhưng người có quyền quản trị Docker/host có thể đọc cả hai; Agent không cam kết chống lại môi trường host đã bị chiếm quyền.
