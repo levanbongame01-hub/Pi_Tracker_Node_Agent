@@ -1461,7 +1461,7 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
   - Tạo `UnavailableAdapter` làm mặc định an toàn trong giai đoạn chưa có nguồn: không thực hiện I/O, không kết nối mạng, không dò host/Pi Node; tất cả metric trả về trạng thái `source_not_configured`.
   - Cập nhật README mô tả hợp đồng và lệnh kiểm thử.
 - **Giới hạn cố ý:** Chưa có HTTP client, endpoint/route, cấu hình địa chỉ, port mapping, Docker network bổ sung hoặc tích hợp lấy metric thực tế. Không thay đổi cấu hình Pi Node hay tài nguyên Pi Core Team.
-- **Kiểm thử:** Đã bổ sung unit tests cho adapter mặc định, context cancellation, snapshot hợp lệ từ nguồn đã xác minh, metric giả mạo/không nhất quán, thời lượng âm và port trùng. **Đang chờ GitHub Actions chạy xác nhận; chưa tuyên bố test/build/CI thành công.**
-- **Trạng thái:** **Đã tạo bộ khung mã nguồn và unit tests; xác minh CI đang chờ. Chưa có kết nối Pi Node thực tế.**
+- **Kiểm thử:** Đã bổ sung unit tests cho adapter mặc định, context cancellation, snapshot hợp lệ từ nguồn đã xác minh, metric giả mạo/không nhất quán, thời lượng âm và port trùng. **GitHub Actions CI đã hoàn tất thành công** tại [run #54](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51935832644): gofmt, `go test -race ./...`, `go vet ./...`, build Go, build Docker image, smoke test dừng container và kiểm thử named-volume/fail-closed đều đạt.
+- **Trạng thái:** **Đã tạo bộ khung mã nguồn và unit tests; CI Linux xác nhận thành công tại run #54. Chưa có kết nối Pi Node thực tế.**
 - **Liên hệ:** Triển khai bước đầu theo kiến trúc #083; tuân thủ quyền chỉ đọc #082, cách ly Docker #011 và #081.
 
