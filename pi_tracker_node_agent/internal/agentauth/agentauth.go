@@ -38,16 +38,16 @@ type Signer interface {
 // Challenge binds proof of possession to both Agent identities, both key IDs,
 // protocol purpose/version, optional Ring context, and one unique session.
 type Challenge struct {
-	ProtocolVersion    uint16
-	Purpose            string
-	ChallengerAgentID  string
-	ResponderAgentID   string
-	ChallengerKeyID    string
-	ResponderKeyID     string
-	RingID             string
-	RingEpoch          uint64
-	Nonce              [nonceSize]byte
-	SessionID          [sessionIDSize]byte
+	ProtocolVersion   uint16
+	Purpose           string
+	ChallengerAgentID string
+	ResponderAgentID  string
+	ChallengerKeyID   string
+	ResponderKeyID    string
+	RingID            string
+	RingEpoch         uint64
+	Nonce             [nonceSize]byte
+	SessionID         [sessionIDSize]byte
 }
 
 // Response carries the responder's Ed25519 signature over the challenge.
