@@ -18,6 +18,7 @@ func TestRunStopsWhenContextIsCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- instance.Run(ctx) }()
+	cancel()
 
 	select {
 	case err := <-done:
@@ -25,10 +26,8 @@ func TestRunStopsWhenContextIsCancelled(t *testing.T) {
 			t.Fatalf("Run() error = %v", err)
 		}
 	case <-time.After(10 * time.Second):
-		cancel()
 		t.Fatal("Run() did not stop after context cancellation")
 	}
-	cancel()
 }
 
 func TestRunFailsClosedWhenExistingIdentityIsDamaged(t *testing.T) {
