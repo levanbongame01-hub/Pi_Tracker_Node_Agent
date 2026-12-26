@@ -187,11 +187,12 @@ func tlsPipe(t *testing.T, clientConfig, serverConfig *tls.Config) (*tls.Conn, *
 	return clientConn, serverConn
 }
 
-
 func TestClassicalTLS13NegotiatesOnlyForLowImpactSignals(t *testing.T) {
 	serverCertificate, roots := testCertificate(t)
 	serverConfig, err := NewClassicalTLS13Config(&tls.Config{Certificates: []tls.Certificate{serverCertificate}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	clientConfig, err := NewClassicalTLS13Config(&tls.Config{RootCAs: roots, ServerName: "agent.test"})
 	if err != nil { t.Fatal(err) }
 	clientConn, serverConn := tlsPipe(t, clientConfig, serverConfig)
@@ -220,7 +221,9 @@ func TestClassicalTLS13RejectsHybridOnlyPeer(t *testing.T) {
 	go func() { errCh <- clientConn.Handshake() }()
 	go func() { errCh <- serverConn.Handshake() }()
 	first, second := <-errCh, <-errCh
-	if first == nil && second == nil { t.Fatal("classical client connected to hybrid-only server") }
+	if first == nil && second == nil {
+		t.Fatal("classical client connected to hybrid-only server")
+	}
 }
 
 func TestMessageClassRequiresExpectedSecurityProfile(t *testing.T) {
