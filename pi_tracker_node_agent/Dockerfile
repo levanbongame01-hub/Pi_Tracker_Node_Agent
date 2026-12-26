@@ -4,9 +4,13 @@ WORKDIR /src
 COPY go.mod ./
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/pi-node-agent ./cmd/agent
+RUN mkdir -p /runtime-data /runtime-keys \
+    && chown 65532:65532 /runtime-data /runtime-keys
 
 # Minimal non-root runtime; no Docker socket or host filesystem is mounted.
 FROM scratch
-COPY --from=build /out/pi-node-agent /pi-node-agent
+COPY --from=build --chown=65532:65532 /out/pi-node-agent /pi-node-agent
+COPY --from=build --chown=65532:65532 /runtime-data /var/lib/pi-node-agent/data
+COPY --from=build --chown=65532:65532 /runtime-keys /var/lib/pi-node-agent/keys
 USER 65532:65532
 ENTRYPOINT ["/pi-node-agent"]
