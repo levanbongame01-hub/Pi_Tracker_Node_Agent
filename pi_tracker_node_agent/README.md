@@ -149,3 +149,22 @@ Khởi động/cập nhật Agent bằng Compose:
 ```powershell
 docker compose up -d --build
 ```
+
+
+### Kiểm tra cổng Horizon đã công khai (chỉ đọc, không thay đổi Pi Node)
+
+Trước khi điền `PI_AGENT_HORIZON_ENDPOINT`, cần xác minh port mapping hiện có. Trên Windows PowerShell, chạy lệnh chỉ đọc sau:
+
+```powershell
+docker ps --format "table {{.Names}}\t{{.Ports}}"
+```
+
+Tìm dòng container Pi Node và xem cột `PORTS`:
+
+- `0.0.0.0:31401->8000/tcp` hoặc `[::]:31401->8000/tcp`: host port 31401 đang bind trên các giao diện mạng; đây là mapping hiện có, không phải do Agent tạo. Cần hiểu rằng cổng này có thể truy cập từ máy khác tùy firewall/mạng.
+- `127.0.0.1:31401->8000/tcp`: chỉ bind loopback của host. Chưa được giả định container Agent có thể truy cập qua `host.docker.internal`; cần kiểm thử riêng trước khi bật.
+- Không có mapping host tới container port 8000: không cấu hình endpoint, giữ Horizon monitoring tắt.
+
+Lệnh trên chỉ liệt kê metadata tên container và port mapping; không chạy lệnh bên trong Pi Node, không đọc volume/database/log/secret, không thay đổi hay khởi động lại container. Chỉ gửi lại dòng Pi Node (có thể che tên container nếu muốn); không gửi biến môi trường hoặc nội dung file cấu hình.
+
+**Lưu ý:** Docker Desktop quy định `host.docker.internal` là tên truy cập dịch vụ trên host. Việc tên này phân giải được không tự tạo ra port mapping; một host port đang lắng nghe vẫn là điều kiện cần. Không dùng `docker exec`, không thêm `-p`, không sửa Compose Pi Node và không mở firewall để phục vụ Agent.
