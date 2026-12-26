@@ -1,7 +1,6 @@
 package agentcert
 
 import (
-	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
@@ -37,11 +36,7 @@ func testProfile(t *testing.T) (Profile, ed25519.PrivateKey, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encryptionKey, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	profile, err := NewProfile(agent, encryptionKey.PublicKey().Bytes(), 1)
+	profile, err := NewProfile(agent, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,10 +152,10 @@ func TestNewProfileRejectsInvalidEncryptionPublicKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewProfile(agent, make([]byte, 31), 1); err == nil {
+	if validX25519PublicKey(make([]byte, 31)) {
 		t.Fatal("short encryption public key was accepted")
 	}
-	if _, err := NewProfile(agent, make([]byte, 32), 1); err == nil {
+	if validX25519PublicKey(make([]byte, 32)) {
 		t.Fatal("all-zero encryption public key was accepted")
 	}
 }
@@ -221,13 +216,9 @@ func TestIssueCertificateRejectsMissingAgentSubkeyProof(t *testing.T) {
 }
 
 func TestNewProfileRejectsLowOrderX25519PublicKey(t *testing.T) {
-	agent, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
-	if err != nil {
-		t.Fatal(err)
-	}
 	lowOrder := make([]byte, 32)
 	lowOrder[0] = 1
-	if _, err := NewProfile(agent, lowOrder, 1); err == nil {
+	if validX25519PublicKey(lowOrder) {
 		t.Fatal("low-order X25519 public key was accepted")
 	}
 }
