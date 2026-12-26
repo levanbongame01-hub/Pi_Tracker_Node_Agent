@@ -45,7 +45,17 @@ wait_for_identity() {
     fi
     sleep 1
   done
-  "${compose[@]}" logs --no-color pi-node-agent || true
+  echo "Compose service status:" >&2
+  "${compose[@]}" ps --all >&2 || true
+  container_id="$("${compose[@]}" ps --all --quiet pi-node-agent 2>/dev/null || true)"
+  if [[ -n "$container_id" ]]; then
+    echo "Container state:" >&2
+    docker inspect --format '{{.State.Status}} exit={{.State.ExitCode}} error={{.State.Error}}' "$container_id" >&2 || true
+    echo "Container logs:" >&2
+    docker logs "$container_id" >&2 || true
+  else
+    "${compose[@]}" logs --no-color pi-node-agent >&2 || true
+  fi
   echo "Timed out waiting for a new Agent identity-ready log entry." >&2
   return 1
 }
