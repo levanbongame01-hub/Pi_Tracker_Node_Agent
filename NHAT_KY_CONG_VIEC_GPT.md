@@ -334,3 +334,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI trên phiên bản gồm Compose override và script PowerShell vẫn completed/success tại [run 51930365545](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51930365545). CI Linux đã chạy thành công bài test Bash named-volume; **CI không thực thi script PowerShell**.
 - Các commit bổ sung: `cab60eece99de3e2a5eef5eca4a4c0eb136d2e2d` (Compose image/container override), `0723d342435393e9e2de5a0d09cc46311945bd8d` (PowerShell test script), `5de6ce04bfab362b56bf765b91fb84ad943dbd1c` (README command), `1aecd67ad171588370589da060bb86c9cc07688f` (feature log).
 - **Trạng thái:** kiểm thử Linux CI thành công; script Windows đã chuẩn bị nhưng chưa được chạy trên Docker Desktop Windows. Cần người dùng chạy script trên máy Windows và gửi lại kết quả trước khi đánh dấu kiểm thử Windows hoàn tất.
+
+
+### Cập nhật ngày 2026-12-26 – Chốt trạng thái bàn giao trước bước tiếp theo
+
+- Đã đọc lại nhật ký tính năng mới nhất `NHAT_KY_TINH_NANG_BO_SUNG.md`, SHA nội dung: `ad072a56e4f7b525c42f41b2acee743dd29f8f8c`; đối chiếu mục #081 và xác nhận ranh giới Docker-only cùng trạng thái triển khai vẫn đúng như đã thống nhất.
+- Đã đọc lại toàn bộ phần bàn giao gần nhất của nhật ký công việc. Hạng mục gần nhất đã hoàn tất trong môi trường CI Linux: SecureStore, Agent Identity cục bộ, hai Docker named volumes và bài kiểm tra persistence/fail-closed.
+- GitHub Actions Linux đã xác nhận bài kiểm tra named-volume thành công; các lần restart, recreate và Compose down/up không xóa volume giữ nguyên Agent ID + Public Key fingerprint. Khi mất riêng key volume, Agent dừng fail-closed và không tự tạo danh tính thay thế.
+- Script PowerShell `scripts/test-docker-volumes.ps1` đã được chuẩn bị để kiểm tra trên Windows/Docker Desktop, nhưng **chưa được chạy trên máy Windows của người dùng**. Không coi đây là kiểm thử Windows đã đạt.
+- Bước đang chờ: người dùng chạy script PowerShell từ thư mục `pi_tracker_node_agent` khi Docker Desktop đang hoạt động và gửi lại toàn bộ kết quả. Chưa chuyển sang triển khai Cloud registration/Identity Certificate trước khi nhận phản hồi hoặc thống nhất hướng tiếp theo.
+- Không có thay đổi mã nguồn trong lần cập nhật nhật ký này; không phát sinh quyết định kiến trúc/tính năng mới, vì vậy không cần thêm mục mới vào nhật ký tính năng.
