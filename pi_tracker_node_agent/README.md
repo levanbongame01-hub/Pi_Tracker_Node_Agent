@@ -120,3 +120,30 @@ go test -race ./internal/pinodeadapter
 
 GitHub Actions run [#60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937) đã completed/success, gồm gofmt, race tests, vet, Go build, Docker image build, container lifecycle smoke test và named-volume/fail-closed test. Chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thật.
 
+
+
+### Cấu hình giám sát Horizon tùy chọn
+
+Horizon monitoring **mặc định tắt**. Agent không tự tìm port, không tự bật Horizon, không thêm port mapping và không sửa firewall/cấu hình Pi Node.
+
+Chỉ bật khi máy đã có sẵn host port mapping cho Horizon từ trước và bạn biết chính xác port đó. Ví dụ tài liệu Pi Core Team có cấu hình ánh xạ host `31401` tới cổng Horizon container `8000`; đây chỉ là ví dụ, không có nghĩa máy của bạn chắc chắn đang dùng port này.
+
+Tạo file `.env` trong thư mục `pi_tracker_node_agent` (chỉ khi đã xác minh port host hiện có):
+
+```dotenv
+PI_AGENT_HORIZON_ENDPOINT=http://host.docker.internal:31401/
+PI_AGENT_HORIZON_POLL_INTERVAL=60s
+```
+
+- Bỏ trống hoặc không khai báo `PI_AGENT_HORIZON_ENDPOINT`: không có request mạng nào tới Pi Node.
+- Chu kỳ mặc định là 60 giây; không cho phép đặt thấp hơn 30 giây.
+- Agent chỉ GET root Horizon, không đi qua HTTP proxy môi trường và không theo redirect.
+- Nếu endpoint không truy cập được hoặc dữ liệu không hợp lệ, Agent ghi nhận lỗi thu thập; không tìm cổng khác và không thay đổi Pi Node.
+- Hiện snapshot được ghi vào structured log của Agent; Dashboard/lưu lịch sử metrics chưa được triển khai.
+- Việc cấu hình endpoint chỉ có ý nghĩa khi Pi Node đã công khai host port đó từ trước. Không chạy lệnh để mở port chỉ nhằm làm tính năng này hoạt động.
+
+Khởi động/cập nhật Agent bằng Compose:
+
+```powershell
+docker compose up -d --build
+```
