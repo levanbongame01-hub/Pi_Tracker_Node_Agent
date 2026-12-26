@@ -29,7 +29,7 @@ func New(logger *slog.Logger, dataDir, keysDir string) *App {
 	return &App{
 		logger:             logger,
 		dataDir:            dataDir,
-		keysDir:             keysDir,
+		keysDir:            keysDir,
 		piNodePollInterval: time.Minute,
 	}
 }
