@@ -48,7 +48,7 @@ func Open(dataDir, keyDir, agentID string) (*Store, error) {
 		return nil, errors.New("data and key directories must be separate and non-overlapping")
 	}
 
-	key, err := loadOrCreateKey(filepath.Join(keyPath, "wrapping.key"))
+	key, err := loadOrCreateKey(dataPath, filepath.Join(keyPath, "wrapping.key"))
 	if err != nil {
 		return nil, fmt.Errorf("load storage wrapping key: %w", err)
 	}
@@ -203,13 +203,28 @@ func prepareDirectory(path string) (string, error) {
 	return filepath.Clean(abs), nil
 }
 
-func loadOrCreateKey(path string) ([]byte, error) {
+func loadOrCreateKey(dataDir, path string) ([]byte, error) {
 	key, err := readKey(path)
 	if err == nil {
 		return key, nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
+	}
+
+	// Never replace a missing wrapping key when encrypted records (or an
+	// interrupted encrypted-record write) already exist. A fresh random key
+	// could not decrypt those records and would mutate an already broken install.
+	entries, err := os.ReadDir(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("inspect Agent data before creating wrapping key: %w", err)
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasSuffix(name, ".enc") ||
+			(strings.HasPrefix(name, ".record-") && strings.HasSuffix(name, ".tmp")) {
+			return nil, errors.New("wrapping key is missing while encrypted Agent data exists; refusing to create a replacement key")
+		}
 	}
 
 	key = make([]byte, keySize)
