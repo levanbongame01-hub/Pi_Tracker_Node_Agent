@@ -374,6 +374,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Cập nhật README để mô tả phạm vi và lệnh kiểm thử.
 - Commit mã adapter gần nhất: `415d7ea64eba77f128b4be414bbe1ef5719f75cf`; commit unit tests gần nhất: `e04efa14c20a8b8096afc2955005428c7c60c24d`; commit README: `a740e956e02da8ad7b3229e0ae6dffd3e2402037`.
 - Đã ghi mục #084 vào feature log; commit `b210fcb224e2ee43a11855dffc62d9e34e8ce922`, content SHA `45c395a94106b7c3cb342df01899aa4c15d7747d`.
-- **Trạng thái kiểm thử:** unit tests đã được viết nhưng chưa có kết quả chạy xác nhận trong nhật ký tại thời điểm ghi. Chờ GitHub Actions CI; không khẳng định build/test đã đạt. Chưa kiểm thử trên Docker Desktop/Windows hoặc Pi Node thực tế.
-- **Bước kế tiếp sau CI:** sửa mọi lỗi nếu có; sau khi hợp đồng ổn định mới khảo sát tài liệu/API chính thức và xác minh endpoint chỉ đọc cụ thể. Không bật kết nối cho đến khi có căn cứ.
+- **Trạng thái kiểm thử:** Đã chạy cục bộ bằng Go 1.23: `go test -race ./...`, `go vet ./...` và `go build ./...` thành công trong package adapter độc lập. GitHub Actions run #54 hoàn tất thành công: gofmt, `go test -race ./...`, `go vet ./...`, build Go, build Docker image, smoke test container lifecycle và named-volume/fail-closed test đều đạt. Chưa kiểm thử trên Docker Desktop/Windows của người dùng hoặc Pi Node thực tế.
+- **Bước kế tiếp:** sau khi hợp đồng ổn định, khảo sát tài liệu/API chính thức và xác minh endpoint chỉ đọc cụ thể. Không bật kết nối cho đến khi có căn cứ.
 
+
+- GitHub Actions run #54: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51935832644 (completed/success).
