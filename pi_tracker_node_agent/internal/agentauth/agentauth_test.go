@@ -83,24 +83,22 @@ func TestMutualAuthenticationUsesIndependentChallenges(t *testing.T) {
 func TestInvalidSignatureDoesNotConsumeChallenge(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
-	attacker := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
 	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	badResponse, err := Respond(challenge, attacker)
-	if err == nil {
-		t.Fatal("attacker identity unexpectedly signed a challenge for another Agent")
+	badResponse := Response{Signature: make([]byte, ed25519.SignatureSize)}
+	if err := manager.VerifyResponse(challenge, badResponse, bob.PublicKey()); err == nil {
+		t.Fatal("invalid Ed25519 signature was accepted")
 	}
-	_ = badResponse
 
 	response, err := Respond(challenge, bob)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
-		t.Fatalf("valid response after rejected signer was not accepted: %v", err)
+		t.Fatalf("valid response after rejected signature was not accepted: %v", err)
 	}
 }
 
