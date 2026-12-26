@@ -462,3 +462,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã thêm bước Docker Buildx xuất OCI image đa nền tảng `linux/amd64` + `linux/arm64` vào CI; vẫn giữ Docker image build/load hiện tại và lifecycle smoke test để kiểm tra runtime amd64.
 - Đây là kiểm thử bổ sung cho khả năng triển khai trên máy chủ ARM64 (ví dụ máy chủ ARM), không thay đổi kiến trúc bảo mật, dữ liệu, mạng hoặc quyền truy cập Pi Node.
 - **Trạng thái:** Commit Dockerfile `d710357605c0851951a18c417046d816c85ae273`; workflow `00ecd1d953b427fafd679b96c29d89d1f05710ee`. Cần chờ CI xác nhận build manifest OCI cho cả hai kiến trúc.
+
+
+## 2026-12-26 — Kết quả CI #97 và kiểm thử runtime ARM64
+- Run #97 (`00ecd1d953b427fafd679b96c29d89d1f05710ee`) completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51939490617
+- Linux: gofmt, race tests, vet, Go build, Docker image, Buildx OCI multi-platform build `linux/amd64` + `linux/arm64`, container lifecycle smoke, named-volume persistence và key-loss fail-closed đều đạt.
+- Windows: unit tests, vet và build `.exe` đều đạt.
+- **Giới hạn kết luận:** Build đa kiến trúc thành công chứng minh hai image target build được, chưa chứng minh runtime ARM64 thực tế; Windows native CI cũng không thay thế Docker Desktop/WSL2 trên máy người dùng. Việc build/test ARM64 ở CI không tự động mở rộng danh sách hệ điều hành/phần cứng được hỗ trợ chính thức (#010).
+- Đã bổ sung QEMU vào workflow và thêm bước build + chạy thử container ARM64 dưới QEMU, kiểm tra log `agent_started`/`agent_stopped` và exit code sạch. Workflow commit `c8b3c66784df36a7838930cc4b621ccac81f99e7`.
+- **Trạng thái:** Chờ CI mới xác nhận ARM64 emulated runtime; không tuyên bố đã đạt trước khi job kết thúc. Sau đó quay lại kiểm thử Docker Desktop của người dùng qua script PowerShell; chưa cấu hình Horizon endpoint khi chưa xác minh port mapping Pi Node hiện có.
