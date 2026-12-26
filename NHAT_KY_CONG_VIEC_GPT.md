@@ -213,3 +213,16 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Việc được công nhận danh tính không miễn trừ thủ tục admission/đồng thuận Ring. Agent vẫn phải tuân thủ quy tắc Ring hiện hành.
 - Đã ghi quyết định nghiệp vụ tại #080 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`.
 - Chưa thay đổi mã nguồn; chưa triển khai/kiểm thử giao thức cho Agent chưa có Service Certificate.
+
+
+### Đề xuất thiết kế ngày 2026-12-26 – Ranh giới lưu trữ và bảo vệ khóa trên Windows/Docker
+
+- Đã đọc lại nhật ký tính năng và nhật ký công việc mới nhất trước khi tiếp tục. Đã kiểm tra các file Foundation trong workspace mới; hiện vẫn chưa có module Identity/Storage và chưa thay đổi mã nguồn.
+- Đề xuất kỹ thuật đang chờ người dùng xem xét trước khi triển khai:
+  - Tách dữ liệu Agent thành một vùng lưu trữ bền vững riêng, có định danh/nhãn tài nguyên riêng của Pi Node Agent; restart/update giữ nguyên vùng này.
+  - Không để Identity Private Key trong container hoặc file dữ liệu thông thường. Trên Windows, dùng một tiến trình bảo vệ khóa chạy native trên host (Security Broker), lưu khóa đã bảo vệ bằng cơ chế bảo vệ khóa của Windows; broker chỉ cung cấp các thao tác mật mã giới hạn như ký proof-of-possession/giải mã được ủy quyền, không xuất private key.
+  - Container Agent giao tiếp với broker qua kênh cục bộ được xác thực, giới hạn firewall/network và API; không mở broker ra Internet/LAN. Cần kiểm chứng kỹ khả năng kết nối Docker Desktop Linux container → Windows host trước khi chốt triển khai.
+  - Dữ liệu nhạy cảm của Agent được mã hóa khi lưu; khóa dữ liệu tách biệt với Identity Private Key. Public profile, certificates, Ring state và cache có thể lưu trong vùng dữ liệu Agent theo phân loại/kiểm tra toàn vẹn phù hợp.
+  - Uninstaller chỉ xóa container, volume, thư mục và khóa do Pi Node Agent sở hữu; không chạm tài nguyên Docker/Pi Core khác. Restart/update không kích hoạt xóa.
+  - Không có backup/restore theo #079. Xóa dữ liệu là xóa logic các tài nguyên Agent; không cam kết xóa vật lý tuyệt đối trên SSD/snapshot/backup do hệ điều hành hoặc người dùng quản lý.
+- Đây là đề xuất kỹ thuật, chưa ghi thành quyết định tính năng và chưa triển khai. Điểm cần kiểm chứng trước khi viết module: kênh IPC an toàn giữa Windows Security Broker và Linux container trên Docker Desktop, quyền truy cập/ACL và hành vi khi broker không chạy.
