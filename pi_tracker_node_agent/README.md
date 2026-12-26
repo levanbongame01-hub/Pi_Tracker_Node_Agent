@@ -8,63 +8,68 @@ Workspace duy nhất dùng để phát triển mới Pi Node Agent.
 - Mã nguồn cũ đã được người dùng xóa khỏi repository và nằm ngoài phạm vi phát triển.
 - Đối tượng mục tiêu ban đầu: người dùng phổ thông tự vận hành Pi Node trên Windows 10/11 64-bit.
 - Mục tiêu triển khai sau này: một lệnh PowerShell kiểm tra điều kiện, tải và chạy Docker Agent; không giả định Docker Desktop đã được cài hoặc đang chạy.
-- Tuân thủ chính sách Pi Network và yêu cầu bảo mật; không vượt cơ chế bảo vệ hoặc truy cập trái phép.
+- Toàn bộ tiến trình và dữ liệu thuộc Agent chạy/lưu trong Docker; không cài Windows Service, Security Broker hoặc tiến trình host phụ trợ.
+- Người dùng chịu trách nhiệm bảo vệ máy tính, hệ điều hành và Docker. Agent vẫn bảo vệ danh tính, khóa riêng và giao thức ở cấp ứng dụng.
 - Không bao gồm tính năng Remote Desktop.
 - Phát triển theo từng hạng mục độc lập; chỉ triển khai chức năng sau khi đặc tả/phạm vi tương ứng được thống nhất.
 
-## Trạng thái hiện tại – Project Foundation
+## Trạng thái hiện tại
 
-Đã tạo bộ khung Go ban đầu gồm:
+### Project Foundation
 
-- Entry point tại `cmd/agent`.
-- Đọc và kiểm tra cấu hình môi trường `PI_AGENT_LOG_LEVEL`.
-- Logging JSON có cấu trúc bằng thư viện chuẩn `log/slog`.
-- Vòng đời tiến trình có thể dừng qua SIGINT/SIGTERM hoặc context cancellation.
-- Unit tests cho cấu hình và dừng ứng dụng.
-- Dockerfile multi-stage, binary Linux tĩnh và chạy bằng user không phải root.
-- GitHub Actions workflow chạy format check, test race, vet, build Go, build Docker image và smoke test vòng đời container (khởi động, nhận SIGTERM, thoát mã 0, log start/stop).
+Đã tạo bộ khung Go gồm entry point, cấu hình log level, JSON logger, vòng đời tiến trình, unit tests, Dockerfile multi-stage và CI.
 
-**Chưa triển khai:** Agent Identity/Key Management, P2P/libp2p, Ring, Storage, Pi Node Monitoring, subscription/service certificate, dashboard và PowerShell installer. Docker Compose chưa được thêm vì Foundation hiện chưa có dịch vụ phụ trợ cần phối hợp.
+### Secure Storage – bước đầu
+
+Đã thêm `internal/securestore` với AES-256-GCM, nonce ngẫu nhiên cho mỗi bản ghi, xác thực toàn vẹn và ràng buộc dữ liệu theo Agent ID/tên bản ghi.
+
+Khóa wrapping và dữ liệu mã hóa được thiết kế để nằm ở hai Docker volume riêng. Đây là mã hóa dữ liệu khi lưu, không phải cơ chế chống lại người có quyền quản trị Docker/host: người có thể đọc cả hai volume có thể lấy khóa và giải mã dữ liệu. Agent không cam kết bảo vệ máy host khỏi quản trị viên hoặc mã độc đã chiếm quyền.
+
+### Docker volumes
+
+Tệp `compose.yaml` khai báo hai named volumes riêng:
+
+- `pi-node-agent-data`: vùng dữ liệu Agent.
+- `pi-node-agent-keys`: vùng khóa lưu trữ Agent.
+
+Container chạy bằng UID/GID không phải root (65532), filesystem gốc chỉ đọc, bỏ toàn bộ Linux capabilities và không mount Docker socket/host filesystem. Các thư mục volume được tạo sẵn trong image với quyền sở hữu phù hợp để Docker khởi tạo named volume.
+
+Lệnh chạy từ thư mục này:
+
+```powershell
+docker compose up -d --build
+```
+
+Dừng container nhưng giữ dữ liệu:
+
+```powershell
+docker compose down
+```
+
+**Không dùng `docker compose down -v` nếu muốn giữ dữ liệu.** Lệnh đó xóa các named volumes do Compose quản lý. Quy trình uninstall chính thức sẽ được xây dựng riêng để chỉ xóa tài nguyên thuộc Pi Node Agent, không tác động Pi Core Team.
+
+Lưu ý: ở giai đoạn hiện tại, Compose đã khai báo vùng lưu trữ nhưng App chưa mở SecureStore hoặc ghi danh tính vào đó. Việc giữ dữ liệu qua restart/update sẽ chỉ được xác nhận sau khi tích hợp lifecycle và kiểm thử Docker thực tế.
 
 ## Yêu cầu môi trường
 
 - Go 1.23 trở lên để build/test local.
-- Docker chỉ cần khi muốn build/chạy container.
+- Docker Engine/Desktop và Docker Compose v2 khi chạy bằng Compose.
 
 ## Build và kiểm thử local
 
 Từ thư mục `pi_tracker_node_agent`:
 
 ```powershell
-go test ./...
+go test -race ./...
 go vet ./...
 go build ./cmd/agent
 ```
 
-Chạy Agent:
+Build image từ thư mục này:
 
 ```powershell
-$env:PI_AGENT_LOG_LEVEL = "info"
-go run ./cmd/agent
+docker build -t pi-node-agent:dev .
 ```
-
-Dừng bằng Ctrl+C. Log được xuất dưới dạng JSON ra stdout.
-
-## Build Docker image
-
-Từ thư mục gốc repository:
-
-```powershell
-docker build -t pi-node-agent:dev -f pi_tracker_node_agent/Dockerfile pi_tracker_node_agent
-```
-
-Chạy container:
-
-```powershell
-docker run --rm pi-node-agent:dev
-```
-
-Container hiện chỉ chạy process nền tối thiểu và chờ tín hiệu dừng; chưa mở cổng mạng, không mount Docker socket và không truy cập dữ liệu Pi Node. CI kiểm tra container khởi động, nhận tín hiệu dừng, thoát với mã 0 và phát đủ log bắt đầu/kết thúc.
 
 ## Quy trình phát triển
 
