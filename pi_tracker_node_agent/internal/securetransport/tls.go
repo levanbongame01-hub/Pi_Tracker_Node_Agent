@@ -2,13 +2,13 @@
 package securetransport
 
 import (
-	"errors"
 	"crypto/tls"
+	"errors"
 )
 
 var (
 	ErrPostQuantumKeyExchangeRequired = errors.New("TLS connection did not negotiate X25519MLKEM768")
-	ErrDynamicTLSConfigUnsupported = errors.New("dynamic GetConfigForClient must be wrapped with the strict post-quantum policy")
+	ErrDynamicTLSConfigUnsupported    = errors.New("dynamic GetConfigForClient must be wrapped with the strict post-quantum policy")
 )
 
 // NewStrictTLS13Config clones base and requires the standardized
