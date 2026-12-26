@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -347,5 +348,45 @@ func TestRespondRejectsLegacyProtocolVersion(t *testing.T) {
 	challenge.ProtocolVersion = 1
 	if _, err := Respond(challenge, bob, authorizerFor(alice)); err == nil {
 		t.Fatal("legacy classical-only authentication protocol version was accepted")
+	}
+}
+
+
+func TestConcurrentReplayConsumesHybridChallengeExactlyOnce(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := Respond(challenge, bob, authorizerFor(alice))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wait sync.WaitGroup
+	results := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			results <- manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey())
+		}()
+	}
+	wait.Wait()
+	close(results)
+
+	successes := 0
+	failures := 0
+	for err := range results {
+		if err == nil {
+			successes++
+		} else {
+			failures++
+		}
+	}
+	if successes != 1 || failures != 1 {
+		t.Fatalf("concurrent replay results: %d successes, %d failures; want exactly one of each", successes, failures)
 	}
 }
