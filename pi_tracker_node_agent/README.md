@@ -100,7 +100,7 @@ docker build -t pi-node-agent:dev .
 5. Build, kiểm thử và báo kết quả thực tế.
 6. Cập nhật nhật ký công việc; cập nhật nhật ký tính năng khi có quyết định mới được người dùng xác nhận.
 
-### Pi Node Adapter – hợp đồng dữ liệu và bộ đọc Horizon (chưa bật trong App)
+### Pi Node Adapter – hợp đồng dữ liệu và Horizon monitoring tùy chọn
 
 Package `internal/pinodeadapter` là ranh giới nội bộ giữa nguồn trạng thái Pi Node đã xác minh và phần còn lại của Agent.
 
@@ -109,7 +109,9 @@ Package `internal/pinodeadapter` là ranh giới nội bộ giữa nguồn trạ
 - `UnavailableAdapter` vẫn là chế độ mặc định an toàn khi chưa cấu hình nguồn: không I/O, không dò host/Pi Node và không tạo số liệu giả.
 - `HorizonAdapter` đã được triển khai ở cấp package. Adapter chỉ GET root `/` của `host.docker.internal` với port tường minh; từ chối URL chứa credentials/query/fragment, đường dẫn khác root và redirect. Timeout 5 giây, giới hạn response 1 MiB, yêu cầu HTTP 200 + JSON hợp lệ.
 - Adapter đọc `core_latest_ledger` và `ingest_latest_ledger`; các metric không được Horizon root cung cấp (Network Block, RAM, Uptime, Service Ports) vẫn unavailable.
-- **Chưa tích hợp HorizonAdapter vào App**, chưa có biến môi trường bật endpoint, chưa có lịch lấy mẫu và chưa gửi request tới Pi Node thực tế. Compose Agent không publish port và không sửa cấu hình Pi Node. Chỉ có thể truy cập khi người dùng đã có sẵn host port mapping cho Horizon; Agent không tự mở port hoặc sửa firewall.
+- HorizonAdapter đã được tích hợp vào App theo chế độ opt-in qua `PI_AGENT_HORIZON_ENDPOINT` và `PI_AGENT_HORIZON_POLL_INTERVAL`. Endpoint rỗng là mặc định, khi đó Agent không gửi request tới Pi Node. Khi được cấu hình, App lấy snapshot ngay lúc khởi động monitor rồi lặp theo chu kỳ; mặc định 60 giây, tối thiểu 30 giây.
+- Compose chỉ chuyển tiếp biến môi trường; không publish port, không thêm host network, không sửa cấu hình Pi Node. Chỉ cấu hình endpoint khi host port Horizon đã được công khai/ánh xạ từ trước; Agent không tự mở port hoặc sửa firewall.
+- Snapshot hiện được ghi structured log; chưa có Dashboard/API hoặc lưu lịch sử metrics. Chưa thử kết nối Pi Node thật hay Docker Desktop/Windows.
 - Không sử dụng Horizon Admin `6060`, Stellar Core HTTP `11626`, PostgreSQL `5432`, Docker API, `docker exec`, volume, database, logs, filesystem hoặc secrets của Pi Core Team.
 
 Kiểm thử package:
@@ -118,7 +120,7 @@ Kiểm thử package:
 go test -race ./internal/pinodeadapter
 ```
 
-GitHub Actions run [#60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937) đã completed/success, gồm gofmt, race tests, vet, Go build, Docker image build, container lifecycle smoke test và named-volume/fail-closed test. Chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thật.
+GitHub Actions run [#81](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937493300) completed/success: gofmt, `go test -race ./...`, vet, Go build, Docker image build, lifecycle smoke test và named-volume/fail-closed test đều đạt. Chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thật.
 
 
 
