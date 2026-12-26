@@ -19,12 +19,12 @@ import (
 )
 
 const (
-	agentIDFile      = "agent-id"
-	identityRecord   = "identity-ed25519"
-	encryptionRecord = "identity-x25519"
+	agentIDFile       = "agent-id"
+	identityRecord    = "identity-ed25519"
+	encryptionRecord  = "identity-x25519"
 	pqSignatureRecord = "identity-pq-mldsa65"
 	pqSignatureMarker = "identity-pq-mldsa65-initialized"
-	agentIDBytes     = 32
+	agentIDBytes      = 32
 )
 
 // Identity is the local Agent identity. The private key is never exposed by an accessor.
@@ -151,7 +151,6 @@ func newIdentity(agentID string, privateKey ed25519.PrivateKey, encryptionPrivat
 		pqSigningKey:         pqSigningKey,
 	}
 }
-
 
 func loadOrCreatePQSigningKey(store *securestore.Store) (*pqsignature.PrivateKey, error) {
 	seed, err := store.Read(pqSignatureRecord)
