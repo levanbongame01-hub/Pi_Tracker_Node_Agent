@@ -86,10 +86,10 @@ func (UnavailableAdapter) Collect(ctx context.Context) (Snapshot, error) {
 		CollectedAt:  now,
 		Source:       SourceNone,
 		LocalBlock:   unavailableMetric[uint64](),
-		NetworkBlock: unavailable[uint64](),
+		NetworkBlock: unavailableMetric[uint64](),
 		SyncLag:      unavailableMetric[time.Duration](),
-		MemoryBytes:  unavailable[uint64](),
-		Uptime:       unavailable[time.Duration](),
+		MemoryBytes:  unavailableMetric[uint64](),
+		Uptime:       unavailableMetric[time.Duration](),
 		ServicePorts: unavailableMetric[[]PortObservation](),
 	}
 	return snapshot, ValidateSnapshot(snapshot)
