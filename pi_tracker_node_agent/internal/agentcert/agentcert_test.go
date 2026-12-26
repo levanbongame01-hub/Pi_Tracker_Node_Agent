@@ -147,11 +147,7 @@ func TestValidateRejectsTamperedIssuerSignature(t *testing.T) {
 	}
 }
 
-func TestNewProfileRejectsInvalidEncryptionPublicKey(t *testing.T) {
-	agent, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestRejectsInvalidEncryptionPublicKey(t *testing.T) {
 	if validX25519PublicKey(make([]byte, 31)) {
 		t.Fatal("short encryption public key was accepted")
 	}
