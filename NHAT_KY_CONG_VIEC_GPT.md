@@ -614,3 +614,20 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Windows: unit tests, vet và executable build đều đạt.
 - Test xác nhận public X25519 subkey ổn định sau restart, accessor trả bản sao, missing X25519 encrypted record khiến startup fail-closed, không sinh khóa thay thế. agentcert.NewProfile lấy public key từ Identity.
 - **Bước tiếp theo:** triển khai Master-signed Authorized Issuer Delegation và signed revocation checkpoint/delta. Không hard-code TTL/freshness; validator phải nhận policy freshness do cấu hình cấp và từ chối khi thiếu/stale state.
+
+
+
+## 2026-12-26 — Bắt đầu nâng cấp nền tảng mật mã hậu lượng tử
+- Người dùng đã chấp thuận triển khai lộ trình hybrid hậu lượng tử. Trước khi sửa đổi, đã đọc hai nhật ký hiện hành và kiểm tra nhánh main; baseline commit trước thay đổi là `69411bcfd2d7b0fb87397835a2386154ef37e07e`.
+- Kiểm kê sơ bộ mã nguồn hiện có:
+  - `internal/identity`: Agent ID độc lập; Ed25519 identity key và X25519 encryption subkey do Agent tự tạo/lưu.
+  - `internal/agentcert`: COSE_Sign1 EdDSA, deterministic CBOR, certificate/profile đang ràng buộc Ed25519 và X25519.
+  - `internal/agentauth`: challenge-response hiện ký và xác minh Ed25519.
+  - `internal/securestore`: AES-256-GCM, key wrapping 256-bit; chưa cần thay thuật toán đối xứng chỉ vì chuyển PQC.
+  - Chưa có TLS/libp2p/P2P transport trong source hiện tại; chưa có ECDH/HPKE hoặc mã hóa payload Agent-to-Agent.
+- Đã nâng module directive lên Go 1.27.0 và pin toolchain Go 1.27.5; Docker build image chuyển sang `golang:1.27.5-alpine`; GitHub Actions Linux/Windows pin Go 1.27.5.
+- Commit liên quan: go.mod `eb2a8cbc57643113d21d30c6dedbe56782d68c65`; Dockerfile `ad6d78e2b0e666399dd3a7a9cbd7c82b8d0842b3`; workflow `448c35525f33e6eea764f89d5f91ced771f7b34f`.
+- CI run #154 (ID `51949638216`) và #155 (ID `51949650758`) được kích hoạt bởi các commit liên tiếp; #155 đang chạy khi ghi nhật ký. Chưa tuyên bố nâng cấp toolchain đã qua kiểm thử.
+- Nghiên cứu tiêu chuẩn: Go 1.27 có `crypto/mldsa`, ML-DSA trong X.509/TLS; Go hỗ trợ TLS hybrid X25519MLKEM768 từ Go 1.24. RFC 9964 định nghĩa cách biểu diễn ML-DSA trong COSE/JOSE. NIST có planning note/errata cho FIPS 203 và FIPS 204 nên phải rà soát trước khi chốt profile.
+- **Giới hạn và bước tiếp theo:** chưa thêm thuật toán mới vào danh tính/chứng chỉ/xác thực; chưa sửa COSE profile hoặc SecureStore; cần xác nhận CI Go 1.27.5, kiểm tra tương thích COSE RFC 9964 và thiết kế migration/profile hybrid có versioning, downgrade resistance, key lifecycle và interoperability tests trước khi triển khai.
+- Không có kiểm thử nào chạy trên máy người dùng; không yêu cầu người dùng chạy PowerShell; không thay đổi hoặc truy cập Pi Node.
