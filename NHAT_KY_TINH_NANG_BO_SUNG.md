@@ -1712,3 +1712,6 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Trạng thái: Code và tests đã được đưa lên GitHub; đang chờ CI xác nhận. Chưa tuyên bố production-ready.
 
 - CI #205 phát hiện hai file Go mới chưa đúng gofmt; đã căn chỉnh lại cả masterissuer.go và masterissuer_test.go. CI #206 được kích hoạt sau khi sửa; cần chờ kết quả trên phiên bản mới nhất.
+
+- Rà soát an toàn bổ sung: resolver chỉ chấp nhận chính xác một scope `identity-certificate` (không chấp nhận scope bổ sung rộng hơn) và kiểm tra khoảng thời gian theo Unix seconds hợp lệ trước khi ký/nhận delegation.
+- CI #206: Windows unit tests, vet và build thành công; Linux job thất bại ở Verify formatting vì chạy trên commit f2fa trước khi hoàn tất chỉnh định dạng test. Các chỉnh sửa gofmt sau đó đã được commit; chưa có CI run mới được trả về cho commit mới nhất, nên tests Linux vẫn chưa được xác nhận.
