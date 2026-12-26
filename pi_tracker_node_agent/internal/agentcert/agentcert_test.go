@@ -248,7 +248,6 @@ func TestNewProfileRejectsLowOrderX25519PublicKey(t *testing.T) {
 	}
 }
 
-
 func TestValidateRejectsTamperedPostQuantumIssuerSignature(t *testing.T) {
 	profile, issuer, resolverKey := testProfile(t)
 	profile.PQIdentityCertificate[len(profile.PQIdentityCertificate)-1] ^= 1
