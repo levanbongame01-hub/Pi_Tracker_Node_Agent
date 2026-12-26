@@ -186,3 +186,74 @@ func tlsPipe(t *testing.T, clientConfig, serverConfig *tls.Config) (*tls.Conn, *
 	}
 	return clientConn, serverConn
 }
+
+
+func TestClassicalTLS13NegotiatesOnlyForLowImpactSignals(t *testing.T) {
+	serverCertificate, roots := testCertificate(t)
+	serverConfig, err := NewClassicalTLS13Config(&tls.Config{Certificates: []tls.Certificate{serverCertificate}})
+	if err != nil { t.Fatal(err) }
+	clientConfig, err := NewClassicalTLS13Config(&tls.Config{RootCAs: roots, ServerName: "agent.test"})
+	if err != nil { t.Fatal(err) }
+	clientConn, serverConn := tlsPipe(t, clientConfig, serverConfig)
+	defer clientConn.Close()
+	defer serverConn.Close()
+	for _, conn := range []*tls.Conn{clientConn, serverConn} {
+		state := conn.ConnectionState()
+		if state.Version != tls.VersionTLS13 || state.CurveID != tls.X25519 {
+			t.Fatalf("classical profile negotiated %v/%v, want TLS 1.3/X25519", state.Version, state.CurveID)
+		}
+	}
+}
+
+func TestClassicalTLS13RejectsHybridOnlyPeer(t *testing.T) {
+	serverCertificate, roots := testCertificate(t)
+	serverConfig, err := NewStrictTLS13Config(&tls.Config{Certificates: []tls.Certificate{serverCertificate}})
+	if err != nil { t.Fatal(err) }
+	clientConfig, err := NewClassicalTLS13Config(&tls.Config{RootCAs: roots, ServerName: "agent.test"})
+	if err != nil { t.Fatal(err) }
+	clientSide, serverSide := net.Pipe()
+	clientConn := tls.Client(clientSide, clientConfig)
+	serverConn := tls.Server(serverSide, serverConfig)
+	defer clientConn.Close()
+	defer serverConn.Close()
+	errCh := make(chan error, 2)
+	go func() { errCh <- clientConn.Handshake() }()
+	go func() { errCh <- serverConn.Handshake() }()
+	first, second := <-errCh, <-errCh
+	if first == nil && second == nil { t.Fatal("classical client connected to hybrid-only server") }
+}
+
+func TestMessageClassRequiresExpectedSecurityProfile(t *testing.T) {
+	lowImpact := []MessageClass{MessageHeartbeat, MessageStatusSignal, MessageTelemetry}
+	for _, class := range lowImpact {
+		if err := ValidateMessageProfile(class, ProfileClassical); err != nil {
+			t.Fatalf("low-impact class %d rejected on classical profile: %v", class, err)
+		}
+		if err := ValidateMessageProfile(class, ProfileHybrid); err != nil {
+			t.Fatalf("low-impact class %d rejected on hybrid profile: %v", class, err)
+		}
+	}
+	critical := []MessageClass{MessageIdentityCertificate, MessageServiceCertificate, MessageRingConsensus, MessageAuthorization, 255}
+	for _, class := range critical {
+		if err := ValidateMessageProfile(class, ProfileClassical); !errors.Is(err, ErrMessageRequiresHybrid) {
+			t.Fatalf("critical/unknown class %d was not rejected on classical profile: %v", class, err)
+		}
+		if err := ValidateMessageProfile(class, ProfileHybrid); err != nil {
+			t.Fatalf("critical class %d rejected on hybrid profile: %v", class, err)
+		}
+	}
+}
+
+func TestMessageClassTLSConfigDefaultsUnknownToHybrid(t *testing.T) {
+	config, profile, err := NewTLS13ConfigForMessageClass(nil, 255)
+	if err != nil { t.Fatal(err) }
+	if profile != ProfileHybrid || len(config.CurvePreferences) != 1 || config.CurvePreferences[0] != tls.X25519MLKEM768 {
+		t.Fatal("unknown message class did not default to strict hybrid TLS")
+	}
+}
+
+func TestNewTLS13ConfigRejectsUnknownProfile(t *testing.T) {
+	if _, err := NewTLS13Config(nil, 255); err == nil {
+		t.Fatal("unknown transport profile was accepted")
+	}
+}
