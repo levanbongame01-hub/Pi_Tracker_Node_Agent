@@ -24,7 +24,7 @@ func newTestIdentity(t *testing.T) *identity.Identity {
 
 func newManager(t *testing.T, id *identity.Identity, ttl time.Duration, max int) *Manager {
 	t.Helper()
-	manager, err := NewManager(id.AgentID(), id.PublicKeyFingerprint(), ttl, max)
+	manager, err := NewManager(id.AgentID(), id.PublicKeyFingerprint(), id.PQSignatureKeyID(), ttl, max)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,19 +32,20 @@ func newManager(t *testing.T, id *identity.Identity, ttl time.Duration, max int)
 }
 
 type testAuthorizer struct {
-	agentID string
-	keyID   string
+	agentID  string
+	keyID    string
+	pqKeyID  string
 }
 
 func (a testAuthorizer) AuthorizeChallenge(challenge Challenge) error {
-	if challenge.ChallengerAgentID != a.agentID || challenge.ChallengerKeyID != a.keyID {
+	if challenge.ChallengerAgentID != a.agentID || challenge.ChallengerKeyID != a.keyID || challenge.ChallengerPQKeyID != a.pqKeyID {
 		return errors.New("challenger identity is not trusted by this test")
 	}
 	return nil
 }
 
 func authorizerFor(id *identity.Identity) ChallengeAuthorizer {
-	return testAuthorizer{agentID: id.AgentID(), keyID: id.PublicKeyFingerprint()}
+	return testAuthorizer{agentID: id.AgentID(), keyID: id.PublicKeyFingerprint(), pqKeyID: id.PQSignatureKeyID()}
 }
 
 func TestChallengeResponseAndReplayProtection(t *testing.T) {
@@ -52,7 +53,7 @@ func TestChallengeResponseAndReplayProtection(t *testing.T) {
 	bob := newTestIdentity(t)
 	aliceManager := newManager(t, alice, time.Minute, 8)
 
-	challenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,10 +61,10 @@ func TestChallengeResponseAndReplayProtection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
 		t.Fatalf("valid proof was rejected: %v", err)
 	}
-	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey()); err == nil {
+	if err := aliceManager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err == nil {
 		t.Fatal("replayed challenge response was accepted")
 	}
 }
@@ -74,11 +75,11 @@ func TestMutualAuthenticationUsesIndependentChallenges(t *testing.T) {
 	aliceManager := newManager(t, alice, time.Minute, 8)
 	bobManager := newManager(t, bob, time.Minute, 8)
 
-	aliceChallenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "ring-test", 7)
+	aliceChallenge, err := aliceManager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "ring-test", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bobChallenge, err := bobManager.Issue(alice.AgentID(), alice.PublicKeyFingerprint(), "peer-authentication", "ring-test", 7)
+	bobChallenge, err := bobManager.Issue(alice.AgentID(), alice.PublicKeyFingerprint(), alice.PQSignatureKeyID(), "peer-authentication", "ring-test", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,10 +91,10 @@ func TestMutualAuthenticationUsesIndependentChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := aliceManager.VerifyResponse(aliceChallenge, aliceResponse, bob.PublicKey()); err != nil {
+	if err := aliceManager.VerifyResponse(aliceChallenge, aliceResponse, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
 		t.Fatal(err)
 	}
-	if err := bobManager.VerifyResponse(bobChallenge, bobResponse, alice.PublicKey()); err != nil {
+	if err := bobManager.VerifyResponse(bobChallenge, bobResponse, alice.PublicKey(), alice.PQSignaturePublicKey()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -102,12 +103,12 @@ func TestInvalidSignatureDoesNotConsumeChallenge(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	badResponse := Response{Signature: make([]byte, ed25519.SignatureSize)}
-	if err := manager.VerifyResponse(challenge, badResponse, bob.PublicKey()); err == nil {
+	if err := manager.VerifyResponse(challenge, badResponse, bob.PublicKey(), bob.PQSignaturePublicKey()); err == nil {
 		t.Fatal("invalid Ed25519 signature was accepted")
 	}
 
@@ -115,7 +116,7 @@ func TestInvalidSignatureDoesNotConsumeChallenge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
 		t.Fatalf("valid response after rejected signature was not accepted: %v", err)
 	}
 }
@@ -125,7 +126,7 @@ func TestWrongPublicKeyAndTamperedContextAreRejected(t *testing.T) {
 	bob := newTestIdentity(t)
 	attacker := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,15 +134,15 @@ func TestWrongPublicKeyAndTamperedContextAreRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := manager.VerifyResponse(challenge, response, attacker.PublicKey()); err == nil {
+	if err := manager.VerifyResponse(challenge, response, attacker.PublicKey(), attacker.PQSignaturePublicKey()); err == nil {
 		t.Fatal("wrong responder public key was accepted")
 	}
 	tampered := challenge
 	tampered.Purpose = "ring-admission"
-	if err := manager.VerifyResponse(tampered, response, bob.PublicKey()); err == nil {
+	if err := manager.VerifyResponse(tampered, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err == nil {
 		t.Fatal("tampered challenge context was accepted")
 	}
-	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err != nil {
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
 		t.Fatalf("original challenge should remain usable: %v", err)
 	}
 }
@@ -150,7 +151,7 @@ func TestExpiredChallengeIsRejected(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Millisecond, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +160,7 @@ func TestExpiredChallengeIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := manager.VerifyResponse(challenge, response, bob.PublicKey()); err == nil {
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err == nil {
 		t.Fatal("expired challenge was accepted")
 	}
 }
@@ -168,10 +169,10 @@ func TestRingContextMustBeComplete(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 1); err == nil {
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 1); err == nil {
 		t.Fatal("Ring epoch without Ring ID was accepted")
 	}
-	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "ring-test", 0); err == nil {
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "ring-test", 0); err == nil {
 		t.Fatal("Ring ID without Ring epoch was accepted")
 	}
 }
@@ -180,10 +181,10 @@ func TestChallengeQueueIsBounded(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 1)
-	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0); err != nil {
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0); err == nil {
+	if _, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0); err == nil {
 		t.Fatal("challenge queue exceeded configured capacity")
 	}
 }
@@ -192,7 +193,7 @@ func TestTranscriptChangesWithNonceAndSession(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +225,7 @@ func TestRespondRequiresAuthorizedChallenger(t *testing.T) {
 	bob := newTestIdentity(t)
 	attacker := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,12 +244,71 @@ func TestTranscriptUsesNULTerminatedDomainSeparator(t *testing.T) {
 	alice := newTestIdentity(t)
 	bob := newTestIdentity(t)
 	manager := newManager(t, alice, time.Minute, 8)
-	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), "peer-authentication", "", 0)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefix := []byte("pi-node-agent:agent-auth:challenge-response:v1\x00")
+	prefix := []byte("pi-node-agent:agent-auth:challenge-response:v2\x00")
 	if !bytes.HasPrefix(transcript(challenge), prefix) {
 		t.Fatal("signature transcript is missing the NUL-terminated domain separator")
+	}
+}
+
+
+func TestInvalidPostQuantumSignatureDoesNotConsumeChallenge(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := Respond(challenge, bob, authorizerFor(alice))
+	if err != nil {
+		t.Fatal(err)
+	}
+	badResponse := response
+	badResponse.PQSignature = append([]byte(nil), response.PQSignature...)
+	badResponse.PQSignature[0] ^= 1
+	if err := manager.VerifyResponse(challenge, badResponse, bob.PublicKey(), bob.PQSignaturePublicKey()); err == nil {
+		t.Fatal("invalid ML-DSA-65 proof-of-possession signature was accepted")
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
+		t.Fatalf("valid hybrid response after rejected PQ signature was not accepted: %v", err)
+	}
+}
+
+func TestVerifyResponseRejectsWrongPostQuantumPublicKey(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	attacker := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := Respond(challenge, bob, authorizerFor(alice))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), attacker.PQSignaturePublicKey()); err == nil {
+		t.Fatal("wrong ML-DSA-65 responder key was accepted")
+	}
+	if err := manager.VerifyResponse(challenge, response, bob.PublicKey(), bob.PQSignaturePublicKey()); err != nil {
+		t.Fatalf("original hybrid responder key should remain usable: %v", err)
+	}
+}
+
+func TestRespondRejectsWrongPostQuantumKeyID(t *testing.T) {
+	alice := newTestIdentity(t)
+	bob := newTestIdentity(t)
+	manager := newManager(t, alice, time.Minute, 8)
+	challenge, err := manager.Issue(bob.AgentID(), bob.PublicKeyFingerprint(), bob.PQSignatureKeyID(), "peer-authentication", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	challenge.ResponderPQKeyID = alice.PQSignatureKeyID()
+	if _, err := Respond(challenge, bob, authorizerFor(alice)); err == nil {
+		t.Fatal("responder signed a challenge naming a different ML-DSA-65 key ID")
 	}
 }
