@@ -117,7 +117,7 @@ if docker run --rm --read-only --user 65532:65532 --cap-drop ALL --security-opt 
   exit 1
 fi
 cat "$failure_log"
-grep -q 'encrypted record authentication failed' "$failure_log"
+grep -q 'wrapping key is missing while encrypted Agent data exists' "$failure_log"
 if grep -q '"msg":"agent_identity_ready"' "$failure_log"; then
   rm -f "$failure_log"
   echo "Agent announced a ready identity after key-volume loss." >&2
