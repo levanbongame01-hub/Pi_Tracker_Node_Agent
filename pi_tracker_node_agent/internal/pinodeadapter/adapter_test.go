@@ -46,18 +46,15 @@ func TestValidateSnapshotAcceptsVerifiedReadOnlyObservations(t *testing.T) {
 	memory := uint64(1024)
 	uptime := time.Hour
 	ports := []PortObservation{{Protocol: ProtocolTCP, Port: 31400, Reachable: true}}
-	available := func[T any](value T) Metric[T] {
-		return Metric[T]{Status: MetricAvailable, Value: &value, ObservedAt: now}
-	}
 	snapshot := Snapshot{
 		CollectedAt:  now,
 		Source:       SourceVerifiedReadOnly,
-		LocalBlock:   available(localBlock),
-		NetworkBlock: available(networkBlock),
-		SyncLag:      available(lag),
-		MemoryBytes:  available(memory),
-		Uptime:       available(uptime),
-		ServicePorts: available(ports),
+		LocalBlock:   availableMetric(localBlock, now),
+		NetworkBlock: availableMetric(networkBlock, now),
+		SyncLag:      availableMetric(lag, now),
+		MemoryBytes:  availableMetric(memory, now),
+		Uptime:       availableMetric(uptime, now),
+		ServicePorts: availableMetric(ports, now),
 	}
 	if err := ValidateSnapshot(snapshot); err != nil {
 		t.Fatalf("ValidateSnapshot() error = %v", err)
@@ -114,19 +111,20 @@ func TestValidateSnapshotRejectsDuplicatePorts(t *testing.T) {
 	}
 }
 
+func availableMetric[T any](value T, observedAt time.Time) Metric[T] {
+	return Metric[T]{Status: MetricAvailable, Value: &value, ObservedAt: observedAt}
+}
+
 func emptyUnavailableSnapshot() Snapshot {
 	now := time.Now().UTC()
-	unavailable := func[T any]() Metric[T] {
-		return Metric[T]{Status: MetricUnavailable, Reason: ReasonSourceNotConfigured}
-	}
 	return Snapshot{
 		CollectedAt:  now,
 		Source:       SourceNone,
-		LocalBlock:   unavailable[uint64](),
+		LocalBlock:   unavailableMetric[uint64](),
 		NetworkBlock: unavailable[uint64](),
-		SyncLag:      unavailable[time.Duration](),
+		SyncLag:      unavailableMetric[time.Duration](),
 		MemoryBytes:  unavailable[uint64](),
 		Uptime:       unavailable[time.Duration](),
-		ServicePorts: unavailable[[]PortObservation](),
+		ServicePorts: unavailableMetric[[]PortObservation](),
 	}
 }
