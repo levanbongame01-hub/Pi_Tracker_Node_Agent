@@ -3,6 +3,7 @@ package identity
 
 import (
 	"crypto/ed25519"
+	"crypto/sha256"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -80,6 +81,12 @@ func (i *Identity) AgentID() string {
 // PublicKey returns a copy of the Ed25519 identity public key.
 func (i *Identity) PublicKey() ed25519.PublicKey {
 	return append(ed25519.PublicKey(nil), i.publicKey...)
+}
+
+// PublicKeyFingerprint returns the SHA-256 fingerprint of the public identity key.
+func (i *Identity) PublicKeyFingerprint() string {
+	sum := sha256.Sum256(i.publicKey)
+	return hex.EncodeToString(sum[:])
 }
 
 // Sign signs protocol data using this Agent's private identity key.
