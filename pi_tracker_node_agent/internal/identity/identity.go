@@ -18,17 +18,17 @@ import (
 )
 
 const (
-	agentIDFile    = "agent-id"
-	identityRecord = "identity-ed25519"
+	agentIDFile      = "agent-id"
+	identityRecord   = "identity-ed25519"
 	encryptionRecord = "identity-x25519"
-	agentIDBytes   = 32
+	agentIDBytes     = 32
 )
 
 // Identity is the local Agent identity. The private key is never exposed by an accessor.
 type Identity struct {
-	agentID    string
-	publicKey  ed25519.PublicKey
-	privateKey ed25519.PrivateKey
+	agentID              string
+	publicKey            ed25519.PublicKey
+	privateKey           ed25519.PrivateKey
 	encryptionPrivateKey *ecdh.PrivateKey
 }
 
@@ -116,9 +116,9 @@ func (i *Identity) Sign(message []byte) []byte {
 func newIdentity(agentID string, privateKey ed25519.PrivateKey, encryptionPrivateKey *ecdh.PrivateKey) *Identity {
 	publicKey := append(ed25519.PublicKey(nil), privateKey[ed25519.SeedSize:]...)
 	return &Identity{
-		agentID:             agentID,
-		publicKey:           publicKey,
-		privateKey:          append(ed25519.PrivateKey(nil), privateKey...),
+		agentID:              agentID,
+		publicKey:            publicKey,
+		privateKey:           append(ed25519.PrivateKey(nil), privateKey...),
 		encryptionPrivateKey: encryptionPrivateKey,
 	}
 }
