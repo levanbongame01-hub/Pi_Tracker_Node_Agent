@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	issuerDelegationVersion = 1
+	issuerDelegationVersion  = 1
 	ScopeIdentityCertificate = "identity-certificate"
 	maxIssuerDelegationBytes = 16 * 1024
 )
@@ -89,7 +89,7 @@ func NewMasterIssuerResolver(anchors []MasterTrustAnchor, source IssuerDelegatio
 	}
 	resolver := &MasterIssuerResolver{
 		anchors: make(map[string]masterAnchorKeys, len(anchors)),
-		source: source, revocations: revocations,
+		source:  source, revocations: revocations,
 	}
 	for _, anchor := range anchors {
 		if len(anchor.Ed25519) != ed25519.PublicKeySize || len(anchor.MLDSA65) != pqsignature.PublicKeySize {
@@ -142,7 +142,7 @@ func IssueIssuerDelegation(claims IssuerDelegationClaims, masterEdPrivate ed2551
 		Version: issuerDelegationVersion, IssuerID: claims.IssuerID,
 		IssuerEd25519PublicKey: append([]byte(nil), claims.IssuerEd25519PublicKey...),
 		IssuerMLDSA65PublicKey: append([]byte(nil), claims.IssuerMLDSA65PublicKey...),
-		Scopes: scopes, NotBefore: claims.NotBefore.UTC().Unix(),
+		Scopes:                 scopes, NotBefore: claims.NotBefore.UTC().Unix(),
 		NotAfter: claims.NotAfter.UTC().Unix(), Serial: fmt.Sprintf("%x", serialBytes),
 		MasterEd25519KeyID: KeyID(masterEdPrivate.Public().(ed25519.PublicKey)),
 		MasterMLDSA65KeyID: masterPQID,
