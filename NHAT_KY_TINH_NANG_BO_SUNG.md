@@ -1492,3 +1492,20 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - HorizonAdapter dùng bản sao cấu hình HTTP transport chuẩn nhưng đặt `Proxy = nil`, bảo đảm yêu cầu tới `host.docker.internal` không bị chuyển qua HTTP(S) proxy do biến môi trường cấu hình. Điều này giữ kết nối trong đường host-gateway dự kiến.
 - Bổ sung unit test xác nhận transport không sử dụng proxy môi trường.
 - CI đầy đủ cho commit kiểm thử proxy [run #62](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937036551) completed/success.
+
+
+## #086 — 2026-12-26: Tích hợp giám sát Horizon tùy chọn vào App (mặc định tắt)
+
+- **Hạng mục:** Cấu hình và vòng đời thu thập trạng thái Pi Node.
+- **Nội dung triển khai:**
+  - Thêm hai biến cấu hình `PI_AGENT_HORIZON_ENDPOINT` và `PI_AGENT_HORIZON_POLL_INTERVAL`.
+  - Endpoint mặc định rỗng; nếu không được người dùng cấu hình tường minh, App sử dụng chế độ giám sát tắt và không gửi request mạng tới Pi Node.
+  - Chu kỳ mặc định 60 giây; từ chối chu kỳ nhỏ hơn 30 giây để tránh polling quá dày. Người dùng có thể đặt chu kỳ dài hơn.
+  - Compose chỉ chuyển tiếp hai biến môi trường vào container Agent; không thêm `ports`, host networking, Docker socket, host mount, network attachment hoặc quyền truy cập Pi Core Team.
+  - Khi endpoint hợp lệ được cấu hình, App thực hiện GET trạng thái ngay khi khởi chạy monitor, sau đó lặp lại theo chu kỳ; snapshot được ghi structured log. Khi lỗi kết nối/response, Agent ghi warning và thử lại ở chu kỳ tiếp theo; không dò cổng hoặc tự thay đổi cấu hình.
+  - Endpoint tiếp tục bị giới hạn bởi allowlist `host.docker.internal`, port tường minh, root path, GET, no-redirect, timeout/response limit và proxy bypass của #085.
+- **Giới hạn:** Chưa có port nào được tự mở. Người dùng chỉ có thể bật bằng port Horizon host đã tồn tại từ trước; ví dụ `31401` chỉ là giá trị minh họa theo tài liệu Pi Core Team, không khẳng định port này đang mở trên máy cụ thể. Nếu không có port host hiện hữu, phải để endpoint rỗng và monitoring tắt.
+- **Hiển thị:** Hiện snapshot mới được ghi log, chưa có Dashboard/API đọc snapshot và chưa lưu lịch sử metrics.
+- **Kiểm thử:** Bổ sung tests cho cấu hình mặc định tắt, parse endpoint/chu kỳ, từ chối chu kỳ quá ngắn, chấp nhận host gateway, từ chối host không được allowlist và chu kỳ quá ngắn. GitHub Actions [run #81](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937493300) completed/success: gofmt, `go test -race ./...`, `go vet ./...`, Go build, Docker image build, lifecycle smoke test và named-volume/fail-closed test đều đạt.
+- **Trạng thái:** **Đã nối Adapter vào App theo cơ chế opt-in và CI Linux xanh. Endpoint mặc định vẫn tắt; chưa gửi request tới Pi Node thật, chưa xác nhận port host hiện hữu, chưa kiểm thử Docker Desktop/Windows hoặc Pi Node thực tế.**
+- **Liên hệ:** Tiếp nối #085; tuân thủ #083 (outbound read-only), #082 (không điều khiển Pi Node), #011/#081 (cách ly Docker/host), #084 (hợp đồng metric).
