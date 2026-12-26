@@ -505,3 +505,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Bổ sung unit tests cho cả encrypted record hiện hữu và interrupted write; xác nhận key không được tái tạo.
 - Đây là thay đổi trong SecureStore của Pi Node Agent, không phải host-side security; không thêm backup/restore và không truy cập/chỉnh sửa Pi Node.
 - **Trạng thái:** mã và test được cập nhật; cần CI Linux/Windows xác nhận trước khi tiếp tục thiết kế P2P.
+
+
+## 2026-12-26 — Điều chỉnh Docker volume smoke test theo lỗi fail-closed mới
+- CI #101 (run ID `51941877205`) xác nhận Linux formatting, race tests, vet, build, Docker image, ARM64 QEMU runtime và các bước vòng đời container đều đạt; Windows test/vet/build cũng đạt.
+- Bước cuối của volume script thất bại không phải do Agent tạo lại danh tính: log thực tế cho thấy Agent đã từ chối khởi động với thông báo mới `wrapping key is missing while encrypted Agent data exists; refusing to create a replacement key`.
+- Script cũ vẫn tìm thông báo xác thực AEAD cũ `encrypted record authentication failed`, nên assertion không còn khớp sau khi hành vi được siết chặt.
+- Đã cập nhật assertion trong `scripts/test-docker-volumes.sh` để kiểm tra đúng thông báo fail-closed mới; vẫn kiểm tra Agent không phát `agent_identity_ready`.
+- **Trạng thái:** chờ CI kế tiếp chạy lại toàn bộ Linux/Windows và volume test; chưa đánh dấu hạng mục này đạt.
