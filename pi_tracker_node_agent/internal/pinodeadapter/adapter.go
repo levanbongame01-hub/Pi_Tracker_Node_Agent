@@ -61,7 +61,7 @@ type Snapshot struct {
 	Source       SourceKind                `json:"source"`
 	LocalBlock   Metric[uint64]            `json:"local_block"`
 	NetworkBlock Metric[uint64]            `json:"network_block"`
-	SyncLag      Metric[uint64]     `json:"sync_lag"`
+	SyncLag      Metric[uint64]            `json:"sync_lag"`
 	MemoryBytes  Metric[uint64]            `json:"memory_bytes"`
 	Uptime       Metric[time.Duration]     `json:"uptime"`
 	ServicePorts Metric[[]PortObservation] `json:"service_ports"`
