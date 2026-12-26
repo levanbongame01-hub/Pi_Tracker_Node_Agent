@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/securestore"
 )
 
@@ -21,6 +22,8 @@ const (
 	agentIDFile      = "agent-id"
 	identityRecord   = "identity-ed25519"
 	encryptionRecord = "identity-x25519"
+	pqSignatureRecord = "identity-pq-mldsa65"
+	pqSignatureMarker = "identity-pq-mldsa65-initialized"
 	agentIDBytes     = 32
 )
 
@@ -30,6 +33,7 @@ type Identity struct {
 	publicKey            ed25519.PublicKey
 	privateKey           ed25519.PrivateKey
 	encryptionPrivateKey *ecdh.PrivateKey
+	pqSigningKey         *pqsignature.PrivateKey
 }
 
 // Initialize loads the existing identity or creates it on first run.
@@ -60,7 +64,11 @@ func Initialize(dataDir, keyDir string) (*Identity, error) {
 		if err != nil {
 			return nil, fmt.Errorf("load stored Agent encryption subkey: %w", err)
 		}
-		return newIdentity(agentID, privateKey, encryptionPrivateKey), nil
+		pqKey, err := loadOrCreatePQSigningKey(store)
+		if err != nil {
+			return nil, fmt.Errorf("load Agent post-quantum signing key: %w", err)
+		}
+		return newIdentity(agentID, privateKey, encryptionPrivateKey, pqKey), nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("read stored Agent identity: %w", err)
@@ -84,7 +92,11 @@ func Initialize(dataDir, keyDir string) (*Identity, error) {
 	if err := store.Write(encryptionRecord, encryptionPrivateKey.Bytes()); err != nil {
 		return nil, fmt.Errorf("persist Agent encryption subkey: %w", err)
 	}
-	return newIdentity(agentID, privateKey, encryptionPrivateKey), nil
+	pqKey, err := createAndPersistPQSigningKey(store)
+	if err != nil {
+		return nil, fmt.Errorf("create Agent post-quantum signing key: %w", err)
+	}
+	return newIdentity(agentID, privateKey, encryptionPrivateKey, pqKey), nil
 }
 
 // AgentID returns the public logical identifier assigned to this Agent.
@@ -102,6 +114,22 @@ func (i *Identity) EncryptionPublicKey() []byte {
 	return append([]byte(nil), i.encryptionPrivateKey.PublicKey().Bytes()...)
 }
 
+// PQSignaturePublicKey returns a copy of the Agent's ML-DSA-65 public key.
+func (i *Identity) PQSignaturePublicKey() []byte {
+	return i.pqSigningKey.PublicKey()
+}
+
+// PQSignatureKeyID returns the algorithm-separated identifier of the ML-DSA-65 public key.
+func (i *Identity) PQSignatureKeyID() string {
+	keyID, _ := pqsignature.KeyID(i.pqSigningKey.PublicKey())
+	return keyID
+}
+
+// SignPostQuantum signs protocol data with the Agent's ML-DSA-65 private key.
+func (i *Identity) SignPostQuantum(message []byte) ([]byte, error) {
+	return i.pqSigningKey.Sign(message)
+}
+
 // PublicKeyFingerprint returns the SHA-256 fingerprint of the public identity key.
 func (i *Identity) PublicKeyFingerprint() string {
 	sum := sha256.Sum256(i.publicKey)
@@ -113,13 +141,79 @@ func (i *Identity) Sign(message []byte) []byte {
 	return ed25519.Sign(i.privateKey, message)
 }
 
-func newIdentity(agentID string, privateKey ed25519.PrivateKey, encryptionPrivateKey *ecdh.PrivateKey) *Identity {
+func newIdentity(agentID string, privateKey ed25519.PrivateKey, encryptionPrivateKey *ecdh.PrivateKey, pqSigningKey *pqsignature.PrivateKey) *Identity {
 	publicKey := append(ed25519.PublicKey(nil), privateKey[ed25519.SeedSize:]...)
 	return &Identity{
 		agentID:              agentID,
 		publicKey:            publicKey,
 		privateKey:           append(ed25519.PrivateKey(nil), privateKey...),
 		encryptionPrivateKey: encryptionPrivateKey,
+		pqSigningKey:         pqSigningKey,
+	}
+}
+
+
+func loadOrCreatePQSigningKey(store *securestore.Store) (*pqsignature.PrivateKey, error) {
+	seed, err := store.Read(pqSignatureRecord)
+	if err == nil {
+		key, keyErr := pqsignature.FromSeed(seed)
+		zeroBytes(seed)
+		if keyErr != nil {
+			return nil, fmt.Errorf("stored ML-DSA-65 seed is invalid: %w", keyErr)
+		}
+		if err := ensurePQSignatureMarker(store); err != nil {
+			return nil, err
+		}
+		return key, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+
+	// A missing key is migratable only while the encrypted migration marker is
+	// absent. Once the marker exists, loss of the key is fail-closed.
+	if _, markerErr := store.Read(pqSignatureMarker); markerErr == nil {
+		return nil, errors.New("ML-DSA-65 key is missing for an initialized Agent; refusing to generate a replacement")
+	} else if !errors.Is(markerErr, os.ErrNotExist) {
+		return nil, fmt.Errorf("read ML-DSA-65 migration marker: %w", markerErr)
+	}
+	return createAndPersistPQSigningKey(store)
+}
+
+func createAndPersistPQSigningKey(store *securestore.Store) (*pqsignature.PrivateKey, error) {
+	key, err := pqsignature.Generate()
+	if err != nil {
+		return nil, err
+	}
+	seed := key.Seed()
+	if err := store.Write(pqSignatureRecord, seed); err != nil {
+		zeroBytes(seed)
+		return nil, fmt.Errorf("persist ML-DSA-65 seed: %w", err)
+	}
+	zeroBytes(seed)
+	if err := ensurePQSignatureMarker(store); err != nil {
+		return nil, err
+	}
+	return key, nil
+}
+
+func ensurePQSignatureMarker(store *securestore.Store) error {
+	marker, err := store.Read(pqSignatureMarker)
+	if err == nil {
+		if string(marker) != "ML-DSA-65-v1" {
+			return errors.New("ML-DSA-65 migration marker is invalid")
+		}
+		return nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return store.Write(pqSignatureMarker, []byte("ML-DSA-65-v1"))
+}
+
+func zeroBytes(value []byte) {
+	for index := range value {
+		value[index] = 0
 	}
 }
 
