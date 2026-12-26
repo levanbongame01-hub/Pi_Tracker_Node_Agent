@@ -1710,3 +1710,5 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Bổ sung tests cho xác minh kép thành công, chữ ký PQ bị sửa/thiếu, Master không tin cậy, delegation hết hạn, lỗi trạng thái thu hồi, scope không hỗ trợ, CBOR round-trip và tích hợp Validate chứng chỉ Agent qua chuỗi Master → Issuer → Agent.
 - Phạm vi hiện tại: resolver đã hỗ trợ xác minh delegation trực tiếp từ Master cho Issuer phát hành Agent Identity Certificate. Chưa triển khai nguồn delegation production từ Cloud/cache, cơ chế phân phối/luân chuyển Master trust anchor, cũng chưa mở rộng scope sang chứng chỉ gói dịch vụ, cập nhật hoặc các loại chứng chỉ khác.
 - Trạng thái: Code và tests đã được đưa lên GitHub; đang chờ CI xác nhận. Chưa tuyên bố production-ready.
+
+- CI #205 phát hiện hai file Go mới chưa đúng gofmt; đã căn chỉnh lại cả masterissuer.go và masterissuer_test.go. CI #206 được kích hoạt sau khi sửa; cần chờ kết quả trên phiên bản mới nhất.
