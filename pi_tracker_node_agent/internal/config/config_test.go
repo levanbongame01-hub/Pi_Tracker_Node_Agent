@@ -88,7 +88,7 @@ func TestValidateRejectsOverlappingStoragePaths(t *testing.T) {
 	cfg := Config{
 		LogLevel:            "info",
 		DataDir:             filepath.Join(base, "storage"),
-		KeysDir:              filepath.Join(base, "storage", "keys"),
+		KeysDir:             filepath.Join(base, "storage", "keys"),
 		HorizonPollInterval: defaultHorizonPollInterval,
 	}
 	if err := cfg.Validate(); err == nil {
