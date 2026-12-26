@@ -446,3 +446,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã ghi nhận #087 trong feature log. Các thay đổi không chạm thuật toán AES-GCM, định dạng ciphertext, khóa Agent hay fail-closed.
 - **Trạng thái:** Các commit sửa permission vừa được đẩy; cần chờ CI mới. Chưa xác nhận Windows tests/vet/exe build đạt. Run #89 Linux job xanh, Windows job thất bại trước thay đổi permission helpers.
 - **Tiếp theo:** theo dõi CI mới; nếu Windows test vẫn fail, đọc log cụ thể và sửa đúng nguyên nhân. Sau khi CI hai nền tảng xanh, mới cân nhắc bước Docker Desktop; không bật Horizon endpoint khi chưa biết port mapping host hiện hữu.
+
+
+## 2026-12-26 — Xác nhận CI Linux + Windows thành công
+- GitHub Actions run #95, commit `3e875933e7356f727ce759daf499aa6f780ef3a7`, completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51939096916
+- Linux job: gofmt, `go test -race ./...`, `go vet ./...`, Go build, Docker image build, container start/stop smoke test, named-volume persistence/recreate và thử mất key volume để xác nhận fail-closed đều thành công.
+- Windows job: `go test ./...`, `go vet ./...`, build `pi-node-agent.exe` đều thành công.
+- Kết luận: native Windows Go compatibility và Linux Docker CI đã đạt trong runner CI. Điều này chưa chứng minh Docker Desktop trên máy người dùng hoặc kết nối Pi Node thực tế; PowerShell Docker-volume test trên máy người dùng vẫn chưa có kết quả. Không được bật Horizon endpoint khi chưa xác minh port mapping hiện có.
+- Đã cập nhật trạng thái kiểm thử trong mục #087 của feature log.
+- **Bước kế tiếp:** mở rộng kiểm thử Docker build đa kiến trúc Linux `amd64` + `arm64`, vì Dockerfile hiện mới build theo kiến trúc mặc định của builder. Sau đó mới quay lại Docker Desktop test; không thay đổi Pi Node hay host.
