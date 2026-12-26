@@ -222,7 +222,9 @@ func TestIssueCertificateRejectsMissingAgentSubkeyProof(t *testing.T) {
 
 func TestNewProfileRejectsLowOrderX25519PublicKey(t *testing.T) {
 	agent, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	lowOrder := make([]byte, 32)
 	lowOrder[0] = 1
 	if _, err := NewProfile(agent, lowOrder, 1); err == nil {
