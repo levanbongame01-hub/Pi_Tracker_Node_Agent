@@ -391,8 +391,8 @@ func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID strin
 	if err != nil || algorithm != cose.AlgorithmEdDSA {
 		return errors.New("COSE protected algorithm must be EdDSA")
 	}
-	keyID, err := message.Headers.Protected.GetBytes(cose.HeaderLabelKeyID)
-	if err != nil || !bytes.Equal(keyID, []byte(expectedKeyID)) {
+	keyID, ok := message.Headers.Protected[cose.HeaderLabelKeyID].([]byte)
+	if !ok || !bytes.Equal(keyID, []byte(expectedKeyID)) {
 		return errors.New("COSE protected key ID does not match the expected signer")
 	}
 	if len(message.Headers.Unprotected) != 0 {
