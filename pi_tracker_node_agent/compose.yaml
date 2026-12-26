@@ -20,6 +20,6 @@ services:
 
 volumes:
   agent-data:
-    name: pi-node-agent-data
+    name: ${PI_AGENT_DATA_VOLUME:-pi-node-agent-data}
   agent-keys:
-    name: pi-node-agent-keys
+    name: ${PI_AGENT_KEYS_VOLUME:-pi-node-agent-keys}
