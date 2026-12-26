@@ -513,3 +513,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Script cũ vẫn tìm thông báo xác thực AEAD cũ `encrypted record authentication failed`, nên assertion không còn khớp sau khi hành vi được siết chặt.
 - Đã cập nhật assertion trong `scripts/test-docker-volumes.sh` để kiểm tra đúng thông báo fail-closed mới; vẫn kiểm tra Agent không phát `agent_identity_ready`.
 - **Trạng thái:** chờ CI kế tiếp chạy lại toàn bộ Linux/Windows và volume test; chưa đánh dấu hạng mục này đạt.
+
+
+## 2026-12-26 — CI #103 xác nhận hardening SecureStore
+- Run #103 (ID `51942081238`, commit `703e799739e3fb3081811516322450f7ba1dc064`) completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51942081238
+- Linux: gofmt, `go test -race ./...` (bao gồm kiểm thử wrapping key bị mất khi data còn record mã hóa và khi có file ghi mã hóa dở dang), vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và Docker named-volume/fail-closed script đều thành công.
+- Windows: `go test ./...`, vet và build executable đều thành công.
+- CI #101/#102 có bước volume assertion dùng thông báo lỗi cũ nên thất bại ở assertion cuối; log chứng minh Agent đã fail-closed đúng. Script được cập nhật để kiểm tra thông báo mới. CI #103 chạy lại và tất cả bước đều xanh.
+- **Kết luận:** hardening đã được CI Linux/Windows xác nhận. Không có bài test nào chạy trên máy người dùng; không thay đổi Pi Node.
+- **Bước kế tiếp:** bắt đầu nền tảng xác thực Agent-to-Agent theo challenge-response đã được chốt trong #070–#072; trước hết rà soát lại đặc tả P2P và tạo package xác thực độc lập, chưa mở kết nối mạng hay tham gia Ring.
