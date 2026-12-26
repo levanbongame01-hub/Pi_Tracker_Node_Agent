@@ -1552,3 +1552,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Linux: gofmt, `go test -race ./...`, vet, build, Docker build, multi-architecture OCI build, ARM64 QEMU runtime, lifecycle và volume/fail-closed test đều đạt.
 - Windows: unit tests, vet và executable build đều đạt.
 - Kết quả xác nhận package challenge-response và các unit tests biên dịch/chạy được trên Linux/Windows CI; chưa phải kiểm thử tương tác giữa các Agent thật hoặc kiểm thử mạng.
+
+
+### Siết ranh giới trước khi ký challenge (#089)
+- Hàm tạo response bắt buộc nhận `ChallengeAuthorizer`; không ký challenge nếu caller chưa xác thực chứng chỉ/key binding của Challenger và chưa kiểm tra policy cho Purpose/Ring context.
+- Caller khi phát challenge cũng phải xác thực trước profile/chứng chỉ và key binding của peer; Public Key đưa vào `VerifyResponse` phải lấy từ profile đã xác thực.
+- Điều này tránh biến hàm ký thành signature oracle cho Agent ID tự khai. Việc kiểm tra membership/Consensus Proof vẫn là bước độc lập, không do proof-of-possession tự cấp.
+- Domain separation dùng byte NUL kết thúc chuỗi domain trong signature preimage.
