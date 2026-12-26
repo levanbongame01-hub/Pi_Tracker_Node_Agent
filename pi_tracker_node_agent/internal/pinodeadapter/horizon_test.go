@@ -126,7 +126,7 @@ func TestHorizonAdapterDoesNotFollowRedirects(t *testing.T) {
 	defer target.Close()
 
 	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Redirect(w, nil, target.URL, http.StatusFound)
+		w.Header().Set("Location", target.URL)\n\t\tw.WriteHeader(http.StatusFound)
 	}))
 	defer redirect.Close()
 
