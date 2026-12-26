@@ -691,3 +691,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - CI #198 (ID `51953234991`, commit `cef1c1780972b4d8bba945561b38942af42031e7`) completed/success: Linux formatting, unit tests, vet, build, Docker image, multi-arch OCI, ARM64 QEMU runtime, Docker lifecycle, named-volume/key-loss fail-closed; Windows unit tests, vet, executable build.
 - **Giới hạn quan trọng:** chưa tích hợp vào QUIC/libp2p vì P2P transport/wire codec chưa được xây dựng. Đây là lớp chính sách và cấu hình TLS sẵn sàng để transport gọi; chưa tuyên bố mạng P2P đã áp dụng hai profile. Agent certificate và Agent Authentication vẫn yêu cầu Ed25519 + ML-DSA-65 cho các chức năng danh tính/ủy quyền. Không thay đổi Ring/Pi Node.
 - Không yêu cầu user chạy local tests; không yêu cầu PowerShell; không tác động Pi Node.
+
+
+## 2026-12-26 — Ghi nhận quyết định Master-rooted PQ verification (#097)
+- Đọc phiên bản mới nhất của hai nhật ký và rà soát chính sách TLS hiện có trước khi cập nhật.
+- Đã ghi vào Feature Log nguyên tắc: mọi chứng chỉ/bằng chứng có chữ ký trực tiếp từ Master hoặc qua chuỗi Issuer được Master ủy quyền phải được Agent xác minh bằng chữ ký hậu lượng tử; không fallback sang chữ ký cổ điển.
+- Đã ghi rõ giao tiếp thông thường Agent–Agent và Agent–người dùng dùng mật mã cổ điển phù hợp; thông tin hoạt động tạm thời của Agent/Ring không bắt buộc PQ. Chữ ký PQ của đối tượng được xác minh độc lập với bảo vệ của kênh truyền.
+- Đã đánh dấu cần rà soát chính sách phân loại TLS #096 và Agent Authentication dual-signature #094 vì không được đồng nhất yêu cầu PQ signature với PQ transport/key exchange.
+- **Trạng thái:** Chỉ hoàn thành cập nhật quyết định vào nhật ký. Chưa thay đổi mã nguồn, chưa chạy tests/CI cho quyết định mới.
+- Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không tác động Pi Node.
