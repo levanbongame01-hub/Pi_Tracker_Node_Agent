@@ -24,8 +24,7 @@ func New(logger *slog.Logger, dataDir, keysDir string) *App {
 
 // Run initializes persistent identity before entering the service lifecycle.
 func (a *App) Run(ctx context.Context) error {
-	agentIdentity, err := identity.Initialize(a.dataDir, a.keysDir)
-	if err != nil {
+	if _, err := identity.Initialize(a.dataDir, a.keysDir); err != nil {
 		return fmt.Errorf("initialize Agent identity: %w", err)
 	}
 	a.logger.Info("agent_identity_ready")
