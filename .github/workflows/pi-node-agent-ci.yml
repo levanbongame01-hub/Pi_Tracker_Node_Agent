@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows-go-test:
@@ -50,25 +50,11 @@ jobs:
           go-version: "stable"
           cache: true
           cache-dependency-path: pi_tracker_node_agent/go.mod
-      - name: Apply gofmt to Go sources
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          gofmt -w .
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .
-            git commit -m "style: format Go sources with gofmt"
-            git pull --rebase origin main
-            git push
-          fi
       - name: Verify formatting
         run: |
           unformatted="$(gofmt -l .)"
           if [[ -n "$unformatted" ]]; then
             printf 'Files requiring gofmt:\n%s\n' "$unformatted"
-            gofmt -d $unformatted
             exit 1
           fi
       - name: Run tests
