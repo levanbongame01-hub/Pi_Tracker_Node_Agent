@@ -22,7 +22,7 @@ Workspace duy nhất dùng để phát triển mới Pi Node Agent.
 - Vòng đời tiến trình có thể dừng qua SIGINT/SIGTERM hoặc context cancellation.
 - Unit tests cho cấu hình và dừng ứng dụng.
 - Dockerfile multi-stage, binary Linux tĩnh và chạy bằng user không phải root.
-- GitHub Actions workflow được cấu hình chạy format check, test race, vet, build Go và build Docker image.
+- GitHub Actions workflow chạy format check, test race, vet, build Go, build Docker image và smoke test vòng đời container (khởi động, nhận SIGTERM, thoát mã 0, log start/stop).
 
 **Chưa triển khai:** Agent Identity/Key Management, P2P/libp2p, Ring, Storage, Pi Node Monitoring, subscription/service certificate, dashboard và PowerShell installer. Docker Compose chưa được thêm vì Foundation hiện chưa có dịch vụ phụ trợ cần phối hợp.
 
@@ -64,7 +64,7 @@ Chạy container:
 docker run --rm pi-node-agent:dev
 ```
 
-Container hiện chỉ chạy process nền tối thiểu và chờ tín hiệu dừng; chưa mở cổng mạng, không mount Docker socket và không truy cập dữ liệu Pi Node.
+Container hiện chỉ chạy process nền tối thiểu và chờ tín hiệu dừng; chưa mở cổng mạng, không mount Docker socket và không truy cập dữ liệu Pi Node. CI kiểm tra container khởi động, nhận tín hiệu dừng, thoát với mã 0 và phát đủ log bắt đầu/kết thúc.
 
 ## Quy trình phát triển
 
