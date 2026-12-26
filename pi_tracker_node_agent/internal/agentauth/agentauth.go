@@ -25,7 +25,7 @@ const (
 	maxPurposeLength = 64
 	maxRingIDLength  = 128
 	maxPendingLimit  = 65536
-	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v1\\x00"
+	transcriptDomain = "pi-node-agent:agent-auth:challenge-response:v1\x00"
 )
 
 // Signer is implemented by the local Agent identity.
