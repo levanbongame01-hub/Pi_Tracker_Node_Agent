@@ -1525,3 +1525,10 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Chỉ tạo wrapping key khi vùng dữ liệu chưa có dấu vết record mã hóa, phù hợp quy tắc không phục hồi/không tái tạo danh tính cũ khi mất khóa.
 - Đây là hardening của hành vi lưu trữ hiện có, không thêm backup/restore, không đổi định dạng mã hóa, không tác động tới dữ liệu hay volume Pi Node.
 - Kiểm thử mới xác nhận cả encrypted record hiện hữu và file ghi dở dang đều khiến thao tác mở thất bại, đồng thời wrapping key không bị tạo lại.
+
+
+### Kiểm thử xác nhận hardening SecureStore (#069 / #075)
+- GitHub Actions run #103 (ID `51942081238`, commit `703e799739e3fb3081811516322450f7ba1dc064`) completed/success.
+- Linux: gofmt, race tests (bao gồm hai test mới), vet, build, Docker build, multi-architecture OCI build, ARM64 QEMU runtime, container lifecycle và named-volume/key-loss fail-closed đều đạt.
+- Windows: unit tests, vet và build executable đều đạt.
+- Bài test mất key volume xác nhận Agent dừng với lỗi rõ ràng khi data volume còn encrypted record, không tạo wrapping key thay thế và không công bố `agent_identity_ready`.
