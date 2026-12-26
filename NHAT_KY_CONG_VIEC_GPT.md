@@ -354,3 +354,14 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Quyết định #082 cụ thể hóa và giới hạn #002/#012, đồng thời phải tuân thủ #011 và #081. Không thay đổi mã nguồn trong lần này; Pi Node Adapter, endpoint cụ thể và kiểm thử thực tế vẫn chưa được triển khai.
 - Feature log sau cập nhật có content SHA: `f4427346c21fceba1eb670d6c26b3751d53ee1c0`; commit: `553190d8bf5ebcbef15dbfc9f12bd11b7ca8fb56`.
 
+### Cập nhật ngày 2026-12-26 – Chốt phương án kết nối giám sát Pi Node trong Docker độc lập
+
+- Đã đọc lại feature log và work log mới nhất trước khi ghi nhận quyết định; không sửa mã nguồn.
+- Theo ủy quyền của người dùng, ChatGPT chọn mô hình **Agent chạy độc lập trong Docker + kênh outbound chỉ đọc tùy chọn** để lấy trạng thái Pi Node.
+- Agent không có Docker socket/API, không truy cập container/volume/database/filesystem/config/secret của Pi Core Team, không cài tiến trình trên host và không mở cổng inbound trên Agent.
+- Chỉ khi một endpoint trạng thái bên ngoài được xác minh, được người dùng chủ động bật/cung cấp và truy cập được mà không sửa tài nguyên Pi Core Team, Agent mới được gửi HTTP(S) GET/HEAD tới các route đọc trạng thái đã allowlist. Không hỗ trợ phương thức ghi/điều khiển; không tự dò cổng, tự bật API, tự sửa firewall/port mapping hoặc theo redirect sang đích khác. Cần giới hạn timeout/phản hồi, xác minh TLS và tránh log bí mật.
+- Làm rõ: HTTP request/response vẫn có dữ liệu đi-về ở tầng mạng; tính “chỉ đọc” được thực thi ở quyền/hành động ứng dụng, không phải một chiều vật lý. Không được coi mọi HTTP/JSON endpoint là read-only nếu chưa kiểm tra từng route và hành vi.
+- Nếu không có endpoint đáp ứng điều kiện an toàn mà không can thiệp Pi Node, metric liên quan sẽ hiển thị “Chưa có dữ liệu/Không khả dụng”; không tìm cách lách giới hạn.
+- Đã ghi quyết định thành mục #083 trong feature log. Chi tiết truy cập endpoint trên Docker Desktop/Windows vẫn phải kiểm tra ở giai đoạn Adapter; chưa xác minh endpoint thực tế, chưa triển khai hay kiểm thử kết nối.
+- Feature log sau cập nhật: content SHA `24c7147aca23a3edbdc08d3fcad68771970d2fd4`; commit `b72532085d57e3c5727dcf3d913500c694bcf537`.
+
