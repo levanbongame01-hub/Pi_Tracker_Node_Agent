@@ -150,9 +150,8 @@ type VerifiedIdentity struct {
 	NotAfter            time.Time
 }
 
-// NewProfile creates a public profile and a self-signature binding the X25519
-// encryption subkey to this Agent's Ed25519 identity. encryptionPublicKey must
-// be the public half of a separately generated X25519 key pair.
+// NewProfile creates a public profile with matching Ed25519 and ML-DSA-65
+// self-signatures binding the Agent's encryption and post-quantum signing keys.
 func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 	if id == nil {
 		return Profile{}, errors.New("Agent identity signer is required")
@@ -549,8 +548,12 @@ func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID strin
 }
 
 func verifyMLDSACOSE(encoded, publicKey []byte, expectedKeyID string) error {
-	if _, err := pqsignature.KeyID(publicKey); err != nil {
+	calculatedKeyID, err := pqsignature.KeyID(publicKey)
+	if err != nil {
 		return err
+	}
+	if calculatedKeyID != expectedKeyID {
+		return errors.New("ML-DSA-65 public key does not match the expected key ID")
 	}
 	message, err := decodeCOSE(encoded, coseAlgorithmMLDSA65, expectedKeyID)
 	if err != nil {
@@ -583,6 +586,13 @@ func validateProfileBase(p Profile) error {
 	if !validX25519PublicKey(p.EncryptionPublicKey) || p.EncryptionKeyID != KeyID(p.EncryptionPublicKey) {
 		return errors.New("Agent X25519 public key or key ID is invalid")
 	}
+	if len(p.PQSignaturePublicKey) != pqsignature.PublicKeySize {
+		return errors.New("Agent ML-DSA-65 public key has invalid length")
+	}
+	pqKeyID, err := pqsignature.KeyID(p.PQSignaturePublicKey)
+	if err != nil || pqKeyID != p.PQSignatureKeyID {
+		return errors.New("Agent ML-DSA-65 public key or key ID is invalid")
+	}
 	if len(p.SubkeyBinding) == 0 || len(p.SubkeyBinding) > maxCertificateBytes {
 		return errors.New("Agent subkey binding is missing or oversized")
 	}
@@ -593,8 +603,14 @@ func validateProfileShape(p Profile) error {
 	if err := validateProfileBase(p); err != nil {
 		return err
 	}
+	if len(p.PQSubkeyBinding) == 0 || len(p.PQSubkeyBinding) > maxCertificateBytes {
+		return errors.New("Agent ML-DSA-65 subkey binding is missing or oversized")
+	}
 	if len(p.IdentityCertificate) == 0 || len(p.IdentityCertificate) > maxCertificateBytes {
-		return errors.New("Agent identity certificate is missing or oversized")
+		return errors.New("Agent Ed25519 identity certificate is missing or oversized")
+	}
+	if len(p.PQIdentityCertificate) == 0 || len(p.PQIdentityCertificate) > maxCertificateBytes {
+		return errors.New("Agent ML-DSA-65 identity certificate is missing or oversized")
 	}
 	return nil
 }
