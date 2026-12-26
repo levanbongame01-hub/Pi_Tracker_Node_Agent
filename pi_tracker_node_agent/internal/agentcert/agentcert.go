@@ -192,8 +192,10 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 	if len(issuerPrivateKey) != ed25519.PrivateKeySize {
 		return Profile{}, errors.New("issuer Ed25519 private key has invalid length")
 	}
-	if !notAfter.After(notBefore) {
-		return Profile{}, errors.New("certificate expiry must be after its start time")
+	notBeforeUnix := notBefore.UTC().Unix()
+	notAfterUnix := notAfter.UTC().Unix()
+	if notBeforeUnix <= 0 || notAfterUnix <= notBeforeUnix {
+		return Profile{}, errors.New("certificate validity must span at least one positive Unix second")
 	}
 	issuerPublicKey := issuerPrivateKey.Public().(ed25519.PublicKey)
 	issuerKeyID := KeyID(issuerPublicKey)
@@ -209,7 +211,7 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		EncryptionKeyID:     profile.EncryptionKeyID,
 		ProfileRevision:     profile.Revision,
 		Serial:              hex.EncodeToString(serialBytes), IssuerID: issuerID, IssuerKeyID: issuerKeyID,
-		NotBefore: notBefore.UTC().Unix(), NotAfter: notAfter.UTC().Unix(),
+		NotBefore: notBeforeUnix, NotAfter: notAfterUnix,
 	}
 	raw, err := encoder.Marshal(payload)
 	if err != nil {
