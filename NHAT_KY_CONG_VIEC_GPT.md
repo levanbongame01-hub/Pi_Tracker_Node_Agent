@@ -194,3 +194,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Quyết định mới được ghi tại #079 trong `NHAT_KY_TINH_NANG_BO_SUNG.md`, commit `83e9758e9c3f467ce58d21406af49105617dd114`; mục #078 đã được đánh dấu hết hiệu lực và chỉ giữ lịch sử tối thiểu.
 - Chưa triển khai hoặc kiểm thử quy trình gỡ cài đặt/xóa volume dữ liệu. Chưa thay đổi mã nguồn.
 - Bước tiếp theo: tiếp tục đặc tả Identity & Security theo chính sách hiện hành; khi đến hạng mục installer/uninstaller, thiết kế thao tác xóa đúng tài nguyên thuộc Agent, không ảnh hưởng Docker/volume của Pi Core Team theo #011.
+
+
+### Phân công trách nhiệm kỹ thuật ngày 2026-12-26 – Mật mã và bảo vệ dữ liệu
+
+- Người dùng xác nhận giao ChatGPT toàn quyền quyết định các chi tiết kỹ thuật về mật mã, quản lý khóa và biện pháp bảo vệ trong phạm vi các yêu cầu nghiệp vụ đã thống nhất.
+- ChatGPT chịu trách nhiệm lựa chọn thuật toán, thư viện, giao thức, cách lưu trữ khóa, mã hóa dữ liệu, xác minh và kiểm thử bảo mật; sẽ giải thích kết quả bằng ngôn ngữ dễ hiểu, không yêu cầu người dùng chọn các chi tiết kỹ thuật chuyên môn.
+- Quyền quyết định này không cho phép tự ý thay đổi chính sách nghiệp vụ, quyền hạn, phạm vi dữ liệu, mô hình tin cậy hoặc đánh đổi bảo mật/riêng tư. Nếu phát sinh lựa chọn làm thay đổi các nội dung đó, phải trình bày rõ và xin người dùng xác nhận trước.
+- Chính sách hiện hành tiếp tục theo #069–#079: private key không rời Agent; dữ liệu nhạy cảm được bảo vệ khi lưu; không có backup/restore; gỡ cài đặt xóa dữ liệu Agent; restart/update phải giữ nguyên danh tính.
+- Chưa có thay đổi mã nguồn trong cập nhật này.
