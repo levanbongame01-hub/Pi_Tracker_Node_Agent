@@ -1532,3 +1532,16 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - Linux: gofmt, race tests (bao gồm hai test mới), vet, build, Docker build, multi-architecture OCI build, ARM64 QEMU runtime, container lifecycle và named-volume/key-loss fail-closed đều đạt.
 - Windows: unit tests, vet và build executable đều đạt.
 - Bài test mất key volume xác nhận Agent dừng với lỗi rõ ràng khi data volume còn encrypted record, không tạo wrapping key thay thế và không công bố `agent_identity_ready`.
+
+
+## #089 — 2026-12-26: Lớp đầu xác thực Agent-to-Agent bằng challenge–response
+- **Mục tiêu:** Tạo nền tảng kiểm chứng quyền kiểm soát Agent Identity Private Key trước khi xây transport P2P; không để Agent chỉ tự khai Agent ID/Public Key rồi được tin.
+- **Cơ chế đã triển khai ở mức package độc lập:**
+  - Dùng Ed25519 Identity Key hiện có để ký proof-of-possession; Public Key phải được bên gọi xác thực trước và fingerprint SHA-256 phải khớp Key ID trong challenge.
+  - Challenge ràng buộc Protocol Version, Purpose, Challenger/Responder Agent ID, hai Key ID, Ring ID/Epoch (nếu áp dụng), nonce ngẫu nhiên 32 byte và Session ID ngẫu nhiên 32 byte.
+  - Hai chiều được thực hiện bằng hai challenge độc lập, mỗi bên vừa challenge vừa xác minh challenge của bên kia; transcript chữ ký có domain separation và encoding length-prefixed xác định.
+  - Manager lưu nonce pending trong bộ nhớ, TTL và giới hạn số challenge do caller cấu hình; nonce chỉ bị tiêu thụ sau khi chữ ký hợp lệ, chống replay trong vòng đời Manager.
+  - Từ chối sai version, ID/key fingerprint không đúng định dạng, context Ring thiếu/sai, self-challenge, signer không khớp responder và hàng đợi vượt giới hạn.
+- **Ranh giới:** Package chưa xác minh Identity Certificate/issuer/revocation; chưa cấp Ring membership; không thay Consensus Proof; chưa tích hợp libp2p/QUIC/TLS; chưa mở kết nối mạng. Session ID là ràng buộc duy nhất ở lát này, chưa phải TLS exporter/transport transcript binding. Transcript hiện tại chỉ là signature preimage nội bộ, **không phải wire format**; deterministic CBOR/COSE profile và schema thông điệp vẫn phải được chốt riêng trước trao đổi liên Agent.
+- **Kiểm thử:** mutual authentication hai chiều, replay, chữ ký sai, public key sai, context bị sửa, TTL hết hạn, giới hạn hàng đợi, Ring ID/Epoch không nhất quán, nonce/session binding và SHA-256 Key ID.
+- **Trạng thái:** Package và unit tests đã tạo; chờ CI Linux/Windows. Chưa kết luận hoàn thành trước khi CI đạt.
