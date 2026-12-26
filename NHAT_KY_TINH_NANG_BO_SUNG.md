@@ -1405,3 +1405,18 @@ Không để một quy định đã bị thay thế tiếp tục xuất hiện n
 - **Lý do:** Tách tư cách thành viên của mạng phân tán khỏi quyền thương mại/dịch vụ; cho phép Agent đóng góp và hỗ trợ mạng trước khi người dùng đăng ký gói, đồng thời người dùng có thể kích hoạt dịch vụ trả phí sau này.
 - **Trạng thái:** **Đã chốt yêu cầu nghiệp vụ; giao thức đăng ký P2P cho Agent chưa có Service Certificate và phân quyền dịch vụ vẫn cần thiết kế, chưa triển khai/kiểm thử.**
 - **Liên hệ:** #061–#062 về danh tính và chứng chỉ; #072 về tách Identity Certificate/Ring Membership Evidence/Service Certificate; #073 về admission và quy tắc Ring; #075–#077 về danh tính, quyền tham gia và kiến trúc Local-first/P2P-first.
+
+
+## #081 — 2026-12-26: Toàn bộ Agent và dữ liệu thuộc Agent chỉ chạy/lưu trong Docker
+
+- **Hạng mục:** Kiến trúc triển khai, lưu trữ, bảo mật và phân định trách nhiệm vận hành.
+- **Quyết định người dùng đã xác nhận:**
+  - Toàn bộ tiến trình/chương trình của Pi Node Agent và toàn bộ dữ liệu do Agent quản lý phải nằm trong môi trường Docker; không cài đặt, yêu cầu hoặc chạy thêm chương trình, Windows Service, Security Broker hay tiến trình nền riêng trên máy host.
+  - Dữ liệu bền vững của Agent, bao gồm Agent ID, các khóa, chứng chỉ, dữ liệu Ring/membership, cache và trạng thái đồng bộ, phải được lưu trong vùng lưu trữ Docker do Agent sở hữu. Restart/update giữ nguyên dữ liệu; gỡ cài đặt theo #079 xóa toàn bộ dữ liệu và tài nguyên lưu trữ thuộc Agent.
+  - Không xây dựng chức năng bảo vệ máy tính, hệ điều hành hoặc Docker của người dùng. Người dùng chịu trách nhiệm bảo vệ máy tính, hệ điều hành, tài khoản, Docker và môi trường vật lý của mình.
+  - Nếu máy host hoặc Docker bị người khác chiếm quyền, nguy cơ can thiệp vào container hoặc dữ liệu Agent thuộc rủi ro môi trường do người dùng quản lý; Pi Node Agent không cam kết chống lại quản trị viên/mã độc đã chiếm quyền host.
+  - Pi Node Agent vẫn phải bảo đảm bảo mật ở cấp ứng dụng và giao thức: giữ Agent Private Key trong phạm vi Agent, không truyền khóa riêng, xác thực danh tính/chữ ký, kiểm soát quyền truy cập và bảo vệ giao tiếp P2P.
+- **Quyết định thay thế:** Đề xuất Windows Security Broker/tiến trình bảo vệ khóa chạy ngoài Docker trước đó **không được chấp thuận và không còn là hướng thiết kế**. Không triển khai Broker hoặc IPC giữa container và một tiến trình host.
+- **Lý do:** Giữ kiến trúc đơn giản, dễ cài đặt/vận hành, không phát sinh thành phần ngoài Docker và phân định rõ trách nhiệm bảo vệ máy người dùng với trách nhiệm bảo mật ứng dụng của Agent.
+- **Trạng thái:** **Đã thống nhất ranh giới kiến trúc và trách nhiệm; chưa thiết kế xong chi tiết lưu trữ khóa trong Docker, chưa triển khai Identity/Storage và chưa kiểm thử.** Các yêu cầu bảo vệ dữ liệu ở cấp ứng dụng đã thống nhất trước đây vẫn phải được rà soát hài hòa với ranh giới mới; không tự ý loại bỏ yêu cầu #069.
+- **Liên hệ:** #007–#011 về Docker độc lập và cách ly tài nguyên Pi Core Team; #069–#072 về bảo vệ dữ liệu, danh tính và xác thực; #075–#079 về mất dữ liệu, vòng đời và xóa dữ liệu; #076 về Agent tự tạo danh tính; #077 về Local-first/P2P-first/Cloud-minimal.
