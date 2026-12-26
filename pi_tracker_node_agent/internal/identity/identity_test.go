@@ -36,6 +36,12 @@ func TestInitializeCreatesAndPersistsIdentity(t *testing.T) {
 	if !bytes.Equal(first.PublicKey(), second.PublicKey()) {
 		t.Fatal("Agent public key changed after restart")
 	}
+	if !bytes.Equal(first.EncryptionPublicKey(), second.EncryptionPublicKey()) {
+		t.Fatal("Agent encryption subkey changed after restart")
+	}
+	if len(first.EncryptionPublicKey()) != 32 {
+		t.Fatal("Agent encryption public key has an invalid length")
+	}
 	if !ed25519.Verify(second.PublicKey(), message, signature) {
 		t.Fatal("persisted identity did not verify prior signature")
 	}
@@ -95,5 +101,32 @@ func TestPublicKeyFingerprintIsStableAndBoundToPublicKey(t *testing.T) {
 	}
 	if len(identity.PublicKeyFingerprint()) != 64 {
 		t.Fatal("public-key fingerprint has an unexpected length")
+	}
+}
+
+func TestInitializeDoesNotRegenerateMissingEncryptionSubkey(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "data")
+	keyDir := filepath.Join(t.TempDir(), "keys")
+	if _, err := Initialize(dataDir, keyDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dataDir, encryptionRecord+".enc")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Initialize(dataDir, keyDir); err == nil {
+		t.Fatal("Initialize unexpectedly generated a replacement encryption subkey for an existing Agent ID")
+	}
+}
+
+func TestEncryptionPublicKeyReturnsACopy(t *testing.T) {
+	agent, err := Initialize(filepath.Join(t.TempDir(), "data"), filepath.Join(t.TempDir(), "keys"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := agent.EncryptionPublicKey()
+	first[0] ^= 0xff
+	second := agent.EncryptionPublicKey()
+	if bytes.Equal(first, second) {
+		t.Fatal("mutating the returned encryption public key changed the stored identity state")
 	}
 }
