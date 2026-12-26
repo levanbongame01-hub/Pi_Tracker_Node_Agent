@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"testing"
+	"strings"
 	"time"
 
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
@@ -169,4 +170,48 @@ func TestNewMasterIssuerResolverRequiresEveryTrustDependency(t *testing.T) {
 	if _, err := NewMasterIssuerResolver(nil, delegationSourceFixture{}, delegationRevocationFixture{}); err == nil {
 		t.Fatal("resolver accepted missing Master roots")
 	}
+}
+
+func TestIssuerDelegationDeterministicCBORRoundTrip(t *testing.T) {
+	fixture := newMasterIssuerFixture(t)
+	encoded, err := MarshalIssuerDelegation(fixture.delegation)
+	if err != nil { t.Fatal(err) }
+	decoded, err := UnmarshalIssuerDelegation(encoded)
+	if err != nil { t.Fatal(err) }
+	again, err := MarshalIssuerDelegation(decoded)
+	if err != nil { t.Fatal(err) }
+	if string(encoded) != string(again) {
+		t.Fatal("Issuer delegation CBOR round trip is not deterministic")
+	}
+}
+
+func TestValidateFollowsMasterAuthorizationChain(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	parts := strings.Split(resolverKey, ":")
+	if len(parts) != 3 { t.Fatal("test issuer key reference is malformed") }
+	masterEdPublic, masterEdPrivate, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil { t.Fatal(err) }
+	masterPQ, err := pqsignature.Generate()
+	if err != nil { t.Fatal(err) }
+	now := time.Now().UTC().Truncate(time.Second)
+	delegation, err := IssueIssuerDelegation(IssuerDelegationClaims{
+		IssuerID: parts[0],
+		IssuerEd25519PublicKey: issuer.edPrivate.Public().(ed25519.PublicKey),
+		IssuerMLDSA65PublicKey: issuer.pqPrivate.PublicKey(),
+		Scopes: []string{ScopeIdentityCertificate},
+		NotBefore: now.Add(-time.Minute), NotAfter: now.Add(time.Hour),
+	}, masterEdPrivate, masterPQ)
+	if err != nil { t.Fatal(err) }
+	resolver, err := NewMasterIssuerResolver(
+		[]MasterTrustAnchor{{Ed25519: masterEdPublic, MLDSA65: masterPQ.PublicKey()}},
+		delegationSourceFixture{items: []IssuerDelegation{delegation}},
+		delegationRevocationFixture{},
+	)
+	if err != nil { t.Fatal(err) }
+	_, err = Validate(profile, ValidationPolicy{
+		Issuers: resolver,
+		Revocations: StaticRevocationChecker{Revoked: map[string]bool{}},
+		Now: func() time.Time { return now },
+	})
+	if err != nil { t.Fatalf("identity certificate did not validate through Master authorization chain: %v", err) }
 }
