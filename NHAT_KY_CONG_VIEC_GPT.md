@@ -101,13 +101,20 @@ Lưu ý: đây là đề xuất cấu trúc ban đầu, không phải cấu trú
 - [x] Docker image build thành công trong CI run `51908883054`.
 - [x] Smoke test container trong CI run `51909305498`: container khởi động và ở trạng thái running; nhận SIGTERM qua `docker stop`; thoát với exit code 0; log có `agent_started` và `agent_stopped`.
 - [x] README đã cập nhật hướng dẫn build/test/run local và Docker.
-- [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2. Kiểm thử Windows thực tế sẽ thực hiện ở giai đoạn triển khai/installer.
+- [x] Người dùng đã xác nhận tiếp tục sau khi được thông báo kết quả Foundation; xem đây là chấp thuận chuyển sang Hạng mục 2 ngày 2026-12-26. Kiểm thử Windows thực tế sẽ thực hiện ở giai đoạn triển khai/installer.
 
 Chỉ đánh dấu hoàn thành khi có kết quả thực tế; không đánh dấu chỉ vì đã viết mã.
 
-## 6. Các hạng mục tiếp theo (chưa bắt đầu)
+## 6. Hạng mục tiếp theo – Identity & Security (đang phân tích, chưa triển khai)
 
-1. Identity & Security.
+- Người dùng đã đồng ý chuyển tiếp sau khi được báo cáo Foundation và các kết quả CI.
+- Trước khi viết mã, cần hoàn tất đặc tả kỹ thuật dựa trên #049–#050, #061–#062, #067–#072; không tự đặt thêm chính sách nghiệp vụ còn thiếu.
+- Người dùng đã ủy quyền GPT quyết định thuật toán và chi tiết kỹ thuật mật mã trong phạm vi yêu cầu đã thống nhất. Các vấn đề nghiệp vụ/chính sách chưa được nhật ký quy định phải được hỏi người dùng.
+- Một điểm nghiệp vụ còn mở cần người dùng xác nhận trước khi chốt quy trình Identity Key recovery: hành vi mong muốn khi Agent mất thiết bị/dữ liệu và không còn Identity Private Key.
+
+### Các hạng mục sau (chưa bắt đầu)
+
+1. P2P Core.
 2. P2P Core.
 3. Ring Engine.
 4. Network Scale và truyền thông liên Ring.
@@ -129,4 +136,4 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại (2026-12-26):** GitHub Actions run `51908883054` đã xác nhận thành công format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và Docker image build. Workflow mới run `51909305498` cũng hoàn thành thành công; bước `Smoke test Docker container lifecycle` xác nhận container khởi động và running, nhận SIGTERM qua `docker stop`, thoát exit code 0, đồng thời log có `agent_started` và `agent_stopped`. Như vậy, kiểm thử tự động trên GitHub đã xác nhận toàn bộ Foundation cơ bản và vòng đời container. Chưa kiểm thử trên máy Windows thực tế; đây là bước cần thực hiện trước phát hành/installer. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation đang chờ người dùng xem xét và xác nhận hoàn thành.
+**Trạng thái bàn giao hiện tại (2026-12-26):** Người dùng đã chấp thuận chuyển khỏi Foundation sang Identity & Security; Foundation được chấp thuận dựa trên kiểm thử tự động GitHub, còn kiểm thử Windows thực tế để ở giai đoạn installer. GitHub Actions run `51908883054` đã xác nhận thành công format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và Docker image build. Workflow mới run `51909305498` cũng hoàn thành thành công; bước `Smoke test Docker container lifecycle` xác nhận container khởi động và running, nhận SIGTERM qua `docker stop`, thoát exit code 0, đồng thời log có `agent_started` và `agent_stopped`. Như vậy, kiểm thử tự động trên GitHub đã xác nhận toàn bộ Foundation cơ bản và vòng đời container. Chưa kiểm thử trên máy Windows thực tế; đây là bước cần thực hiện trước phát hành/installer. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation đang chờ người dùng xem xét và xác nhận hoàn thành.
