@@ -21,12 +21,12 @@ import (
 )
 
 const (
-	ProfileVersion       = 2
-	CertificateVersion   = 2
-	BindingVersion       = 2
-	identityPurpose      = "pi-node-agent:identity-subkey-binding:v2"
-	maxProfileBytes      = 32 * 1024
-	maxCertificateBytes  = 16 * 1024
+	ProfileVersion      = 2
+	CertificateVersion  = 2
+	BindingVersion      = 2
+	identityPurpose     = "pi-node-agent:identity-subkey-binding:v2"
+	maxProfileBytes     = 32 * 1024
+	maxCertificateBytes = 16 * 1024
 	// coseAlgorithmMLDSA65 is registered by RFC 9964 for ML-DSA-65.
 	coseAlgorithmMLDSA65 cose.Algorithm = -49
 )
@@ -181,7 +181,7 @@ func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 		return Profile{}, errors.New("Agent ML-DSA-65 public key or key ID is invalid")
 	}
 	profile := Profile{
-		Version:              ProfileVersion, AgentID: id.AgentID(),
+		Version: ProfileVersion, AgentID: id.AgentID(),
 		IdentityPublicKey:    append([]byte(nil), pub...),
 		IdentityKeyID:        KeyID(pub),
 		EncryptionPublicKey:  append([]byte(nil), encryptionPublicKey...),
@@ -250,7 +250,7 @@ func IssueCertificate(profile Profile, issuerID string, issuerPrivateKey ed25519
 		return Profile{}, fmt.Errorf("generate certificate serial: %w", err)
 	}
 	payload := certificatePayload{
-		Version:              CertificateVersion, AgentID: profile.AgentID,
+		Version: CertificateVersion, AgentID: profile.AgentID,
 		IdentityPublicKey:    append([]byte(nil), profile.IdentityPublicKey...),
 		IdentityKeyID:        profile.IdentityKeyID,
 		EncryptionPublicKey:  append([]byte(nil), profile.EncryptionPublicKey...),
