@@ -569,3 +569,9 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Bổ sung test từ chối thiếu authorizer và challenger không được tin cậy. Membership/Consensus Proof vẫn độc lập, không tự cấp quyền.
 - Sửa domain separator để byte kết thúc là NUL thực sự trong chuỗi signature preimage.
 - Chờ CI mới xác nhận; không tích hợp transport/mạng trong thay đổi này.
+
+
+## 2026-12-26 — Hoàn tất chỉnh sửa trust gate và domain separator
+- Đã cập nhật mọi bài test gọi `Respond` để cung cấp authorizer hợp lệ; thêm test từ chối challenger không xác thực/không khớp và kiểm tra byte NUL thực trong domain separator.
+- Rà soát lại signature preimage để domain separation dùng đúng byte NUL, không phải hai ký tự backslash-x.
+- Chờ CI xác nhận phiên bản đã siết ranh giới; vẫn chưa có transport hoặc kết nối mạng.
