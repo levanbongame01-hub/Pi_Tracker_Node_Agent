@@ -97,6 +97,7 @@ type IdentitySigner interface {
 	AgentID() string
 	PublicKey() ed25519.PublicKey
 	Sign(message []byte) []byte
+	EncryptionPublicKey() []byte
 }
 
 // IssuerResolver MUST return a key only after validating that it belongs to the
@@ -132,7 +133,7 @@ type VerifiedIdentity struct {
 // NewProfile creates a public profile and a self-signature binding the X25519
 // encryption subkey to this Agent's Ed25519 identity. encryptionPublicKey must
 // be the public half of a separately generated X25519 key pair.
-func NewProfile(id IdentitySigner, encryptionPublicKey []byte, revision uint64) (Profile, error) {
+func NewProfile(id IdentitySigner, revision uint64) (Profile, error) {
 	if id == nil {
 		return Profile{}, errors.New("Agent identity signer is required")
 	}
@@ -140,6 +141,7 @@ func NewProfile(id IdentitySigner, encryptionPublicKey []byte, revision uint64) 
 		return Profile{}, errors.New("profile revision must be non-zero")
 	}
 	pub := id.PublicKey()
+	encryptionPublicKey := id.EncryptionPublicKey()
 	if len(pub) != ed25519.PublicKeySize {
 		return Profile{}, errors.New("Agent identity public key has invalid length")
 	}
