@@ -122,7 +122,7 @@ func TestValidateRejectsMissingTrustAndRevocationSources(t *testing.T) {
 }
 
 func TestValidateRejectsUnknownIssuer(t *testing.T) {
-	profile, issuerPrivate, _ := testProfile(t)
+	profile, issuer, _ := testProfile(t)
 	policy := testPolicy(issuer, "unknown", time.Now())
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("certificate from an unknown issuer was accepted")
@@ -245,5 +245,60 @@ func TestNewProfileRejectsLowOrderX25519PublicKey(t *testing.T) {
 	lowOrder[0] = 1
 	if validX25519PublicKey(lowOrder) {
 		t.Fatal("low-order X25519 public key was accepted")
+	}
+}
+
+
+func TestValidateRejectsTamperedPostQuantumIssuerSignature(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	profile.PQIdentityCertificate[len(profile.PQIdentityCertificate)-1] ^= 1
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("tampered ML-DSA-65 issuer signature was accepted")
+	}
+}
+
+func TestValidateRejectsTamperedPostQuantumSubkeyBinding(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	profile.PQSubkeyBinding[len(profile.PQSubkeyBinding)-1] ^= 1
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("tampered ML-DSA-65 subkey binding was accepted")
+	}
+}
+
+func TestValidateRejectsMissingPostQuantumSignatures(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	profile.PQSubkeyBinding = nil
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("profile without ML-DSA-65 subkey binding was accepted")
+	}
+	profile, issuer, resolverKey = testProfile(t)
+	profile.PQIdentityCertificate = nil
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("profile without ML-DSA-65 issuer certificate was accepted")
+	}
+}
+
+func TestValidateRejectsClassicalOnlyProfileVersion(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	profile.Version = 1
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("classical-only profile version was accepted by the hybrid validator")
+	}
+}
+
+func TestValidateRejectsIssuerWithoutPostQuantumTrustKey(t *testing.T) {
+	profile, issuer, resolverKey := testProfile(t)
+	issuer.public.MLDSA65 = nil
+	if _, err := Validate(profile, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("certificate validated without a trusted issuer ML-DSA-65 key")
+	}
+}
+
+func TestValidateRejectsMismatchedClassicalAndPostQuantumCertificatePayloads(t *testing.T) {
+	first, _, _ := testProfile(t)
+	second, issuer, resolverKey := testProfile(t)
+	second.PQIdentityCertificate = first.PQIdentityCertificate
+	if _, err := Validate(second, testPolicy(issuer, resolverKey, time.Now())); err == nil {
+		t.Fatal("classical and post-quantum certificate signatures over different payloads were accepted")
 	}
 }
