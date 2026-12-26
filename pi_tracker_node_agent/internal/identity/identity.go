@@ -32,7 +32,7 @@ type Identity struct {
 // The public Agent ID is stored as local metadata; the private key is encrypted
 // by SecureStore and remains inside the Agent container.
 func Initialize(dataDir, keyDir string) (*Identity, error) {
-	agentID, err := loadOrCreateAgentID(dataDir)
+	agentID, created, err := loadOrCreateAgentID(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("load Agent ID: %w", err)
 	}
@@ -56,6 +56,9 @@ func Initialize(dataDir, keyDir string) (*Identity, error) {
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("read stored Agent identity: %w", err)
+	}
+	if !created {
+		return nil, errors.New("Agent identity key is missing for an existing Agent ID; refusing to generate a replacement key")
 	}
 
 	privateKey := make(ed25519.PrivateKey, ed25519.PrivateKeySize)
@@ -93,77 +96,77 @@ func newIdentity(agentID string, privateKey ed25519.PrivateKey) *Identity {
 	}
 }
 
-func loadOrCreateAgentID(dataDir string) (string, error) {
+func loadOrCreateAgentID(dataDir string) (string, bool, error) {
 	if strings.TrimSpace(dataDir) == "" {
-		return "", errors.New("data directory is required")
+		return "", false, errors.New("data directory is required")
 	}
 	abs, err := filepath.Abs(dataDir)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if err := os.MkdirAll(abs, 0700); err != nil {
-		return "", err
+		return "", false, err
 	}
 	info, err := os.Lstat(abs)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", errors.New("Agent data path must be a real directory")
+		return "", false, errors.New("Agent data path must be a real directory")
 	}
 	if err := os.Chmod(abs, 0700); err != nil {
-		return "", err
+		return "", false, err
 	}
 
 	idPath := filepath.Join(abs, agentIDFile)
 	info, err = os.Lstat(idPath)
 	if err == nil {
 		if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {
-			return "", errors.New("Agent ID metadata must be a private regular file")
+			return "", false, errors.New("Agent ID metadata must be a private regular file")
 		}
 		raw, readErr := os.ReadFile(idPath)
 		if readErr != nil {
-			return "", readErr
+			return "", false, readErr
 		}
 		id := strings.TrimSpace(string(raw))
 		if err := validateAgentID(id); err != nil {
-			return "", err
+			return "", false, err
 		}
-		return id, nil
+		return id, false, nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
-		return "", err
+		return "", false, err
 	}
 
 	entries, err := os.ReadDir(abs)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if len(entries) != 0 {
-		return "", errors.New("Agent data exists but Agent ID metadata is missing; refusing to create a replacement identity")
+		return "", false, errors.New("Agent data exists but Agent ID metadata is missing; refusing to create a replacement identity")
 	}
 
 	randomID := make([]byte, agentIDBytes)
 	if _, err := io.ReadFull(rand.Reader, randomID); err != nil {
-		return "", fmt.Errorf("generate Agent ID: %w", err)
+		return "", false, fmt.Errorf("generate Agent ID: %w", err)
 	}
 	id := hex.EncodeToString(randomID)
 	file, err := os.OpenFile(idPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if _, err := file.WriteString(id + "\n"); err != nil {
 		file.Close()
-		return "", err
+		return "", false, err
 	}
 	if err := file.Sync(); err != nil {
 		file.Close()
-		return "", err
+		return "", false, err
 	}
 	if err := file.Close(); err != nil {
-		return "", err
+		return "", false, err
 	}
-	return id, nil
+	return id, true, nil
 }
 
 func validateAgentID(id string) error {
