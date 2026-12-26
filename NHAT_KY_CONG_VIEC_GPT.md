@@ -542,3 +542,8 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 ## 2026-12-26 — Sửa định dạng khai báo hằng số agentauth
 - CI #107 vẫn chỉ ra `internal/agentauth/agentauth.go` chưa qua `gofmt`, dù thứ tự import đã được sửa.
 - Đã tách hằng protocol version khỏi nhóm hằng kích thước/giới hạn để loại bỏ căn chỉnh thủ công; chờ CI tiếp theo xác nhận formatter và chạy test.
+
+
+## 2026-12-26 — Hoàn thiện khoảng trắng gofmt trong agentauth
+- CI #108 tiếp tục dừng ở bước formatter và chỉ ra cùng tệp `internal/agentauth/agentauth.go`.
+- Rà soát nội dung phát hiện thiếu dòng trống giữa nhóm hằng số và phần khai báo `Signer`; đã bổ sung đúng định dạng Go. Chờ CI kế tiếp xác nhận.
