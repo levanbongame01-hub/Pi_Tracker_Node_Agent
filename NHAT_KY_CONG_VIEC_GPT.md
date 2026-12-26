@@ -115,12 +115,11 @@ Chỉ đánh dấu hoàn thành khi có kết quả thực tế; không đánh d
 ### Các hạng mục sau (chưa bắt đầu)
 
 1. P2P Core.
-2. P2P Core.
-3. Ring Engine.
-4. Network Scale và truyền thông liên Ring.
-5. Storage.
-6. Pi Node Monitoring & Services.
-7. Integration, kiểm thử liên module và kiểm thử tải.
+2. Ring Engine.
+3. Network Scale và truyền thông liên Ring.
+4. Storage.
+5. Pi Node Monitoring & Services.
+6. Integration, kiểm thử liên module và kiểm thử tải.
 
 Thứ tự chi tiết có thể được điều chỉnh khi phân tích phụ thuộc kỹ thuật, nhưng phải làm từng hạng mục có kiểm soát và duy trì khả năng ghép module.
 
@@ -136,7 +135,7 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
 7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
 
-**Trạng thái bàn giao hiện tại (2026-12-26):** Người dùng đã chấp thuận chuyển khỏi Foundation sang Identity & Security; Foundation được chấp thuận dựa trên kiểm thử tự động GitHub, còn kiểm thử Windows thực tế để ở giai đoạn installer. GitHub Actions run `51908883054` đã xác nhận thành công format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và Docker image build. Workflow mới run `51909305498` cũng hoàn thành thành công; bước `Smoke test Docker container lifecycle` xác nhận container khởi động và running, nhận SIGTERM qua `docker stop`, thoát exit code 0, đồng thời log có `agent_started` và `agent_stopped`. Như vậy, kiểm thử tự động trên GitHub đã xác nhận toàn bộ Foundation cơ bản và vòng đời container. Chưa kiểm thử trên máy Windows thực tế; đây là bước cần thực hiện trước phát hành/installer. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation đang chờ người dùng xem xét và xác nhận hoàn thành.
+**Trạng thái bàn giao hiện tại (2026-12-26):** Người dùng đã chấp thuận chuyển khỏi Foundation sang Identity & Security; Foundation được chấp thuận dựa trên kiểm thử tự động GitHub, còn kiểm thử Windows thực tế để ở giai đoạn installer. GitHub Actions run `51908883054` đã xác nhận thành công format check, `go test -race ./...`, `go vet ./...`, `go build ./cmd/agent` và Docker image build. Workflow mới run `51909305498` cũng hoàn thành thành công; bước `Smoke test Docker container lifecycle` xác nhận container khởi động và running, nhận SIGTERM qua `docker stop`, thoát exit code 0, đồng thời log có `agent_started` và `agent_stopped`. Như vậy, kiểm thử tự động trên GitHub đã xác nhận toàn bộ Foundation cơ bản và vòng đời container. Chưa kiểm thử trên máy Windows thực tế; đây là bước cần thực hiện trước phát hành/installer. README và workflow đã cập nhật. Người dùng xác nhận mã nguồn cũ đã xóa; tuyệt đối không tìm lại hoặc kế thừa. Foundation đã được người dùng chấp thuận chuyển sang Identity & Security; kiểm thử Windows thực tế vẫn để ở giai đoạn installer.
 
 
 ### Cập nhật ngày 2026-12-26 – Chính sách mất dữ liệu Agent
@@ -146,3 +145,13 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Quyết định nghiệp vụ đã được ghi vào `NHAT_KY_TINH_NANG_BO_SUNG.md` tại #075.
 - Không triển khai cơ chế khôi phục Identity Private Key cho trường hợp mất toàn bộ dữ liệu.
 - Lưu ý: không tự coi việc Agent mất kết nối là đã rời Ring; vẫn phải tôn trọng quy tắc #047. Chưa tự bổ sung giao thức thông báo rời Ring khi xóa Agent.
+
+
+### Cập nhật ngày 2026-12-26 – Chốt nơi tạo Agent ID (Identity & Security)
+
+- Người dùng xác nhận phương án A: Agent tự tạo Agent ID và Agent Key Pair trên máy khi khởi tạo/cài đặt lần đầu; không chờ Cloud cấp ID.
+- Agent ID độc lập với cặp khóa. Agent đăng ký Agent ID và Agent Public Key lên Cloud kèm bằng chứng mật mã chứng minh quyền kiểm soát Agent Private Key.
+- Cloud xác minh và tạo/lưu hồ sơ Agent chính thức; Cloud không tạo hoặc nắm giữ Agent Private Key.
+- Nếu phát hiện va chạm Agent ID lúc đăng ký, tạo ID mới để đăng ký lại. Cơ chế xử lý bản sao cùng danh tính chạy đồng thời vẫn phải được đặc tả; không coi UNIQUE ID hoặc fingerprint phần cứng đơn lẻ là đủ chống nhân bản.
+- Quyết định đã được ghi vào `NHAT_KY_TINH_NANG_BO_SUNG.md` tại #076 (commit `a9a29a71b686203258aa78991825688840d4b5cc`).
+- Chưa triển khai mã Identity; bước tiếp theo là đặc tả quy trình sinh ID/khóa, bảo vệ khóa cục bộ, đăng ký/proof-of-possession và giao thức xác minh, sau đó mới triển khai module nhỏ kèm kiểm thử.
