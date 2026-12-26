@@ -70,3 +70,7 @@ jobs:
           printf '%s\\n' "$container_logs"
           grep -q '"msg":"agent_started"' <<< "$container_logs"
           grep -q '"msg":"agent_stopped"' <<< "$container_logs"
+
+      - name: Verify Docker named-volume persistence and key-loss handling
+        shell: bash
+        run: bash scripts/test-docker-volumes.sh
