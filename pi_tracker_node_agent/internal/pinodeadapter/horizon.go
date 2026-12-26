@@ -147,10 +147,10 @@ func (a *HorizonAdapter) Collect(ctx context.Context) (Snapshot, error) {
 	return snapshot, nil
 }
 
-func absoluteDifference(left, right uint64) time.Duration {
+func absoluteDifference(left, right uint64) uint64 {
 	if left >= right {
-		return time.Duration(left - right)
+		return left - right
 	}
-	return time.Duration(right - left)
+	return right - left
 }
 
