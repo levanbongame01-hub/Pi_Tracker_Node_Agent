@@ -2,24 +2,34 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/identity"
 )
 
-// App owns the Agent process lifecycle. Network and service modules are added
-// in later, separately tested work items.
+// App owns the Agent process lifecycle.
 type App struct {
-	logger *slog.Logger
+	logger  *slog.Logger
+	dataDir string
+	keysDir string
 }
 
-func New(logger *slog.Logger) *App {
+func New(logger *slog.Logger, dataDir, keysDir string) *App {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &App{logger: logger}
+	return &App{logger: logger, dataDir: dataDir, keysDir: keysDir}
 }
 
-// Run stays alive until its context is cancelled, then completes shutdown.
+// Run initializes persistent identity before entering the service lifecycle.
 func (a *App) Run(ctx context.Context) error {
+	agentIdentity, err := identity.Initialize(a.dataDir, a.keysDir)
+	if err != nil {
+		return fmt.Errorf("initialize Agent identity: %w", err)
+	}
+	a.logger.Info("agent_identity_ready")
+
 	a.logger.Info("agent_started")
 	<-ctx.Done()
 
