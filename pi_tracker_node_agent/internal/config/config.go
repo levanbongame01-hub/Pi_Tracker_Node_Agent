@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	defaultLogLevel             = "info"
-	defaultDataDir              = "/var/lib/pi-node-agent/data"
-	defaultKeysDir              = "/var/lib/pi-node-agent/keys"
-	defaultHorizonPollInterval  = time.Minute
-	minimumHorizonPollInterval  = 30 * time.Second
+	defaultLogLevel            = "info"
+	defaultDataDir             = "/var/lib/pi-node-agent/data"
+	defaultKeysDir             = "/var/lib/pi-node-agent/keys"
+	defaultHorizonPollInterval = time.Minute
+	minimumHorizonPollInterval = 30 * time.Second
 )
 
 // Config contains non-secret runtime settings for the Agent.
@@ -46,8 +46,8 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg := Config{
 		LogLevel:            strings.ToLower(level),
 		DataDir:             dataDir,
-		KeysDir:              keysDir,
-		HorizonEndpoint:      horizonEndpoint,
+		KeysDir:             keysDir,
+		HorizonEndpoint:     horizonEndpoint,
 		HorizonPollInterval: pollInterval,
 	}
 	if err := cfg.Validate(); err != nil {
