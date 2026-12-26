@@ -651,6 +651,6 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Seed tạm trả về từ SecureStore/Seed() được xóa khỏi buffer caller sau khi khôi phục hoặc ghi encrypted record; không tuyên bố zeroization triệt để bộ nhớ Go.
 - Bổ sung kiểm thử: ký/xác minh qua restart, ổn định public key và Key ID, public key accessor copy, migration Agent cũ không đổi danh tính, thiếu PQ key sau migration và seed sai đều fail-closed.
 - CI #159 (ID `51950196682`, commit `96d5e7aedba0bdedb8967fd23bdf187c3d257443`) completed/success cho primitive độc lập.
-- CI #160–#163 thất bại do các lỗi được log xác định: thiếu import test, gofmt; đã sửa. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) đang chạy; Windows unit tests đã success, Linux Docker/multiarch checks còn chạy tại thời điểm ghi.
+- CI #160–#163 thất bại do các lỗi được log xác định: thiếu import test, gofmt; đã sửa. CI #164 (ID `51950592653`, commit `fea00c4a98c217d74aa4380313fbe29afe46a4b9`) completed/success. Linux race tests, vet, build, Docker image, multi-architecture OCI, ARM64 QEMU runtime, lifecycle và named-volume/key-loss fail-closed đều đạt; Windows unit tests, vet và executable build đều đạt.
 - **Chưa làm:** hybrid Ed25519+ML-DSA signatures trong certificate/agentauth; RFC 9964 COSE profile; ML-KEM-768; TLS hybrid; P2P transport. Không đổi Agent ID, Ring, membership hoặc Pi Node.
 - Không yêu cầu người dùng chạy kiểm thử máy cá nhân; không truy cập hoặc thay đổi Pi Node.
