@@ -401,6 +401,10 @@ func verifyCOSE(encoded []byte, publicKey ed25519.PublicKey, expectedKeyID strin
 	if err := message.UnmarshalCBOR(encoded); err != nil {
 		return fmt.Errorf("decode COSE_Sign1: %w", err)
 	}
+	canonical, err := message.MarshalCBOR()
+	if err != nil || !bytes.Equal(canonical, encoded) {
+		return errors.New("COSE_Sign1 object is not in deterministic CBOR form")
+	}
 	algorithm, err := message.Headers.Protected.Algorithm()
 	if err != nil || algorithm != cose.AlgorithmEdDSA {
 		return errors.New("COSE protected algorithm must be EdDSA")
