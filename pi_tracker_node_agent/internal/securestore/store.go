@@ -280,4 +280,3 @@ func pathsOverlap(a, b string) bool {
 	}
 	return inside(relAB, errAB) || inside(relBA, errBA)
 }
-
