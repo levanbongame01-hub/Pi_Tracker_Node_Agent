@@ -1,0 +1,125 @@
+# NHẬT KÝ CÔNG VIỆC GPT – PI NODE AGENT
+
+> Tài liệu bàn giao tiến độ công việc giữa các phiên GPT.  
+> File này ghi **tiến độ thực hiện, trạng thái bàn giao và việc cần làm tiếp theo**; không thay thế `NHAT_KY_TINH_NANG_BO_SUNG.md`, là nguồn chính thức ghi các quyết định/tính năng kiến trúc đã được người dùng xác nhận.
+
+## 1. Quy tắc bắt buộc trước khi làm việc
+
+1. **Trước mọi công việc có liên quan đến kiến trúc, thiết kế, chỉnh sửa hoặc triển khai Pi Node Agent, GPT phải đọc phiên bản mới nhất của `NHAT_KY_TINH_NANG_BO_SUNG.md`.**
+2. Đối chiếu đề xuất/công việc mới với các mục đã có để tránh lặp lại, mâu thuẫn hoặc vô tình khôi phục quyết định cũ đã bị thay thế.
+3. Nếu nội dung đã được ghi: dẫn chiếu mục hiện có, chỉ đề xuất làm rõ khi thật sự cần; không tạo mục trùng.
+4. Nếu có quyết định kiến trúc/tính năng mới được người dùng chốt: cập nhật nhật ký tính năng bổ sung trước hoặc đồng thời theo đúng quy trình; fetch file mới nhất và dùng SHA hiện hành khi cập nhật.
+5. File nhật ký công việc GPT này chỉ ghi công việc đã làm, kết quả kiểm tra, trạng thái kiểm thử, vấn đề còn mở và bước bàn giao. Không tự biến ý tưởng chưa được người dùng duyệt thành quyết định chính thức.
+6. Không tuyên bố đã triển khai, build hoặc kiểm thử thành công nếu chưa thực sự thực hiện và có kết quả xác nhận.
+7. Làm từng hạng mục độc lập: phân tích → thống nhất → triển khai → kiểm thử → người dùng xác nhận → mới chuyển hạng mục tiếp theo. Giữ các module có ranh giới và giao diện rõ ràng để ghép sau.
+8. Không chỉnh sửa, di chuyển hoặc xóa mã nguồn cũ ngoài phạm vi được người dùng cho phép.
+
+## 2. Repository và khu vực phát triển
+
+- Repository: [levanbongame01-hub/Pi_Tracker_Node_Agent](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent)
+- Branch làm việc: `main`
+- Workspace phát triển mới: `pi_tracker_node_agent/`
+- Nhật ký quyết định/tính năng chính: [NHAT_KY_TINH_NANG_BO_SUNG.md](./NHAT_KY_TINH_NANG_BO_SUNG.md)
+- README workspace: [pi_tracker_node_agent/README.md](./pi_tracker_node_agent/README.md)
+
+### Phân biệt hai khu vực mã nguồn
+
+- `pi_tracker_node_agent/`: workspace mới để xây dựng lại Pi Node Agent theo kiến trúc đã thống nhất.
+- `pi-node-p2p-network/`: mã nguồn cũ (Agent/Worker/Frontend), chỉ dùng tham khảo khi cần.
+- Không vá kiến trúc cũ để biến thành kiến trúc mới; không sửa/xóa mã nguồn cũ trong quá trình khởi tạo workspace mới nếu chưa được người dùng duyệt.
+
+## 3. Kết quả rà soát trước khi bắt đầu Project Foundation
+
+Ngày ghi nhận: 2026-12-26.
+
+- Đã đọc phiên bản mới nhất của `NHAT_KY_TINH_NANG_BO_SUNG.md` trước khi lập nhật ký bàn giao.
+- SHA nội dung nhật ký tính năng tại thời điểm rà soát: `1ade89b1d99bf1db03565807b75c09048c8ec3d4`.
+- Đã đọc `pi_tracker_node_agent/README.md`:
+  - Workspace mới đã tồn tại và được tách khỏi mã nguồn cũ.
+  - README yêu cầu xây dựng lại từ đầu, không vá/mở rộng kiến trúc Agent cũ.
+  - Chưa có mã nguồn Agent, Dockerfile, Docker Compose hoặc script cài đặt trong workspace.
+  - Mục tiêu ban đầu: người dùng phổ thông chạy Pi Node trên Windows 10/11 64-bit; định hướng cài đặt bằng một lệnh PowerShell.
+  - Không có tính năng Remote Desktop; tuân thủ chính sách Pi Network và không truy cập trái phép.
+- Đã rà cây thư mục workspace mới: hiện chỉ có `README.md`.
+- Cây mã nguồn cũ có `agent/`, `worker/`, `frontend/`; giữ nguyên, không lấy làm nền tảng để vá lại.
+- Tệp đặc tả lớn ở repository có nội dung lịch sử/đề xuất cũ. Khi sử dụng phải đối chiếu nhật ký tính năng mới nhất, không mặc nhiên coi mọi nội dung trong tài liệu cũ là quyết định hiện hành.
+
+## 4. Hạng mục đang thực hiện
+
+### Hạng mục 1 – Project Foundation
+
+**Mục tiêu:** tạo nền móng độc lập, tối thiểu và có thể build/test; chưa triển khai chức năng Identity, P2P, Ring hoặc Pi Node Monitoring.
+
+Định hướng kỹ thuật ban đầu đã được trợ lý đề xuất, người dùng đồng ý bắt đầu công việc nhưng chưa có commit mã nguồn:
+- Ngôn ngữ chính dự kiến: Go.
+- Tạo bộ khung chương trình Agent, cấu hình, logging, runtime/lifecycle và xử lý dừng an toàn.
+- Chuẩn bị Dockerfile và cấu hình build phù hợp.
+- Bổ sung kiểm thử cơ bản.
+- Đặt mã nguồn trong `pi_tracker_node_agent/`, không chạm khu vực mã nguồn cũ.
+
+Cấu trúc dự kiến để tiếp tục thiết kế (chưa được tạo trên GitHub):
+```text
+pi_tracker_node_agent/
+├── README.md
+├── go.mod
+├── go.sum
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .gitignore
+├── cmd/
+│   └── agent/
+│       └── main.go
+├── internal/
+│   ├── app/
+│   ├── config/
+│   ├── logger/
+│   └── runtime/
+├── pkg/
+├── deployments/
+├── scripts/
+└── tests/
+```
+
+Lưu ý: đây là đề xuất cấu trúc ban đầu, không phải cấu trúc đã triển khai hoặc đã được chốt bất biến. GPT tiếp theo cần rà soát nhu cầu thực tế, giữ đơn giản và giải thích các quyết định quan trọng trước khi tạo file.
+
+## 5. Tiêu chí hoàn thành Hạng mục 1
+
+- [ ] Cấu trúc thư mục và ranh giới module được thống nhất.
+- [ ] Go module khởi tạo đúng, dependency được khai báo có kiểm soát.
+- [ ] Agent khởi động được và đọc cấu hình có kiểm tra lỗi.
+- [ ] Logging có cấu trúc, không ghi bí mật hoặc private key.
+- [ ] Có lifecycle/shutdown an toàn và xử lý tín hiệu dừng.
+- [ ] Có unit tests cho cấu hình, khởi động/lifecycle và các phần nền tảng phù hợp.
+- [ ] Docker image build thành công.
+- [ ] Chạy thử container và xác nhận hành vi khởi động/dừng.
+- [ ] README hướng dẫn build, test và chạy local/Docker.
+- [ ] Người dùng xem kết quả và xác nhận hoàn thành trước khi chuyển sang Hạng mục 2.
+
+Chỉ đánh dấu hoàn thành khi có kết quả thực tế; không đánh dấu chỉ vì đã viết mã.
+
+## 6. Các hạng mục tiếp theo (chưa bắt đầu)
+
+1. Identity & Security.
+2. P2P Core.
+3. Ring Engine.
+4. Network Scale và truyền thông liên Ring.
+5. Storage.
+6. Pi Node Monitoring & Services.
+7. Integration, kiểm thử liên module và kiểm thử tải.
+
+Thứ tự chi tiết có thể được điều chỉnh khi phân tích phụ thuộc kỹ thuật, nhưng phải làm từng hạng mục có kiểm soát và duy trì khả năng ghép module.
+
+## 7. Bàn giao cho GPT phiên tiếp theo
+
+Khi tiếp tục, GPT phải thực hiện theo thứ tự:
+
+1. Đọc file này để nắm tiến độ.
+2. **Đọc lại bản mới nhất của `NHAT_KY_TINH_NANG_BO_SUNG.md` trước khi đề xuất hoặc sửa bất kỳ nội dung kiến trúc/mã nguồn nào.** Không chỉ dựa vào SHA được ghi trong bản bàn giao vì file có thể đã thay đổi.
+3. Kiểm tra GitHub workspace `pi_tracker_node_agent/` và các commit mới nhất để xác định công việc nào đã thực sự được thực hiện.
+4. Tiếp tục đúng phần còn dang dở của Hạng mục 1; không tạo lại file hoặc ghi đè thay đổi đã có.
+5. Trước khi ghi mã, trình bày ngắn gọn file sẽ tạo/sửa và mục đích; triển khai theo phạm vi đã thống nhất.
+6. Build/test thực tế, báo kết quả đạt/chưa đạt và lỗi còn tồn tại.
+7. Cập nhật file nhật ký công việc này sau mỗi mốc đáng kể; nếu phát sinh quyết định/tính năng mới đã được người dùng chốt thì cập nhật riêng nhật ký tính năng bổ sung theo quy tắc tại Mục 1.
+
+**Trạng thái bàn giao hiện tại:** Đã rà soát nhật ký tính năng và workspace; Hạng mục 1 – Project Foundation đang ở bước chuẩn bị thiết kế cấu trúc. Chưa tạo mã nguồn, chưa build và chưa chạy kiểm thử.
