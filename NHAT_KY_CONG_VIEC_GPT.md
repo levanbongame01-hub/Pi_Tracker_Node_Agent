@@ -497,3 +497,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Toàn bộ Linux job thành công: formatting, race tests, vet, Go build, Docker build, multi-architecture OCI build, ARM64 image build, Alpine ARM64 control, Agent ARM64 lifecycle smoke, Docker lifecycle và named-volume/key-loss fail-closed test. Windows job cũng thành công: unit tests, vet và executable build.
 - **Kết luận có giới hạn:** đã xác nhận Agent image ARM64 chạy được dưới QEMU/emulation trong GitHub Actions. Đây không phải kiểm thử trên phần cứng ARM64 vật lý và không tự động thay đổi ma trận nền tảng được hỗ trợ chính thức.
 - **Bước tiếp theo:** chuyển sang kiểm thử Docker Desktop + WSL2 trên máy Windows thực tế bằng script PowerShell đã chuẩn bị. Script chỉ tạo/xóa tài nguyên test có tên riêng, không đụng tới container, volume, cấu hình hay dữ liệu Pi Node.
+
+
+## 2026-12-26 — Siết fail-closed khi mất wrapping key
+- Rà soát SecureStore phát hiện: khi key volume mất nhưng data volume còn encrypted record, phiên bản trước có thể tạo một wrapping key ngẫu nhiên mới rồi thất bại khi giải mã. App vẫn không tạo danh tính thay thế, nhưng việc tự tạo key mới làm thay đổi trạng thái một cài đặt đã hỏng.
+- Đã sửa SecureStore: trước khi tạo wrapping key mới, kiểm tra data volume; nếu còn file `.enc` hoặc file ghi mã hóa dở dang `.record-*.tmp`, từ chối và không tạo key thay thế.
+- Bổ sung unit tests cho cả encrypted record hiện hữu và interrupted write; xác nhận key không được tái tạo.
+- Đây là thay đổi trong SecureStore của Pi Node Agent, không phải host-side security; không thêm backup/restore và không truy cập/chỉnh sửa Pi Node.
+- **Trạng thái:** mã và test được cập nhật; cần CI Linux/Windows xác nhận trước khi tiếp tục thiết kế P2P.
