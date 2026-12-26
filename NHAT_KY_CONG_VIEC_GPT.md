@@ -488,3 +488,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã cập nhật workflow để kiểm tra độc lập một image Alpine ARM64 bằng QEMU trước, đồng thời in metadata image, trạng thái/exit/error/OOM/entrypoint của Agent container và log cả trước/sau khi dừng. Mục tiêu là phân biệt lỗi môi trường mô phỏng với lỗi riêng của binary/entrypoint Agent.
 - Workflow diagnostic mới được commit riêng sau run #99; chờ CI tiếp theo. Không thay đổi mã nguồn Agent, Dockerfile, dữ liệu hoặc cấu hình Pi Node.
 - **Bước kế tiếp:** dùng kết quả control Alpine và metadata container để quyết định sửa QEMU workflow hay điều tra binary ARM64; chỉ sau khi xử lý rõ ràng mới quay lại bài kiểm thử Docker Desktop + WSL2 trên máy người dùng.
+
+
+## 2026-12-26 — CI #100 xác nhận ARM64 runtime dưới QEMU
+- GitHub Actions run #100 (ID `51941271258`, commit `b787d8bf7ade962dc7bdd06962217ef407776ad4`) completed/success: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51941271258
+- Bài kiểm tra Alpine ARM64 độc lập chạy thành công và trả về kiến trúc `aarch64`, xác nhận QEMU ARM64 trên runner hoạt động.
+- Agent image được xác nhận metadata `OS=linux ARCH=arm64 ENTRYPOINT=/pi-node-agent`; container ở trạng thái running, không có lỗi khởi chạy, không OOM. Log có đủ `agent_started`, `agent_stopping`, `agent_stopped`; container dừng với exit code `0`.
+- Toàn bộ Linux job thành công: formatting, race tests, vet, Go build, Docker build, multi-architecture OCI build, ARM64 image build, Alpine ARM64 control, Agent ARM64 lifecycle smoke, Docker lifecycle và named-volume/key-loss fail-closed test. Windows job cũng thành công: unit tests, vet và executable build.
+- **Kết luận có giới hạn:** đã xác nhận Agent image ARM64 chạy được dưới QEMU/emulation trong GitHub Actions. Đây không phải kiểm thử trên phần cứng ARM64 vật lý và không tự động thay đổi ma trận nền tảng được hỗ trợ chính thức.
+- **Bước tiếp theo:** chuyển sang kiểm thử Docker Desktop + WSL2 trên máy Windows thực tế bằng script PowerShell đã chuẩn bị. Script chỉ tạo/xóa tài nguyên test có tên riêng, không đụng tới container, volume, cấu hình hay dữ liệu Pi Node.
