@@ -27,6 +27,7 @@ const (
 	identityPurpose      = "pi-node-agent:identity-subkey-binding:v2"
 	maxProfileBytes      = 32 * 1024
 	maxCertificateBytes  = 16 * 1024
+	// coseAlgorithmMLDSA65 is registered by RFC 9964 for ML-DSA-65.
 	coseAlgorithmMLDSA65 cose.Algorithm = -49
 )
 
