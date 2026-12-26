@@ -9,16 +9,20 @@ import (
 	"time"
 
 	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/identity"
+	"github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/pi_tracker_node_agent/internal/pqsignature"
 )
 
-type StaticIssuerResolver map[string]ed25519.PublicKey
+type StaticIssuerResolver map[string]IssuerPublicKeys
 
-func (r StaticIssuerResolver) ResolveIssuer(issuerID, keyID string, _ time.Time) (ed25519.PublicKey, error) {
-	key, ok := r[issuerID+":"+keyID]
+func (r StaticIssuerResolver) ResolveIssuer(issuerID, ed25519KeyID, pqKeyID string, _ time.Time) (IssuerPublicKeys, error) {
+	keys, ok := r[issuerID+":"+ed25519KeyID+":"+pqKeyID]
 	if !ok {
-		return nil, errors.New("issuer key is not in the configured trust set")
+		return IssuerPublicKeys{}, errors.New("issuer key pair is not in the configured trust set")
 	}
-	return append(ed25519.PublicKey(nil), key...), nil
+	return IssuerPublicKeys{
+		Ed25519: append(ed25519.PublicKey(nil), keys.Ed25519...),
+		MLDSA65: append([]byte(nil), keys.MLDSA65...),
+	}, nil
 }
 
 type StaticRevocationChecker struct{ Revoked map[string]bool }
@@ -30,7 +34,13 @@ func (r StaticRevocationChecker) CheckIdentityCertificate(serial string, _ time.
 	return nil
 }
 
-func testProfile(t *testing.T) (Profile, ed25519.PrivateKey, string) {
+type testIssuer struct {
+	edPrivate ed25519.PrivateKey
+	pqPrivate *pqsignature.PrivateKey
+	public    IssuerPublicKeys
+}
+
+func testProfile(t *testing.T) (Profile, testIssuer, string) {
 	t.Helper()
 	agent, err := identity.Initialize(t.TempDir()+"/data", t.TempDir()+"/keys")
 	if err != nil {
@@ -44,23 +54,38 @@ func testProfile(t *testing.T) (Profile, ed25519.PrivateKey, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	issuerPQPrivate, err := pqsignature.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuerPQKeyID, err := pqsignature.KeyID(issuerPQPrivate.PublicKey())
+	if err != nil {
+		t.Fatal(err)
+	}
 	issuerIDBytes := make([]byte, 32)
 	if _, err := rand.Read(issuerIDBytes); err != nil {
 		t.Fatal(err)
 	}
 	issuerID := hex.EncodeToString(issuerIDBytes)
 	now := time.Now().UTC().Truncate(time.Second)
-	profile, err = IssueCertificate(profile, issuerID, issuerPrivate, now.Add(-time.Minute), now.Add(time.Hour))
+	profile, err = IssueCertificate(profile, issuerID, issuerPrivate, issuerPQPrivate, now.Add(-time.Minute), now.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return profile, issuerPrivate, issuerID + ":" + KeyID(issuerPublic)
+	issuer := testIssuer{
+		edPrivate: issuerPrivate,
+		pqPrivate: issuerPQPrivate,
+		public: IssuerPublicKeys{
+			Ed25519: append(ed25519.PublicKey(nil), issuerPublic...),
+			MLDSA65: issuerPQPrivate.PublicKey(),
+		},
+	}
+	return profile, issuer, issuerID + ":" + KeyID(issuerPublic) + ":" + issuerPQKeyID
 }
 
-func testPolicy(key ed25519.PrivateKey, resolverKey string, now time.Time) ValidationPolicy {
-	publicKey := key.Public().(ed25519.PublicKey)
+func testPolicy(issuer testIssuer, resolverKey string, now time.Time) ValidationPolicy {
 	return ValidationPolicy{
-		Issuers:     StaticIssuerResolver{resolverKey: publicKey},
+		Issuers:     StaticIssuerResolver{resolverKey: issuer.public},
 		Revocations: StaticRevocationChecker{Revoked: map[string]bool{}},
 		Now:         func() time.Time { return now },
 	}
@@ -69,7 +94,7 @@ func testPolicy(key ed25519.PrivateKey, resolverKey string, now time.Time) Valid
 func TestProfileCertificateAndSubkeyBindingValidate(t *testing.T) {
 	profile, issuerPrivate, resolverKey := testProfile(t)
 	now := time.Now().UTC()
-	verified, err := Validate(profile, testPolicy(issuerPrivate, resolverKey, now))
+	verified, err := Validate(profile, testPolicy(issuer, resolverKey, now))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +123,7 @@ func TestValidateRejectsMissingTrustAndRevocationSources(t *testing.T) {
 
 func TestValidateRejectsUnknownIssuer(t *testing.T) {
 	profile, issuerPrivate, _ := testProfile(t)
-	policy := testPolicy(issuerPrivate, "unknown", time.Now())
+	policy := testPolicy(issuer, "unknown", time.Now())
 	if _, err := Validate(profile, policy); err == nil {
 		t.Fatal("certificate from an unknown issuer was accepted")
 	}
@@ -205,8 +230,12 @@ func TestIssueCertificateRejectsMissingAgentSubkeyProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	issuerPQPrivate, err := pqsignature.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC()
-	if _, err := IssueCertificate(profile, profile.AgentID, issuerPrivate, now.Add(-time.Minute), now.Add(time.Hour)); err == nil {
+	if _, err := IssueCertificate(profile, profile.AgentID, issuerPrivate, issuerPQPrivate, now.Add(-time.Minute), now.Add(time.Hour)); err == nil {
 		t.Fatal("issuer signed a profile without valid Agent proof of the encryption subkey")
 	}
 }
