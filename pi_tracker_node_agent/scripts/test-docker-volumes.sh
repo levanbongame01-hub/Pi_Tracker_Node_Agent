@@ -15,7 +15,7 @@ cleanup() {
 trap cleanup EXIT
 
 identity_line() {
-  "${compose[@]}" logs --no-color --tail=100 pi-node-agent 2>/dev/null |
+  docker logs --tail=100 pi-node-agent 2>/dev/null |
     grep '"msg":"agent_identity_ready"' |
     tail -n 1
 }
@@ -28,7 +28,7 @@ identity_snapshot() {
 }
 
 identity_log_count() {
-  "${compose[@]}" logs --no-color --tail=200 pi-node-agent 2>/dev/null |
+  docker logs --tail=200 pi-node-agent 2>/dev/null |
     grep -c '"msg":"agent_identity_ready"' || true
 }
 
