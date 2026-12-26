@@ -379,3 +379,22 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 
 
 - GitHub Actions run #54: https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51935832644 (completed/success).
+
+
+### Cập nhật 2026-12-26 – Khảo sát nguồn Horizon và triển khai HorizonAdapter
+
+- Đọc lại nhật ký tính năng/công việc mới nhất trước khi tiếp tục; rà soát App, Config, Compose, README, CI và package `internal/pinodeadapter`. Không truy cập hoặc kế thừa mã nguồn cũ.
+- Khảo sát repository/tài liệu chính thức `PiCoreTeam/pi-node-docker`:
+  - Horizon lắng nghe cổng container `8000`; ví dụ chính thức ánh xạ host `31401:8000`.
+  - Tài liệu phân biệt Horizon HTTP `8000` với Horizon Admin `6060`, Stellar Core HTTP `11626` và PostgreSQL `5432`; chỉ Horizon HTTP root được chọn làm nguồn quan sát.
+  - Script `node-status` dùng GET `http://localhost:8000/` và đọc `core_latest_ledger`, `ingest_latest_ledger`, `history_latest_ledger`. Không dùng các phần script truy cập `/info`, `/peers`, Supervisor, logs hoặc filesystem.
+- Tạo `internal/pinodeadapter/horizon.go` và `horizon_test.go`. Adapter giới hạn host `host.docker.internal`, port cấu hình tường minh, root path; chỉ GET, không body, không redirect, timeout 5 giây, response tối đa 1 MiB, kiểm tra status/Content-Type/JSON/field bắt buộc.
+- Snapshot dùng Core Latest Ledger cho Local Block; Sync Lag là độ chênh ledger tuyệt đối (đơn vị ledgers). Network Block, RAM, Uptime và Service Ports được giữ unavailable vì Horizon root không cung cấp căn cứ phù hợp.
+- Kiểm thử ban đầu phát hiện lỗi gofmt và một số lỗi biểu diễn kiểu Sync Lag/redirect test; đã sửa và chạy lại pipeline. Không che giấu các lần CI thất bại ban đầu; kết quả cuối cùng là GitHub Actions [run #60](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51936860937), completed/success: formatting, race tests, vet, build, Docker image, lifecycle smoke test và named-volume/fail-closed test đều đạt.
+- Các commit chính:
+  - `2665d58adb4e76064efbff4f27f3d5bf2ac40b3f`: thêm HorizonAdapter.
+  - `ff030ff7a68dbaa44e0600f6714f698d6e6bc0cc`: thêm kiểm thử HorizonAdapter.
+  - `56078c4a75394ff238bddfa7aa6cfd0f9f04717c`, `07b6598d57e8c93528dd2d9c80071ca672a0f70e`, `90f72e3e1a67ef9a76d74faf60a93e86a79b67ae`: sửa kiểu Sync Lag và định dạng mã.
+- Đã cập nhật mục #085 trong nhật ký tính năng; commit `2a6eb57ae6caf1dbea5385af545a1014515d41fa`.
+- **Ranh giới chưa triển khai:** HorizonAdapter chưa được nối vào App lifecycle; chưa thêm biến môi trường, chu kỳ thu thập, cấu hình Compose hay port mapping. Chưa gửi request đến Pi Node thật, chưa xác nhận host port 31401 hoặc port nào khác đã được công khai trên máy người dùng, chưa kiểm thử Windows/Docker Desktop. Không thay đổi cấu hình Pi Node hoặc tài nguyên Pi Core Team.
+- **Bước kế tiếp:** tích hợp tùy chọn qua cấu hình Agent (mặc định tắt), sau đó kiểm tra khả năng truy cập endpoint hiện có mà không tự mở port hoặc sửa cấu hình Pi Node. Chỉ bật sau khi xác nhận host port đã tồn tại; nếu không, để metric unavailable.
