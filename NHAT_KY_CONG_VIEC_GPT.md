@@ -479,3 +479,12 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Chỉ bước smoke test runtime ARM64 dưới QEMU thất bại ở phần kiểm tra sau khi gửi lệnh dừng container; bước log kiểm tra/exit code chưa in chẩn đoán đủ rõ. Chưa có bằng chứng kết luận lỗi nằm ở Agent hay môi trường mô phỏng.
 - Đã cập nhật workflow để in exit code và toàn bộ log container ARM64 trước khi assert, nhằm thu thập bằng chứng ở lần chạy kế tiếp. Workflow commit 3ae53a663a53a585fbab1d11d318fa61dff3c6ba.
 - **Trạng thái:** Chờ CI mới. Không tuyên bố ARM64 runtime đã đạt; các kiểm thử Linux/Windows khác vẫn giữ kết quả đạt như trên. Chưa thay đổi mã nguồn ứng dụng, Dockerfile, dữ liệu hoặc cấu hình Pi Node.
+
+
+## 2026-12-26 — Kết quả CI #99 và mở rộng chẩn đoán ARM64
+- Run #99 (51940908045, commit `3ae53a663a53a585fbab1d11d318fa61dff3c6ba`) completed/failure.
+- Linux formatting, `go test -race ./...`, vet, Go build, Docker image build, QEMU/Buildx setup, OCI multi-architecture build và build image ARM64 đều thành công. Windows tests, vet và executable build cũng thành công.
+- Bước runtime ARM64 dưới QEMU thất bại: container thoát với exit code `2`, log container rỗng. Do đó chưa xác định được đây là lỗi khởi chạy binary, cấu hình image hay QEMU; không kết luận ARM64 runtime đạt.
+- Đã cập nhật workflow để kiểm tra độc lập một image Alpine ARM64 bằng QEMU trước, đồng thời in metadata image, trạng thái/exit/error/OOM/entrypoint của Agent container và log cả trước/sau khi dừng. Mục tiêu là phân biệt lỗi môi trường mô phỏng với lỗi riêng của binary/entrypoint Agent.
+- Workflow diagnostic mới được commit riêng sau run #99; chờ CI tiếp theo. Không thay đổi mã nguồn Agent, Dockerfile, dữ liệu hoặc cấu hình Pi Node.
+- **Bước kế tiếp:** dùng kết quả control Alpine và metadata container để quyết định sửa QEMU workflow hay điều tra binary ARM64; chỉ sau khi xử lý rõ ràng mới quay lại bài kiểm thử Docker Desktop + WSL2 trên máy người dùng.
