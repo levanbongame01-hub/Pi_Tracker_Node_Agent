@@ -398,3 +398,11 @@ Khi tiếp tục, GPT phải thực hiện theo thứ tự:
 - Đã cập nhật mục #085 trong nhật ký tính năng; commit `2a6eb57ae6caf1dbea5385af545a1014515d41fa`.
 - **Ranh giới chưa triển khai:** HorizonAdapter chưa được nối vào App lifecycle; chưa thêm biến môi trường, chu kỳ thu thập, cấu hình Compose hay port mapping. Chưa gửi request đến Pi Node thật, chưa xác nhận host port 31401 hoặc port nào khác đã được công khai trên máy người dùng, chưa kiểm thử Windows/Docker Desktop. Không thay đổi cấu hình Pi Node hoặc tài nguyên Pi Core Team.
 - **Bước kế tiếp:** tích hợp tùy chọn qua cấu hình Agent (mặc định tắt), sau đó kiểm tra khả năng truy cập endpoint hiện có mà không tự mở port hoặc sửa cấu hình Pi Node. Chỉ bật sau khi xác nhận host port đã tồn tại; nếu không, để metric unavailable.
+
+
+### Bổ sung hardening HorizonAdapter – loại bỏ HTTP proxy môi trường
+
+- Rà soát đường kết nối host gateway phát hiện Go HTTP transport mặc định có thể sử dụng proxy môi trường. Đã đổi sang transport clone với `Proxy = nil`, để request tới `host.docker.internal` đi trực tiếp, không bị chuyển qua proxy.
+- Thêm unit test kiểm tra cấu hình transport không có Proxy.
+- CI cho commit cuối cùng [run #62](https://github.com/levanbongame01-hub/Pi_Tracker_Node_Agent/actions/runs/51937036551) completed/success: gofmt, `go test -race ./...`, vet, build, Docker image, lifecycle smoke test và named-volume/fail-closed đều đạt.
+- Commit thay đổi transport: `76c0bf3bf48a07acb4a8a5f7f0e2d4fb2ca6f816`; commit unit test proxy: `b59d232aa388e889219c911b76c8c1d723660421`.
